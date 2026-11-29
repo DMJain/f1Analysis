@@ -45,13 +45,11 @@ was shortened, mention the reduced points.
 
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 
 
 def judge_schema(n: dict) -> dict:
-    lo, hi = n["scale"]["min"], n["scale"]["max"]
-    category = {"type": "object", "required": ["score", "note", "cites"], "properties": {
-        "score": {"type": "number", "minimum": lo, "maximum": hi}, "note": {"type": "string"}, "cites": CITES}}
+    category = llm.category_schema(n)
     return {"type": "object", "required": ["categories", "read", "cites"], "properties": {
         "categories": {"type": "object", "required": list(n["race_weights"]), "properties": {c: category for c in n["race_weights"]}},
         "read": {"type": "string"}, "cites": CITES}}
@@ -68,7 +66,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
     """Judge, score and write the race, then store its rating."""
     n, fw = ctx.framework.numbers, ctx.framework
     if b["results"] is None:
-        return _store(ctx, {**scoring._unrated(scoring.NR, "results unknown: the race can't be rated"), "notes": {}}, b.get("data_confidence"))
+        return _store(ctx, {**scoring.unrated(scoring.NR, "results unknown: the race can't be rated"), "notes": {}}, b.get("data_confidence"))
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
         remaining = conn.execute("SELECT COUNT(*) FROM rounds WHERE season = ? AND round > ?", (b["season"], b["round"])).fetchone()[0]

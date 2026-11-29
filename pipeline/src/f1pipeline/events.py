@@ -48,7 +48,7 @@ doesn't support gets `supported_by_data` false. Cite input fields (dotted paths)
 Framework rules:
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 FIELD = {"type": "object", "required": ["value", "cites"], "properties": {"value": {"type": "string"}, "cites": CITES}}
 CONTEXT_SCHEMA = {"type": "object", "required": ["drivers", "teams"], "properties": {
     k: {"type": "object", "additionalProperties": {"type": "object", "properties": {f: FIELD for f in fields}}}

@@ -36,7 +36,7 @@ positions the decision moved them (+ gained, - lost; for too harsh only the exce
 Framework rules:
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 TEXT = {"type": "string"}
 NULLABLE = {"type": ["string", "null"]}
 

@@ -113,9 +113,9 @@ def _apply(n, computed, bd, override, eye):
         cap = (bd.get("start") or {}).get("cap")
         if cap is not None and not n["eye_test"]["may_exceed_cap"]:
             score = min(score, cap)
-        score = scoring._clamp(n, score)
+        score = scoring.clamp(n, score)
     if override:
-        status, score = scoring.RATED, scoring._half(json.loads(override["new"]))
+        status, score = scoring.RATED, scoring.half(json.loads(override["new"]))
     note = lambda a, key: a and {key: json.loads(a["new"]), "reason": a["reason"], "check": a["check_note"]}
     return status, score, {**bd, "review": {"computed": computed, "override": note(override, "score"), "eye_test": note(eye, "value")}}
 

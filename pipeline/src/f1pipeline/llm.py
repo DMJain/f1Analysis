@@ -41,6 +41,15 @@ class Agent:
     check: object = None
 
 
+CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}  # every judgment cites input fields or finding ids
+
+
+def category_schema(n: dict) -> dict:
+    """One judged category: a score on the §9 scale, a note and its citations (Team and Race judges)."""
+    return {"type": "object", "required": ["score", "note", "cites"], "properties": {
+        "score": {"type": "number", "minimum": n["scale"]["min"], "maximum": n["scale"]["max"]}, "note": {"type": "string"}, "cites": CITES}}
+
+
 def rubric(fw, refs) -> str:
     """The framework sections an agent needs, pulled from the doc by § heading at run time (prompts never copy rubric text)."""
     return "\n".join(fw.section(r) for r in refs)

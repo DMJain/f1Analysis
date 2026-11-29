@@ -40,7 +40,7 @@ FIX_NOTE = """
 The Auditor flagged your previous output: `audit_issues` in the input lists each issue (field, control, problem). Fix
 them in this answer; change nothing else."""
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 SCHEMA = {"type": "object", "required": ["issues"], "properties": {"issues": {"type": "array", "items": {
     "type": "object", "required": ["agent", "subject", "field", "control", "problem", "cites"], "properties": {
         "agent": {"enum": list(AGENTS)}, "subject": {"type": "string"}, "field": {"type": "string"},

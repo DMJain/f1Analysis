@@ -43,13 +43,11 @@ notes and numbers in the input; never add a claim that is not there.
 
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 
 
 def judge_schema(n: dict) -> dict:
-    lo, hi = n["scale"]["min"], n["scale"]["max"]
-    category = {"type": "object", "required": ["score", "note", "cites"], "properties": {
-        "score": {"type": "number", "minimum": lo, "maximum": hi}, "note": {"type": "string"}, "cites": CITES}}
+    category = llm.category_schema(n)
     failure = {"type": "object", "required": ["event", "control", "note", "cites"], "properties": {
         "event": {"type": "string"}, "control": {"enum": ["team", "customer_pu", "none"]}, "note": {"type": "string"}, "cites": CITES}}
     return {"type": "object", "required": ["categories", "failures", "read", "cites"], "properties": {
@@ -136,10 +134,10 @@ def _plan(b, data, log, team, drivers, tables, inc=None, bench=None) -> dict:
 def _score(n, data, p, j) -> dict:
     pits = data.get("pit_stops")
     if pits is None:
-        pit = scoring._unrated(scoring.NA, "no pit data for this round (2010: pit stops not recorded)")
+        pit = scoring.unrated(scoring.NA, "no pit data for this round (2010: pit stops not recorded)")
     elif pits["team_scores"].get(p["team"]) is None:
         # shortcut: the era median comes from this season's earlier rounds only, so round 1 has none; add last season's stops to the bundle if round 1 must be rated
-        pit = scoring._unrated(scoring.NA, "no era median yet (no earlier rounds this season)")
+        pit = scoring.unrated(scoring.NA, "no era median yet (no earlier rounds this season)")
     else:
         pit = pits["team_scores"][p["team"]]
     assessed = {f["event"]: f for f in j["failures"]}

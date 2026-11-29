@@ -20,20 +20,20 @@ def _in(value, rng, what):
         raise ScoringError(f"{what} {value!r} is outside {rng}")
 
 
-def _clamp(n, x):
+def clamp(n, x):
     return min(max(x, n["scale"]["min"]), n["scale"]["max"])
 
 
-def _half(x):
+def half(x):
     """Nearest half point; ties go up (x.25 -> x.5, x.75 -> x+1)."""
     return math.floor(round(x * 2, 9) + 0.5) / 2
 
 
 def _finish(n, raw):
-    return _half(_clamp(n, raw))
+    return half(clamp(n, raw))
 
 
-def _unrated(status, reason, **extra):
+def unrated(status, reason, **extra):
     return {"status": status, "score": None, "breakdown": {"reason": reason, **extra}}
 
 
@@ -153,10 +153,10 @@ def _deduction(n, inp, d):
 def score_session(n, inp):
     """Score one driver session. See notes/05.md for the input shape."""
     if inp.get("status") in (NR, NA):
-        return _unrated(inp["status"], inp.get("reason"))
+        return unrated(inp["status"], inp.get("reason"))
     dnf = inp.get("mechanical_dnf")
     if dnf is not None and dnf["distance_run"] < n["mechanical_dnf_min_distance"]:
-        return _unrated(NR, "mechanical DNF before enough distance to judge", distance_run=dnf["distance_run"])
+        return unrated(NR, "mechanical DNF before enough distance to judge", distance_run=dnf["distance_run"])
 
     ids = [d["id"] for d in inp.get("deductions", [])]
     if len(ids) != len(set(ids)):
@@ -166,7 +166,7 @@ def score_session(n, inp):
     if len(loss) > 1:
         raise ScoringError("a self-inflicted loss takes one deduction")
     if inp.get("lap1_retirement") and not (loss and loss[0]["fault_share"] > 0):
-        return _unrated(NR, "out on lap 1, not at fault")
+        return unrated(NR, "out on lap 1, not at fault")
 
     # §2 neutralisation, then the on-course result rule
     neutral = inp.get("neutralisations", [])
@@ -200,14 +200,14 @@ def score_session(n, inp):
         uncapped = rounded + eye["value"]
         if not n["eye_test"]["may_exceed_cap"]:
             uncapped = min(uncapped, start["cap"])
-        score = _clamp(n, uncapped)
+        score = clamp(n, uncapped)
 
     override = inp.get("override")
     if override is not None:
         _in(override["score"], [n["scale"]["min"], n["scale"]["max"]], "override score")
         if not override.get("reason"):
             raise ScoringError("an override needs a written reason")
-        score = _half(override["score"])
+        score = half(override["score"])
 
     return {
         "status": RATED,
@@ -252,7 +252,7 @@ def race_score(n, categories):
 def pit_stop_score(n, stop_times_s, era_median_s):
     """§6: mean stationary time vs that era's median."""
     if not stop_times_s:
-        return _unrated(NA, "no pit stops")
+        return unrated(NA, "no pit stops")
     p = n["pit_stop_scoring"]
     mean = sum(stop_times_s) / len(stop_times_s)
     raw = p["at_median"] + (era_median_s - mean) * p["per_second"]
@@ -280,7 +280,7 @@ def weekend_score(n, sessions):
         raise ScoringError(f"weekend sessions must be exactly {sorted(weights)}")
     used = {k: w for k, w in weights.items() if sessions[k]["status"] == RATED}
     if not used:
-        return _unrated(NR, "no rated session", sessions={k: s["status"] for k, s in sessions.items()})
+        return unrated(NR, "no rated session", sessions={k: s["status"] for k, s in sessions.items()})
     total = sum(used.values())
     mean = sum(sessions[k]["score"] * w for k, w in used.items()) / total
     parts = [{"session": k, "status": sessions[k]["status"], "score": sessions[k]["score"],

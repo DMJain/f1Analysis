@@ -50,7 +50,7 @@ season view counts repeats of a type (§5.2 pattern rule). When an at-fault part
 Framework rules:
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 # §5.2 pattern rule: a fixed list so the same mistake is counted as one type across a season
 MISTAKES = ("lock_up", "spin", "off_track", "crash", "contact", "track_limits", "start", "pit_lane", "procedural", "other")
 

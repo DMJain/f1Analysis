@@ -40,7 +40,7 @@ Cite input fields (dotted paths) for everything.
 Framework rules:
 """
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+CITES = llm.CITES
 COST = {"type": ["number", "null"], "minimum": 0}
 SCHEMA = {"type": "object", "required": ["ceilings", "decisions", "cites"], "properties": {
     "ceilings": {"type": "array", "items": {"type": "object", "required": ["subject", "range", "basis", "cites"], "properties": {
