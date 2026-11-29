@@ -16,7 +16,7 @@ const SECTIONS: [string, string][] = [
   ["unknown", "Unknown"],
 ];
 
-type Rating = { status: string; score: number | null; breakdown: Json; notes: Json; one_liner: string | null };
+type Rating = { status: string; score: number | null; confidence: string | null; breakdown: Json; notes: Json; one_liner: string | null };
 type DriverRow = {
   driver: string;
   name: string;
@@ -34,6 +34,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
+  const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
+  const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   return (
     <main>
       <h1>
@@ -42,6 +44,15 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       <h2>Drivers</h2>
       {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
+      <h2>Events</h2>
+      {events === null ? <p>No event log yet.</p> : (
+        <>
+          <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
+          <details><summary>Checked claims</summary><Value value={events.claims} /></details>
+          <details><summary>Context from research</summary><Value value={events.context} /></details>
+        </>
+      )}
+      <details><summary>Research requests ({requests.length})</summary><Value value={requests} /></details>
       <h2>Data</h2>
       {data === null ? (
         <p>No computed data yet.</p>
@@ -59,7 +70,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
 
 function score(r: Rating | undefined) {
   if (!r) return "";
-  return r.status === "rated" ? String(r.score) : r.status;
+  const text = r.status === "rated" ? String(r.score) : r.status;
+  return r.confidence === "low" ? `${text} (low confidence)` : text; // still short of evidence after the research cap
 }
 
 function Drivers({ rows }: { rows: DriverRow[] }) {

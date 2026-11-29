@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, drivers, llm, research, storage
+from f1pipeline import bundle, calendar, compute, drivers, events, llm, research, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -170,7 +170,8 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     b = bundle.fetch(ctx, fetcher, fastf1)
     data = compute.compute(ctx, b, ctx.framework.numbers)
     research.initial(ctx, b)
-    drivers.rate(ctx, b, data)  # driver judges, scoring, writer (team judges join step 8 in ticket 14)
+    log = events.run(ctx, b, data)  # context card fields and neutralised events
+    drivers.rate(ctx, b, data, log)  # driver judges, scoring, writer (team judges join step 8 in ticket 14)
 
 
 class Worker:

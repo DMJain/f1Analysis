@@ -6,8 +6,11 @@ Each test records a race (Jolpica tables plus FastF1 timing), runs the round and
 import json
 from contextlib import contextmanager
 
+import httpx
+import yaml
 from fastapi.testclient import TestClient
 
+from f1pipeline import source_gate
 from f1pipeline.app import create_app
 from f1pipeline.bundle import ERA_STARTS
 from tests.test_calendar_api import BASE, env  # noqa: F401 (env is a fixture)
@@ -101,8 +104,10 @@ class Race:
 
 
 @contextmanager
-def ran(env, race: Race, before=None):
-    """Record the season, override the race round with `race`, run it and yield (client, data)."""
+def ran(env, race: Race, before=None, pages=()):
+    """Record the season, override the race round with `race`, run it and yield (client, data).
+
+    pages: URLs the researcher reads through the source gate (logged for run 1), so findings citing them can verify."""
     config, transport, _ = env
     record_season(transport, race.season)
     record_circuit(transport, race.season - 1, 1)
@@ -113,7 +118,15 @@ def ran(env, race: Race, before=None):
         before(transport, config.fastf1)
     with TestClient(create_app(config)) as c:
         ok(c.get(f"/calendar/{race.season}"))
+        if pages:
+            ok(c.post("/queue/pause"))
         run_rounds(c, race.rnd, season=race.season)
+        if pages:
+            gate = source_gate.Gate(yaml.safe_load(config.numbers_path.read_text(encoding="utf-8")), config.db_path, 1, transport)
+            for url in pages:
+                transport.add(url, httpx.Response(200, headers={"content-type": "text/html"}, content=b"<html><head><title>Report</title></head><body>.</body></html>"))
+                gate.fetch(url)
+            ok(c.post("/queue/resume"))
         wait_until(c, idle)
         run = ok(c.get("/runs/1"))
         assert run["status"] == "needs_review", run["error"]

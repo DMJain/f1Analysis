@@ -13,7 +13,7 @@ Rows land in `ratings` (kind 'driver'); `tab` is the Drivers tab.
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import llm, research, scoring, storage
+from f1pipeline import events, llm, research, scoring, storage
 
 JUDGE_RUBRIC = ("§1", "§4", "§9", "§10.1", "§11")
 WRITER_RUBRIC = ("§10.1",)
@@ -68,7 +68,7 @@ def writer_schema(sessions: list[str]) -> dict:
         "type": "object", "required": keys, "properties": {k: {"type": "string"} for k in keys}}}}
 
 
-def rate(ctx, b: dict, data: dict) -> None:
+def rate(ctx, b: dict, data: dict, log: dict) -> None:
     """Judge, score and write every driver of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     sessions = ["qualifying", "race"] + (["sprint"] if b.get("sprint", []) != [] else [])  # [] = no sprint this weekend
@@ -79,17 +79,16 @@ def rate(ctx, b: dict, data: dict) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {(d, s): _plan(n, b, data, d, s, tables[s], info) for d in drivers for s in sessions}
+    plan = {(d, s): _plan(n, b, data, log, d, s, tables[s], info) for d in drivers for s in sessions}
     calls = [(key, p) for key, p in plan.items() if "inputs" in p]
     with ThreadPoolExecutor(POOL) as pool:
-        judged = dict(zip([k for k, _ in calls], pool.map(lambda kp: ctx.agent(
+        judged = dict(zip([k for k, _ in calls], pool.map(lambda kp: research.judge(ctx,
             llm.Agent("driver_judge", JUDGE_INSTRUCTIONS + llm.rubric(fw, JUDGE_RUBRIC), judge_schema(n, kp[1]["statuses"])),
             f"{kp[0][0]}:{kp[0][1]}", {**kp[1]["inputs"], "findings": findings}), calls)))
 
     rows = {d: ctx.step("scoring", d, {"plan": [plan[(d, s)] for s in sessions], "judged": [judged.get((d, s)) for s in sessions], "numbers": n},
                         lambda d=d: _score(n, b, d, sessions, plan, judged)) for d in drivers}
-    confidence = b.get("data_confidence")
-    _store(ctx, info, rows, confidence)
+    _store(ctx, info, rows, b.get("data_confidence"), {k for k, j in judged.items() if j["low_confidence"]})
 
     voice = ctx.config.voice_path.read_text(encoding="utf-8")
     writer = llm.Agent("writer", WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC), writer_schema(sessions))
@@ -107,7 +106,7 @@ def _info(d, tables) -> dict:
     return {"name": next((r["name"] for r in rows if r.get("name")), d), "team": next((r["constructor_id"] for r in rows if r.get("constructor_id")), None)}
 
 
-def _plan(n, b, data, d, s, table, info) -> dict:
+def _plan(n, b, data, log, d, s, table, info) -> dict:
     """What a session needs: an unrated status decided by data, or the judge's input slice plus the scoring facts."""
     if table is None:
         return {"status": scoring.NR, "reason": f"{s} results unknown"}
@@ -122,6 +121,7 @@ def _plan(n, b, data, d, s, table, info) -> dict:
     kind = "qualifying" if s == "qualifying" else "race"  # the sprint uses the race rows and race-pace Expected
     if not exp or exp[kind] is None:
         return {"status": scoring.NR, "reason": f"{kind} Expected unknown"}
+    evs = events.for_session(log, d, s)
     no_time = s == "qualifying" and not any(row.get(q) for q in ("q1", "q2", "q3"))
     ctx_card = data.get("context") or {}
     pace = data.get("pace") or {}
@@ -131,10 +131,11 @@ def _plan(n, b, data, d, s, table, info) -> dict:
         "teammate": next((x for x, i in info.items() if x != d and i["team"] == team), None),
         "result": row, "no_time_set": no_time, "expected": exp[kind], "expected_basis": exp[f"{kind}_basis"],
         "context": {"era": ctx_card.get("era"), "weather": ctx_card.get("weather"), "neutralisations": ctx_card.get("neutralisations"),
-                    "driver": (ctx_card.get("drivers") or {}).get(d), "points_system": (ctx_card.get("stakes") or {}).get("points_system"),
+                    "driver": {**((ctx_card.get("drivers") or {}).get(d) or {}), **log["context"]["drivers"].get(d, {})},
+                    "team": log["context"]["teams"].get(team), "points_system": (ctx_card.get("stakes") or {}).get("points_system"),
                     "standing_before": standing},
         "pace": (pace.get("drivers") or {}).get(d), "car": (pace.get("cars") or {}).get(team),
-        "unknown": data.get("unknown"),
+        "unknown": data.get("unknown"), "events": evs,
     }
     if s == "race":
         inputs["position_changes"] = [p for p in data.get("position_changes") or [] if p["driver"] == d]
@@ -142,7 +143,21 @@ def _plan(n, b, data, d, s, table, info) -> dict:
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
     return {"inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
-            "finish": row["position"], "expected": exp[kind]}
+            "finish": row["position"], "expected": exp[kind], **_neutralised(evs, row, b)}
+
+
+def _neutralised(evs, row, b) -> dict:
+    """What the event log feeds scoring: neutralisations (§2.2), the mechanical-DNF distance and lap-1 NR (§11)."""
+    out = {"neutralisations": [{"event": f"{e['id']} {e['type']}", "adjust": e["adjust"], "ref": "; ".join(e["cites"])}
+                               for e in evs if e["adjust"]],
+           "flags": [e["flag"] for e in evs if e["flag"]], "events": [{k: e[k] for k in ("id", "type", "positions", "adjust", "treatment")} for e in evs]}
+    gone = [e for e in evs if e.get("retired") and e["supported_by_data"]]
+    laps = events._laps(b)
+    if any(e["type"] == "mechanical_failure" for e in gone) and laps:
+        out["mechanical_dnf"] = {"distance_run": int(row.get("laps") or 0) / laps}
+    if any(e["type"] == "hit_by_car" and e.get("lap") == 1 and e.get("other_fault_share") in (None, 1) for e in gone):
+        out["lap1_retirement"] = True  # partly at fault stays rated: the incident judge (11) adds the deduction
+    return out
 
 
 def _score(n, b, d, sessions, plan, judged) -> dict:
@@ -154,22 +169,26 @@ def _score(n, b, d, sessions, plan, judged) -> dict:
         elif j["status"] != scoring.RATED:
             result = scoring.score_session(n, {"status": j["status"], "reason": j["status_reason"]})
         else:
-            # shortcut: a category marked relevant with a null value counts as 0; deductions and neutralisations arrive with tickets 10-11
+            # shortcut: a category marked relevant with a null value counts as 0; deductions arrive with ticket 11
             adds = [{"name": k, "value": c["value"] or 0, "ref": "; ".join(c["cites"])} for k, c in j["categories"].items() if c["relevant"]]
             result = scoring.score_session(n, {"session": s, "driver": d, "finish": p["finish"], "expected": p["expected"],
-                                               "season": b["season"], "round": b["round"], "additions": adds})
-        out[s] = {**result, "notes": {} if j is None else {k: j[k] for k in ("categories", "read", "cites")}}
+                                               "season": b["season"], "round": b["round"], "additions": adds,
+                                               **{k: p[k] for k in ("neutralisations", "mechanical_dnf", "lap1_retirement") if k in p}})
+        notes = {} if j is None else {k: j[k] for k in ("categories", "read", "cites")}
+        out[s] = {**result, "notes": {**notes, **{k: p[k] for k in ("flags", "events") if p.get(k)}}}
     weekend = scoring.weekend_score(n, {s: out[s] for s in sessions})
     tm = next((judged[(d, s)]["teammate_strength"] for s in ("race", "sprint", "qualifying") if judged.get((d, s))), None)
     out["weekend"] = {**weekend, "notes": {"teammate_strength": None if tm is None else {**tm, "provisional": True}}}
     return out
 
 
-def _store(ctx, info, rows, confidence) -> None:
+def _store(ctx, info, rows, data_confidence, low) -> None:
+    """low: (driver, session) judgments still short of evidence after the research cap; their weekend is low too."""
     with storage.connect(ctx.config.db_path) as conn:
         conn.execute("DELETE FROM ratings WHERE run_id = ? AND kind = 'driver'", (ctx.run_id,))  # a resumed run rewrites its rows
         for d, sessions in rows.items():
             for s, r in sessions.items():
+                confidence = "low" if (d, s) in low or (s == "weekend" and any(x == d for x, _ in low)) else data_confidence
                 conn.execute("INSERT INTO ratings (run_id, kind, subject, session, name, team, status, score, confidence, breakdown, notes)"
                              " VALUES (?, 'driver', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                              (ctx.run_id, d, s, info[d]["name"], info[d]["team"], r["status"], r["score"], confidence,

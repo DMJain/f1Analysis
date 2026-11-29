@@ -62,6 +62,11 @@ MIGRATIONS = [
         breakdown TEXT NOT NULL, notes TEXT NOT NULL, one_liner TEXT, paragraph TEXT,
         PRIMARY KEY (run_id, kind, subject, session)
     );""",
+    # Research requests (ticket 10): one row per extra round a judge asked for; its findings share the batch.
+    """CREATE TABLE research_requests (
+        run_id INTEGER NOT NULL REFERENCES runs(id), batch TEXT NOT NULL, agent TEXT NOT NULL, subject TEXT NOT NULL,
+        round INTEGER NOT NULL, questions TEXT NOT NULL, PRIMARY KEY (run_id, batch)
+    );""",
 ]
 
 

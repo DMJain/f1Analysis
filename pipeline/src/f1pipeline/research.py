@@ -4,11 +4,13 @@ The Researcher is the only agent with web access: WebSearch plus the source gate
 disallowed by the LLM runner). Every finding it returns is checked by `source_gate.validate` against this run's fetch
 log and stored in `findings`; only verified ones are handed back to callers, scoring and publishing.
 
-Judges raise research requests through `ask(ctx, batch, questions)`; finding ids are cited as "F<id>".
+Judges run through `judge(ctx, agent, subject, inputs)`: it lets them return research requests, which the Researcher
+answers (`ask`) before the judge re-runs, up to `research.max_extra_rounds`. Finding ids are cited as "F<id>".
 """
 
 import json
 import sys
+from dataclasses import replace
 from datetime import date
 
 from f1pipeline import llm, source_gate, storage
@@ -121,6 +123,41 @@ def ask(ctx, batch: str, questions: list[str], notes: list[str] = ()) -> list[di
                     lambda: _store(ctx, batch, questions, out["findings"], notes, date.fromisoformat(race["date"])))
 
 
+REQUESTS_NOTE = """
+
+Research requests: if a judgment needs evidence the input lacks, return `research_requests` (questions for the
+Researcher) and you will be re-run with what was found (`research.findings`). `research.rounds_left` says how many
+re-runs are left; at 0, decide on what you have, or mark the category or session N/A with the cause."""
+
+
+def judge(ctx, agent: llm.Agent, subject: str, inputs: dict) -> dict:
+    """Run a judge, answering its research requests and re-running it, up to research.max_extra_rounds extra rounds.
+
+    Returns its last output plus `low_confidence`: true when it still asked for research after the last round."""
+    cap = ctx.framework.numbers["research"]["max_extra_rounds"]
+    schema = {**agent.schema, "properties": {**agent.schema["properties"], "research_requests": {"type": "array", "items": {"type": "string"}}}}
+    agent = replace(agent, prompt=agent.prompt + REQUESTS_NOTE, schema=schema)
+    found, rnd = [], 0
+    while True:
+        out = ctx.agent(agent, subject, {**inputs, "research": {"rounds_left": cap - rnd, "findings": found}})
+        asked = out.get("research_requests") or []
+        if not asked or rnd == cap:
+            return {**out, "low_confidence": bool(asked)}
+        rnd += 1
+        batch = f"{agent.name}:{subject}:{rnd}"
+        with storage.connect(ctx.config.db_path) as conn:
+            conn.execute("INSERT OR REPLACE INTO research_requests (run_id, batch, agent, subject, round, questions) VALUES (?, ?, ?, ?, ?, ?)",
+                         (ctx.run_id, batch, agent.name, subject, rnd, json.dumps(asked)))
+        found = found + [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in ask(ctx, batch, asked)]
+
+
+def requests(conn, run_id: int) -> list[dict]:
+    """Every research request of the run, with all the findings it produced (verified or not)."""
+    found = all_findings(conn, run_id)
+    return [{**dict(r), "questions": json.loads(r["questions"]), "findings": [f for f in found if f["batch"] == r["batch"]]}
+            for r in conn.execute("SELECT * FROM research_requests WHERE run_id = ? ORDER BY rowid", (run_id,))]
+
+
 def _store(ctx, batch, questions, found, notes, race_date) -> list[dict]:
     numbers = ctx.framework.numbers
     with storage.connect(ctx.config.db_path) as conn:
@@ -151,10 +188,14 @@ def verified(conn, run_id: int, batch: str | None = None) -> list[dict]:
     return [_row(r) for r in rows]
 
 
+def all_findings(conn, run_id: int) -> list[dict]:
+    """Verified and unverified (incl. owner observations): for agents that check claims, never for scoring."""
+    return [_row(r) for r in conn.execute("SELECT * FROM findings WHERE run_id = ? ORDER BY id", (run_id,))]
+
+
 def sources_tab(conn, run_id: int) -> list[dict]:
     """Every finding of the run, with the judgments (step outputs) that cite its id."""
     outputs = conn.execute("SELECT step, subject, output FROM step_outputs WHERE run_id = ? AND status = 'succeeded'"
                            " AND step NOT IN ('researcher', 'findings')", (run_id,)).fetchall()
-    found = [_row(r) for r in conn.execute("SELECT * FROM findings WHERE run_id = ? ORDER BY id", (run_id,))]
     return [{**f, "used_by": [{"step": o["step"], "subject": o["subject"]} for o in outputs if f'"{f["id"]}"' in (o["output"] or "")]}
-            for f in found]
+            for f in all_findings(conn, run_id)]

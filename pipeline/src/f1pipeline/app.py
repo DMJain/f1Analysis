@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from f1pipeline import bundle, calendar, drivers, health, llm, research, runs, source_gate, storage
+from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -217,6 +218,22 @@ def create_app(config: Config) -> FastAPI:
             found = runs.data_of(conn, run_id)
         if found is None:
             raise HTTPException(404, f"run {run_id} has no computed data yet")
+        return found
+
+    @app.get("/runs/{run_id}/research-requests")
+    def get_research_requests(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"requests": research.requests(conn, run_id)}
+
+    @app.get("/runs/{run_id}/events")
+    def get_events(run_id: int):
+        """The event log: context-card fields from research, every uncontrollable event with its treatment, checked claims."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = event_log.log_of(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no event log yet")
         return found
 
     @app.get("/runs/{run_id}/drivers")
