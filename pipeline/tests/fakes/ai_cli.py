@@ -72,6 +72,7 @@ CLAUDE_OFFLINE = claude_error("API Error: Connection error. (getaddrinfo ENOTFOU
 # Recorded agent replies. They match on the start of each agent's prompt.
 JUDGE, WRITER = "You are the Driver judge", "You are the Writer"
 CONTEXT, EVENTS = "You are the Context agent", "You are the Events agent"
+PASSES, INCIDENTS = "You are the Pass classifier", "You are the Incident judge"
 CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
 
 
@@ -92,8 +93,10 @@ def reasons(**text) -> dict:
 
 
 def default_agents(ai: FakeAICli) -> None:
-    """Every Context, Events, Driver judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
+    """Every Context, Events, Pass classifier, Incident judge, Driver judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
     ai.reply(CONTEXT, claude_result({"drivers": {}, "teams": {}}))
     ai.reply(EVENTS, claude_result({"events": [], "claims": []}))
+    ai.reply(PASSES, claude_result({"passes": [], "battles": [], "missed": []}))
+    ai.reply(INCIDENTS, claude_result({"incidents": []}))
     ai.reply(JUDGE, claude_result(judgment()))
     ai.reply(WRITER, claude_result(reasons()))

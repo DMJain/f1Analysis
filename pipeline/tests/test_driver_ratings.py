@@ -54,13 +54,14 @@ def test_each_driver_session_is_judged_and_scored_by_code_with_the_weekend_score
     assert run["status"] == "needs_review"
     v = drivers["verstappen"]
     s = v["sessions"]
-    # race: P1 is the Win row (8), plus racecraft 0.5 and tyre & energy 0.5 -> 9; qualifying: pole is the Win row -> 8
-    assert (s["race"]["status"], s["race"]["score"]) == ("rated", 9.0)
+    # race: an expected win (Expected P1-2, teammate P2) starts at 7.5, plus racecraft 0.5 and tyre & energy 0.5 -> 8.5;
+    # qualifying: pole is the Win row -> 8
+    assert (s["race"]["status"], s["race"]["score"]) == ("rated", 8.5)
     assert (s["qualifying"]["status"], s["qualifying"]["score"]) == ("rated", 8.0)
     assert "sprint" not in s
-    assert s["weekend"]["score"] == 8.5  # 0.7 x 9 + 0.3 x 8 = 8.7 -> 8.5
+    assert s["weekend"]["score"] == 8.5  # 0.7 x 8.5 + 0.3 x 8 = 8.35 -> 8.5
     assert [(a["name"], a["value"]) for a in s["race"]["breakdown"]["additions"]] == [("racecraft", 0.5), ("tyre_energy", 0.5)]
-    assert s["race"]["breakdown"]["start"]["row"] == "win"
+    assert s["race"]["breakdown"]["start"]["row"] == "expected_win"
     notes = s["race"]["notes"]
     assert notes["categories"]["racecraft"]["note"] and notes["categories"]["damage_management"]["relevant"] is False
     assert notes["read"] == "a tidy, controlled session" and notes["cites"] == ["expected", "pace.drivers"]
