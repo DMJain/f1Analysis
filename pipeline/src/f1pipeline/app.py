@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, review, runs, source_gate, stewards, storage, teams
+from f1pipeline import audit, benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, review, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -300,6 +300,13 @@ def create_app(config: Config) -> FastAPI:
         if found is None:
             raise HTTPException(404, f"run {run_id} has no race rating yet")
         return found
+
+    @app.get("/runs/{run_id}/audit")
+    def get_audit(run_id: int):
+        """The Audit tab: the Auditor's issues (open or resolved by the fix pass) and the low-confidence ratings."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return audit.tab(conn, run_id)
 
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):

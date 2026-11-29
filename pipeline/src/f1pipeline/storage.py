@@ -76,6 +76,12 @@ MIGRATIONS = [
         run_id INTEGER NOT NULL REFERENCES runs(id), decision TEXT NOT NULL, driver TEXT NOT NULL, team TEXT, nationality TEXT,
         verdict TEXT NOT NULL, PRIMARY KEY (run_id, decision, driver)
     );""",
+    # Audit issues (ticket 16): the Auditor's issues, resolved by the fix pass or still open for the owner (new = found on the re-check).
+    """CREATE TABLE audit_issues (
+        run_id INTEGER NOT NULL REFERENCES runs(id), id INTEGER NOT NULL, agent TEXT NOT NULL, subject TEXT NOT NULL,
+        field TEXT NOT NULL, control TEXT NOT NULL, problem TEXT NOT NULL, cites TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('open', 'resolved')), new INTEGER NOT NULL, PRIMARY KEY (run_id, id)
+    );""",
     # Review actions (ticket 17). A partial re-run copies its parent's step outputs (copied_from = the parent run until the
     # replay reuses one); findings copied with them keep their F-number in ref. overrides: every owner action (override,
     # eye test, text edit), never deleted; old/new are JSON. A rating an action changed keeps the computed value in breakdown.review.

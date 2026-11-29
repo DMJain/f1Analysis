@@ -150,8 +150,8 @@ def test_rerunning_one_driver_makes_a_partial_version_that_copies_every_other_ou
         after = tabs(c, run["id"])
         new_calls = ai.calls[seen:]
     assert (run["version"], run["reason"], run["parent_run_id"]) == (2, "partial", 1)
-    # only that driver's judges and writer, plus the race writer that reads his changed score
-    assert rated(new_calls) == ["verstappen", "verstappen:qualifying", "verstappen:race", "writer:race"]
+    # only that driver's judges and writer, plus what reads his changed score: the race writer and the Auditor (step 12)
+    assert rated(new_calls) == ["audit:draft", "verstappen", "verstappen:qualifying", "verstappen:race", "writer:race"]
     old, new = ({d["driver"]: d for d in t["drivers"]["drivers"]} for t in (before, after))
     assert new["verstappen"]["sessions"]["race"]["score"] == old["verstappen"]["sessions"]["race"]["score"] + 0.5
     assert {d: r for d, r in new.items() if d != "verstappen"} == {d: r for d, r in old.items() if d != "verstappen"}
@@ -177,7 +177,7 @@ def test_rerunning_a_team_after_the_framework_doc_changed_records_the_new_finger
         teams = [{t["team"]: t for t in ok(c.get(f"/runs/{i}/teams"))["teams"]} for i in (1, run["id"])]
         new_calls = ai.calls[seen:]
         first = ok(c.get("/runs/1"))
-    assert rated(new_calls) == ["team:ferrari", "writer:race", "writer:team:ferrari"]
+    assert rated(new_calls) == ["audit:draft", "team:ferrari", "writer:race", "writer:team:ferrari"]
     assert teams[1]["ferrari"]["score"] > teams[0]["ferrari"]["score"]
     assert {t: r for t, r in teams[1].items() if t != "ferrari"} == {t: r for t, r in teams[0].items() if t != "ferrari"}
     assert run["doc_sha256"] != first["doc_sha256"] and run["numbers_sha256"] == first["numbers_sha256"]
@@ -196,6 +196,6 @@ def test_rerunning_one_step_reruns_every_call_of_it_and_only_what_depends_on_it(
         race = [ok(c.get(f"/runs/{i}/race")) for i in (1, run["id"])]
         drivers = [by_driver(c, i) for i in (1, run["id"])]
         new_calls = ai.calls[seen:]
-    assert rated(new_calls) == ["race", "writer:race"]
+    assert rated(new_calls) == ["audit:draft", "race", "writer:race"]
     assert race[1]["categories"]["battles"]["score"] == 9 and race[0]["categories"]["battles"]["score"] == 6
     assert drivers[1] == drivers[0] and run["warning"] is None

@@ -11,7 +11,7 @@ type Round = {
   country: string | null;
   sprint: "sprint_qualifying" | "sprint_shootout" | null;
   selectable: boolean;
-  run: { id: number; version: number; status: string } | null;
+  run: { id: number; version: number; status: string; audit_open: number } | null;
   observations: string;
 };
 
@@ -68,6 +68,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                 {r.run && (
                   <Link href={`/runs/${r.run.id}`} style={{ border: "1px solid", borderRadius: 8, padding: "0 6px" }}>
                     v{r.run.version} {r.run.status}
+                    {r.run.status === "needs_review" && ` · ${r.run.audit_open} open`}
                   </Link>
                 )}
                 {r.selectable && <input type="hidden" name="selectable" value={`${r.season}-${r.round}`} />}

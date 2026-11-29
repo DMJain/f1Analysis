@@ -76,6 +76,7 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
   const stewarding = await pipeline<Stewarding>(`/runs/${id}/stewarding`).catch(() => null);
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   const bench = await pipeline<Bench>(`/runs/${id}/benchmark`).catch(() => null);
+  const audit = await pipeline<Audit>(`/runs/${id}/audit`);
   return (
     <main>
       <h1>
@@ -119,6 +120,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
         </>
       )}
       <details><summary>Research requests ({requests.length})</summary><Value value={requests} /></details>
+      <h2>Audit</h2>
+      <AuditTab audit={audit} />
       <h2>Data</h2>
       {data === null ? (
         <p>No computed data yet.</p>
@@ -326,6 +329,36 @@ function StewardingTab({ review }: { review: Stewarding }) {
       {Object.entries(bias_log.counts).map(([by, rows]) => (
         <details key={by}><summary>Counts by {by}</summary><Value value={rows} /></details>
       ))}
+    </>
+  );
+}
+
+type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
+type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
+
+// Every Auditor issue (open first, then those the fix pass resolved) and every low-confidence rating: nothing is hidden.
+function AuditTab({ audit }: { audit: Audit }) {
+  const issues = [...audit.issues].sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open"));
+  return (
+    <>
+      <p>{audit.open} open · {audit.issues.length - audit.open} resolved by the fix pass</p>
+      {issues.length === 0 ? <p>The Auditor found no issues.</p> : (
+        <table>
+          <thead>
+            <tr><th>Status</th><th>Agent</th><th>Subject</th><th>Field</th><th>Control</th><th>Problem</th><th>Cites</th></tr>
+          </thead>
+          <tbody>
+            {issues.map((i) => (
+              <tr key={i.id}>
+                <td>{i.status}{i.new ? " (found on the re-check)" : ""}</td>
+                <td>{i.agent}</td><td>{i.subject}</td><td>{i.field}</td><td>{i.control}</td><td>{i.problem}</td><td>{i.cites.join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <h3>Low confidence</h3>
+      {audit.low_confidence.length === 0 ? <p>None.</p> : <Value value={audit.low_confidence} />}
     </>
   );
 }

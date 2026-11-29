@@ -11,11 +11,12 @@ import sqlite3
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, review, stewards, storage, teams
+from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, review, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -133,9 +134,10 @@ def snapshot(conn: sqlite3.Connection) -> dict:
 
 def latest_by_round(conn: sqlite3.Connection, season: int) -> dict[int, dict]:
     rows = conn.execute(
-        "SELECT id, round, version, status FROM runs WHERE season = ? AND id IN (SELECT MAX(id) FROM runs GROUP BY season, round)", (season,)
+        "SELECT id, round, version, status, (SELECT COUNT(*) FROM audit_issues a WHERE a.run_id = runs.id AND a.status = 'open') AS audit_open"
+        " FROM runs WHERE season = ? AND id IN (SELECT MAX(id) FROM runs GROUP BY season, round)", (season,)
     )
-    return {r["round"]: {"id": r["id"], "version": r["version"], "status": r["status"]} for r in rows}
+    return {r["round"]: {"id": r["id"], "version": r["version"], "status": r["status"], "audit_open": r["audit_open"]} for r in rows}
 
 
 def cancel(conn: sqlite3.Connection, run_id: int) -> None:
@@ -175,6 +177,7 @@ class RunContext:
         self.config = config
         self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
         self.framework = load_framework(config.doc_path, config.numbers_path)  # one snapshot for the whole run
+        self.fixes: dict[tuple[str, str], list[dict]] = {}  # (agent, subject) -> Auditor issues, set during the fix pass
 
     def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None):
         """on_copy(conn, source_run_id) runs when this output was copied from a parent run and is first reused, so rows the
@@ -207,7 +210,11 @@ class RunContext:
         return output
 
     def agent(self, agent: "llm.Agent", subject: str, inputs):
-        """One agent call as a step. A usage limit pauses the whole queue, so parallel calls stop too."""
+        """One agent call as a step. A usage limit pauses the whole queue, so parallel calls stop too.
+
+        In the fix pass a call the Auditor flagged gets its issues in the input, so only it (and what depends on it) is redone."""
+        if issues := self.fixes.get((agent.name, subject)):
+            agent, inputs = replace(agent, prompt=agent.prompt + audit.FIX_NOTE), {**inputs, "audit_issues": issues}
 
         def call():
             try:
@@ -238,10 +245,15 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     rev = stewards.run(ctx, b, data, log, inc)  # after the incidents are rated: the verdicts never anchor them
     bench = benchmark.run(ctx, b, data, log)  # Ceilings and ideal decisions, each decision point without hindsight
     inc = ctx.step("missed_opportunities", "round", {"incidents": inc, "benchmark": bench}, lambda: incidents.confirm_missed(inc, bench))
-    with ThreadPoolExecutor(2) as pool:  # step 8: driver and team judges in parallel (each then scores and writes its own)
-        for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc, bench)]:
-            f.result()
-    race.rate(ctx, b, data, log, inc)  # step 9: the race judge, then its score and the story (it reads the driver and team ratings)
+
+    def rate():  # steps 8-11, run again by the fix pass
+        with ThreadPoolExecutor(2) as pool:  # step 8: driver and team judges in parallel (each then scores and writes its own)
+            for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc, bench)]:
+                f.result()
+        race.rate(ctx, b, data, log, inc)  # step 9: the race judge, then its score and the story (it reads the driver and team ratings)
+
+    rate()
+    audit.run(ctx, rate)  # steps 12-13: the Auditor and one fix pass
     review.finish(ctx)  # keep last: drops copied outputs this version no longer uses, carries the owner's actions forward
 
 

@@ -283,7 +283,7 @@ def test_calendar_chips_show_each_rounds_latest_run_and_survive_a_calendar_reloa
     run_rounds(client, 2)
     wait_until(client, idle)
     rounds = ok(client.get("/calendar/2011"))["rounds"]
-    assert [r["run"] for r in rounds] == [None, {"id": 1, "version": 1, "status": "needs_review"}, None]
+    assert [r["run"] for r in rounds] == [None, {"id": 1, "version": 1, "status": "needs_review", "audit_open": 0}, None]
     # a re-fetched calendar that drops round 2 keeps it (a run references it) and still shows the chip
     for f in (config.data_dir / "cache").glob("*.json"):
         if season_url(2011) in f.read_text(encoding="utf-8"):
