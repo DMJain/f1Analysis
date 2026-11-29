@@ -83,7 +83,7 @@ def _look(ctx, agent, look, extra) -> list[dict]:
 def draft(conn, run_id: int) -> list[dict]:
     """Every judgment and every piece of writing of the run, each labelled with the agent call (agent, subject) that made it."""
     items = []
-    for r in conn.execute("SELECT * FROM ratings WHERE run_id = ? ORDER BY rowid", (run_id,)):
+    for r in conn.execute("SELECT * FROM ratings WHERE run_id = ? ORDER BY kind, rowid", (run_id,)):  # by kind: drivers and teams are stored in parallel
         notes = json.loads(r["notes"])
         writing = notes.pop("writing", None)
         kind, subject, session = r["kind"], r["subject"], r["session"]

@@ -125,7 +125,7 @@ def test_an_action_on_a_published_run_goes_to_a_new_version_and_compare_shows_th
         runs = [ok(c.get(f"/runs/{i}")) for i in (1, new)]
         scores = [by_driver(c, i)["verstappen"]["sessions"]["race"]["score"] for i in (1, new)]
         compare = ok(c.get(f"/runs/compare?a=1&b={new}"))
-        assert len(ai.calls) == seen  # a copy: nothing re-runs
+        assert len(ai.calls) == seen, [c["stdin"][:300] for c in ai.calls[seen:]]  # a copy: nothing re-runs
     assert [r["status"] for r in runs] == ["published", "needs_review"] and runs[1]["version"] == 2
     assert scores == [7.5, 6.0]  # the published one didn't change
     changed = [r for r in compare["rows"] if r["changed"]]
