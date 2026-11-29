@@ -53,6 +53,12 @@ SCHEMA = {
     "mechanical_dnf_min_distance": ("§11", "number"),
     "pace.clean_air_gap_s": ("§2.3", "number"),
     "pace.fuel_effect_s_per_kg": ("§2.3", "number"),
+    "pace.race_fuel_kg": ("§2.3", "number"),
+    "pace.min_clean_laps": ("§2.3", "number"),
+    "pace.setup_bias_min_ranks": ("§2.3", "number"),
+    "pace.drs_gap_s": ("§4.2", "number"),
+    "pace.drs_from_season": ("§4.2", "number"),
+    "regulations": ("§2.1", "strings"),
     "weekend_weights.normal": ("§11", "weights", ("race", "qualifying")),
     "weekend_weights.sprint": ("§11", "weights", ("race", "qualifying", "sprint")),
     "team_weights": ("§6", "weights", ("strategy", "pit_stops", "race_operations", "reliability", "car_fit_upgrades", "driver_management")),
@@ -63,6 +69,7 @@ SCHEMA = {
     "reliability_scoring.per_failure": ("§6", "number"),
     "points_system.double_points_rounds": ("§11", "strings"),
     "points_system.fastest_lap_point_seasons": ("§11", "range"),
+    "points_system.race_points": ("§2.1", "numbers"),
     "race_weights": ("§7", "weights", ("fight_for_win", "battles", "unpredictability", "strategic_intrigue", "stakes", "significance")),
     "pre_race_expectation": ("§7", "weights", ("grid", "practice_long_run", "last5_avg_finish")),
     "track_difficulty_min_races": ("§4.2", "number"),
@@ -107,6 +114,8 @@ def _check(path: str, sect: str, kind: str, value, keys=()) -> None:
             bad("must be a non-empty list of {max_gap, start}")
     if kind == "strings" and not (isinstance(value, list) and value and all(isinstance(s, str) for s in value)):
         bad("must be a non-empty list of strings")
+    if kind == "numbers" and not (isinstance(value, list) and value and all(map(_is_number, value))):
+        bad("must be a non-empty list of numbers")
     if kind == "weights":
         if not isinstance(value, dict):
             bad("must be a mapping of weights")

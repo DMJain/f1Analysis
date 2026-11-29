@@ -64,7 +64,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               <td>
                 {r.run && (
                   <span style={{ border: "1px solid", borderRadius: 8, padding: "0 6px" }}>
-                    v{r.run.version} {r.run.status}
+                    <a href={`/runs/${r.run.id}`}>v{r.run.version} {r.run.status}</a>
                   </span>
                 )}
                 {r.selectable && <input type="hidden" name="selectable" value={`${r.season}-${r.round}`} />}

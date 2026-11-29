@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, llm, storage
+from f1pipeline import bundle, calendar, compute, llm, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -107,6 +107,11 @@ def bundle_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
     return json.loads(row["output"]) if row else None
 
 
+def data_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'compute' AND subject = 'data' AND status = 'succeeded'", (run_id,)).fetchone()
+    return json.loads(row["output"]) if row else None
+
+
 class RunContext:
     """Handed to workflow steps. ctx.step saves every output keyed by (run, step, subject, input hash)."""
 
@@ -161,7 +166,9 @@ class RunContext:
 
 def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
-    bundle.fetch(ctx, fetcher, fastf1)
+    numbers = load_framework(ctx.config.doc_path, ctx.config.numbers_path).numbers
+    b = bundle.fetch(ctx, fetcher, fastf1)
+    compute.compute(ctx, b, numbers)
 
 
 class Worker:

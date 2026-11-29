@@ -183,6 +183,16 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"run {run_id} has no round bundle yet")
         return found
 
+    @app.get("/runs/{run_id}/data")
+    def get_data(run_id: int):
+        """The compute step's numbers (the round review's Data panel)."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = runs.data_of(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no computed data yet")
+        return found
+
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):
         with storage.connect(config.db_path) as conn:

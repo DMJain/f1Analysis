@@ -39,7 +39,7 @@ function RunRow({ run }: { run: Run }) {
     <section>
       <h3>
         {run.season} round {run.round} · v{run.version} · {run.status}
-        {run.cancel_requested && " (cancelling after current call)"}{" "}
+        {run.cancel_requested && " (cancelling after current call)"} <a href={`/runs/${run.id}`}>Review</a>{" "}
         {["queued", "running"].includes(run.status) ? (
           <button onClick={() => runControl(run.id, "cancel")}>Cancel</button>
         ) : (

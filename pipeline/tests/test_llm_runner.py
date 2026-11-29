@@ -50,7 +50,7 @@ def finished(q):
 
 
 def agent_steps(run):
-    return [s for s in run["steps"] if s["step"] != "fetch"]
+    return [s for s in run["steps"] if s["step"] not in ("fetch", "compute")]
 
 
 def test_claude_driver_runs_print_mode_haiku_json_schema_strict_mcp_no_tools_prompt_on_stdin(ai, api, monkeypatch):

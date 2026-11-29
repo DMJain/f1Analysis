@@ -55,10 +55,27 @@ mechanical_dnf_min_distance: 0.25   # §11
 points_system:               # §11 points-system changes, feed the stakes factor
   double_points_rounds: ["2014-19"]      # "season-round": Abu Dhabi 2014
   fastest_lap_point_seasons: [2019, 2024]
+  race_points: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]   # §2.1 stakes: points system 2010 on
 
 pace:                        # §2.3
   clean_air_gap_s: 2.0
   fuel_effect_s_per_kg: 0.03
+  # Starting values (not in the doc yet), to tune in the pilot:
+  race_fuel_kg: 100          # estimate of the track's fuel load at the start, burnt evenly over the race
+  min_clean_laps: 5          # fewer clean laps than this: the pace signal is unknown (also the shortest long run)
+  setup_bias_min_ranks: 2    # qualifying vs race-pace rank gap that makes a car qualifying- or race-biased
+  drs_gap_s: 1.0             # §4.2 DRS eligibility: within this of the car ahead on the lap before
+  drs_from_season: 2011
+
+regulations:                 # §2.1 era / regs, "<from season> <change>"
+  - 2010 refuelling ban
+  - 2011 Pirelli, DRS, KERS
+  - 2014 hybrid V6
+  - 2015 VSC introduced
+  - 2017 wider cars
+  - 2021 cost cap
+  - 2022 ground effect
+  - 2026 new PU and aero
 
 weekend_weights:             # §11
   normal: { race: 0.7, qualifying: 0.3 }
