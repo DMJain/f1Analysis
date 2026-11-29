@@ -224,3 +224,16 @@ def test_jolpica_is_limited_to_400_requests_per_hour(tmp_path):
     assert clock.t - start < 3600
     fetch.get_json(urls[400])
     assert clock.t - start >= 3600
+
+
+def test_the_hourly_jolpica_count_survives_an_app_restart(tmp_path):
+    clock = Clock(datetime(2026, 11, 29, 12, tzinfo=UTC))
+    urls = [f"{BASE}/2011/{n}/results.json" for n in range(401)]
+    transport = FakeTransport({u: {} for u in urls})
+    start = clock.t
+    first = FetchClient(tmp_path, transport, clock, clock.sleep)
+    for u in urls[:400]:
+        first.get_json(u)
+    assert clock.t - start < 3600
+    FetchClient(tmp_path, transport, clock, clock.sleep).get_json(urls[400])  # a new process: same cache dir
+    assert clock.t - start >= 3600

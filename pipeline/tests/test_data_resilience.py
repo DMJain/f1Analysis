@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 
+import httpx
 from fastapi.testclient import TestClient
 
 from f1pipeline.app import create_app
@@ -246,19 +247,23 @@ def test_a_partly_written_cache_file_is_never_read_as_valid(env, client):
     assert ok(client.get("/runs/2/bundle"))["results"] == ok(client.get("/runs/1/bundle"))["results"]
 
 
-def test_a_round_under_14_days_old_works_through_the_live_api(env):
+def test_a_re_run_of_a_recent_round_makes_zero_calls_even_for_data_that_does_not_exist_until_refresh(env):
     config, transport, clock = env  # now: 2026-11-29
     record_season(transport, 2026, rounds=(1,))
     transport.add(season_url(2026), calendar(2026, race(2026, 1, "Qatar Grand Prix", "2026-11-22")))
     transport.add(season_url(2025), calendar(2025))
-    transport.add(f"{OPENF1}/sessions?year=2026", [])
+    transport.add(f"{OPENF1}/sessions?year=2026", httpx.Response(404))  # OpenF1's "No results found"
+    pits = f"{BASE}/2026/1/pitstops.json?limit=100&offset=0"
+    transport.add(pits, httpx.Response(404))
     with TestClient(create_app(config)) as c:
         ok(c.get("/calendar/2026"))
         run_rounds(c, 1, season=2026)
         wait_until(c, idle)
-        assert ok(c.get("/runs/1"))["status"] == "needs_review"
-        clock.t += 2 * 86400  # results may still be corrected: re-read after a day
+        assert ok(c.get("/runs/1"))["status"] == "needs_review" and "pit_stops" in ok(c.get("/runs/1/bundle"))["unknown"]
+        clock.t += 2 * 86400  # a young round is not re-read by age: only "Refresh data" re-fetches it
         transport.requests.clear()
         run_rounds(c, 1, season=2026)
         wait_until(c, idle)
-    assert f"{BASE}/2026/1/results.json?limit=100&offset=0" in transport.requests
+        assert transport.requests == []
+        ok(c.post("/rounds/2026/1/refresh"))
+    assert pits in transport.requests and f"{OPENF1}/sessions?year=2026" in transport.requests

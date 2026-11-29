@@ -7,16 +7,14 @@ The round bundle is the only input later steps read. Chains (spec: Data layer):
   team radio, intervals: OpenF1 (2023+) -> research
 """
 
-from datetime import UTC, datetime
 
 from f1pipeline import openf1, storage
-from f1pipeline.calendar import DAY, JOLPICA
+from f1pipeline.calendar import JOLPICA
 from f1pipeline.fetch import FetchClient
 from f1pipeline.sources import first_source
 
 PAGE = 100  # Jolpica's maximum page size
 SESSIONS = ("R", "FP1", "FP2", "FP3")
-RECENT = 14 * DAY  # rounds younger than this are read from the live API with a 1-day cache, as results may still change
 # Regulation changes that move overtaking (framework §1 era/regs: DRS 2011, hybrid 2014, wider cars 2017, ground effect 2022, 2026 rules)
 ERA_STARTS = (2010, 2011, 2014, 2017, 2022, 2026)
 CORE = ("results", "qualifying", "status", "laps", "pit_stops", "timing_R")  # a gap here lowers confidence
@@ -28,8 +26,6 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
     season, rnd = ctx.season, ctx.round
     with storage.connect(ctx.config.db_path) as conn:
         info = dict(conn.execute("SELECT * FROM rounds WHERE season = ? AND round = ?", (season, rnd)).fetchone())
-    race_day = datetime.fromisoformat(info["date"]).replace(tzinfo=UTC).timestamp()
-    max_age = DAY if ctx.config.clock() - race_day < RECENT else None
     tag = f"{season}/{rnd}"
     log: dict[str, dict] = {}
 
@@ -40,7 +36,7 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
 
     def jolpica_or_fastf1(name, path, table, table_round, parse, wrap):
         return item(name, [
-            ("jolpica", lambda: parse(_rows(fetcher, f"{JOLPICA}/{path}", max_age, tag))),
+            ("jolpica", lambda: parse(_rows(fetcher, f"{JOLPICA}/{path}", tag))),
             ("fastf1", lambda: (rows := fastf1.ergast(table, season, table_round)) and parse([wrap(rows)])),
         ])
 
@@ -76,20 +72,20 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
         if season >= 2018:
             chain.append(("fastf1", lambda s=s: fastf1.session(season, rnd, s)))
         if season >= 2023:
-            chain.append(("openf1", lambda s=s: openf1.session(fetcher, season, info["date"], s, max_age, tag)))
+            chain.append(("openf1", lambda s=s: openf1.session(fetcher, season, info["date"], s, tag)))
         timing[s] = item(f"timing_{s}", chain)
     bundle["timing"] = timing
     race_from_fastf1 = timing["R"] if log["timing_R"]["source"] == "fastf1" else None
 
-    laps_chain = [("jolpica", lambda: _laps(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/laps.json", max_age, tag)))]
-    pit_chain = [("jolpica", lambda: _pit_stops(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/pitstops.json", max_age, tag)))] if season >= 2011 else []
+    laps_chain = [("jolpica", lambda: _laps(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/laps.json", tag)))]
+    pit_chain = [("jolpica", lambda: _pit_stops(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/pitstops.json", tag)))] if season >= 2011 else []
     if season >= 2018:
         laps_chain.append(("fastf1", lambda: _laps_from_timing(race_from_fastf1, results)))
         pit_chain.append(("fastf1", lambda: _pits_from_timing(race_from_fastf1, results)))
     bundle["laps"] = item("laps", laps_chain)
     bundle["pit_stops"] = item("pit_stops", pit_chain)
     for name in ("team_radio", "intervals"):
-        bundle[name] = item(name, [("openf1", lambda name=name: openf1.race_table(fetcher, season, info["date"], name, max_age, tag))] if season >= 2023 else [])
+        bundle[name] = item(name, [("openf1", lambda name=name: openf1.race_table(fetcher, season, info["date"], name, tag))] if season >= 2023 else [])
 
     bundle["history"] = _history(ctx, fetcher, info)
     bundle["unknown"] = [name for name, entry in log.items() if entry["source"] == "research"]
@@ -137,7 +133,7 @@ def confidence(season: int, unknown: list[str], race_timing_source: str) -> str:
 def _history(ctx, fetcher: FetchClient, info: dict) -> dict:
     """Only the history this round needs, each piece cached (and saved as a step, so resume skips it)."""
     season, rnd = ctx.season, ctx.round
-    get = lambda path, s, r: _rows(fetcher, f"{JOLPICA}/{s}/{r}/{path}", None, f"{s}/{r}")
+    get = lambda path, s, r: _rows(fetcher, f"{JOLPICA}/{s}/{r}/{path}", f"{s}/{r}")
 
     def piece(subject, call):
         return ctx.step("fetch", f"history_{subject}", {"subject": subject}, call)
@@ -148,7 +144,7 @@ def _history(ctx, fetcher: FetchClient, info: dict) -> dict:
         circuit += piece(f"circuit_{info['circuit_id']}_{s}", lambda s=s: [
             {"season": s, "round": int(race["round"]), "results": [_result(r) for r in race["Results"]],
              "laps": _laps(get("laps.json", s, int(race["round"])))}
-            for p in _rows(fetcher, f"{JOLPICA}/{s}/circuits/{info['circuit_id']}/results.json", None, None)
+            for p in _rows(fetcher, f"{JOLPICA}/{s}/circuits/{info['circuit_id']}/results.json", None)
             for race in p["RaceTable"]["Races"]])
     # This season's earlier rounds (pit median). None = no pit data for that round (2010).
     pits = [{"round": r, "pit_stops": piece(f"pit_stops_{season}_{r}", lambda r=r: _pit_stops(get("pitstops.json", season, r)) if season >= 2011 else []) or None}
@@ -163,11 +159,11 @@ def _history(ctx, fetcher: FetchClient, info: dict) -> dict:
     return {"circuit": circuit, "season_pit_stops": pits, "last_5": last_5}
 
 
-def _rows(fetcher: FetchClient, url: str, max_age, tag) -> list[dict]:
+def _rows(fetcher: FetchClient, url: str, tag) -> list[dict]:
     """Every page of a Jolpica table, as MRData dicts, joined in order."""
     pages, offset = [], 0
     while True:
-        data = fetcher.get_json(f"{url}?limit={PAGE}&offset={offset}", max_age, tag)["MRData"]
+        data = fetcher.get_json(f"{url}?limit={PAGE}&offset={offset}", tag=tag)["MRData"]
         pages.append(data)
         offset += PAGE
         if offset >= int(data["total"]):

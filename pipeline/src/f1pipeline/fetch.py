@@ -26,8 +26,7 @@ class FetchClient:
         self.clock = clock
         self.sleep = sleep
         self.http = httpx.Client(transport=transport, headers={"User-Agent": USER_AGENT}, timeout=30)
-        # shortcut: request history lives in memory, so a restart forgets the hourly count; persist it (fetch log) if restarts get frequent
-        self.history: dict[str, deque[float]] = {}
+        self.history: dict[str, deque[float]] = {}  # host -> request times, also kept on disk so a restart keeps the hourly count
         self.blocked_until: dict[str, float] = {}  # host -> time a 429 told us to wait until
 
     def path(self, url: str, tag: str | None = None) -> Path:
@@ -42,11 +41,14 @@ class FetchClient:
 
         Network errors, 5xx and 429 are retried with BACKOFF waits; the last failure is raised
         (httpx.TransportError for the network, httpx.HTTPStatusError otherwise, including 404).
+        A 404 ("no such data") is cached like a body and raised again from the cache until the entry is cleared.
         """
         path = self.path(url, tag)
         try:
             entry = json.loads(path.read_text(encoding="utf-8"))
             if max_age is None or self.clock() - entry["fetched_at"] < max_age:
+                if entry.get("status") == 404:
+                    httpx.Response(404, request=httpx.Request("GET", url)).raise_for_status()
                 return json.loads(entry["body"])
         except (OSError, ValueError, KeyError):
             pass  # missing or unreadable entry: fetch again
@@ -67,11 +69,13 @@ class FetchClient:
             wait = max(wait, _seconds(res.headers.get("Retry-After")))
             self.blocked_until[host] = self.clock() + wait  # every call to this host waits, not just this URL
             self.sleep(wait)
-        res.raise_for_status()  # other 4xx (404 = no such data) are not retried
+        if res.status_code != 404:
+            res.raise_for_status()  # other 4xx are not retried, nor cached
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"url": url, "fetched_at": self.clock(), "body": res.text}), encoding="utf-8")
+        tmp.write_text(json.dumps({"url": url, "fetched_at": self.clock(), "status": res.status_code, "body": res.text}), encoding="utf-8")
         os.replace(tmp, path)  # a crash mid-write leaves only the .tmp, never a half-written entry
+        res.raise_for_status()  # 404 = no such data: cached above, raised for the caller
         return json.loads(res.text)
 
     def _wait_turn(self, host: str) -> None:
@@ -80,7 +84,13 @@ class FetchClient:
         limits = RATE_LIMITS.get(host)
         if not limits:
             return
-        seen = self.history.setdefault(host, deque())
+        saved = self.cache_dir / "rate_limits" / f"{host}.json"
+        if host not in self.history:
+            try:
+                self.history[host] = deque(json.loads(saved.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                self.history[host] = deque()
+        seen = self.history[host]
         for count, window in limits:
             recent = [t for t in seen if self.clock() - t < window]
             if len(recent) >= count:
@@ -88,6 +98,13 @@ class FetchClient:
         seen.append(self.clock())
         while seen and self.clock() - seen[0] >= max(w for _, w in limits):
             seen.popleft()
+        try:
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            tmp = saved.with_suffix(".tmp")
+            tmp.write_text(json.dumps(list(seen)), encoding="utf-8")
+            os.replace(tmp, saved)
+        except OSError:
+            pass  # e.g. a Windows file lock: the in-memory count still holds for this process
 
 
 def _seconds(retry_after: str | None) -> float:

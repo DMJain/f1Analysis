@@ -13,29 +13,29 @@ BASE = "https://api.openf1.org/v1"
 NAMES = {"R": "Race", "FP1": "Practice 1", "FP2": "Practice 2", "FP3": "Practice 3"}
 
 
-def _get(fetcher: FetchClient, url: str, max_age, tag):
+def _get(fetcher: FetchClient, url: str, tag):
     try:
-        return fetcher.get_json(url, max_age, tag)
+        return fetcher.get_json(url, tag=tag)
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 404:  # OpenF1 answers "No results found" with 404
             return []
         raise
 
 
-def session_key(fetcher: FetchClient, season: int, race_date: str, name: str, max_age) -> int | None:
+def session_key(fetcher: FetchClient, season: int, race_date: str, name: str, tag) -> int | None:
     """The session of that name in the race weekend (the 4 days up to race day)."""
     race_day = date.fromisoformat(race_date)
-    for s in _get(fetcher, f"{BASE}/sessions?year={season}", max_age, None):
+    for s in _get(fetcher, f"{BASE}/sessions?year={season}", tag):  # tagged per round: "Refresh data" re-reads the weekend
         if s["session_name"] == NAMES[name] and 0 <= (race_day - date.fromisoformat(s["date_start"][:10])).days <= 4:
             return s["session_key"]
     return None
 
 
-def session(fetcher: FetchClient, season: int, race_date: str, name: str, max_age, tag) -> dict | None:
-    key = session_key(fetcher, season, race_date, name, max_age)
+def session(fetcher: FetchClient, season: int, race_date: str, name: str, tag) -> dict | None:
+    key = session_key(fetcher, season, race_date, name, tag)
     if key is None:
         return None
-    q = lambda endpoint: _get(fetcher, f"{BASE}/{endpoint}?session_key={key}", max_age, tag)
+    q = lambda endpoint: _get(fetcher, f"{BASE}/{endpoint}?session_key={key}", tag)
     laps = q("laps")
     if not laps:
         return None
@@ -69,7 +69,7 @@ def session(fetcher: FetchClient, season: int, race_date: str, name: str, max_ag
     }
 
 
-def race_table(fetcher: FetchClient, season: int, race_date: str, endpoint: str, max_age, tag) -> list | None:
+def race_table(fetcher: FetchClient, season: int, race_date: str, endpoint: str, tag) -> list | None:
     """Raw OpenF1 rows of the race session: team_radio {date, driver_number, recording_url}, intervals {date, driver_number, gap_to_leader, interval}."""
-    key = session_key(fetcher, season, race_date, "R", max_age)
-    return None if key is None else _get(fetcher, f"{BASE}/{endpoint}?session_key={key}", max_age, tag)
+    key = session_key(fetcher, season, race_date, "R", tag)
+    return None if key is None else _get(fetcher, f"{BASE}/{endpoint}?session_key={key}", tag)
