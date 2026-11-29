@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import benchmark, bundle, calendar, drivers, health, incidents, llm, research, runs, source_gate, stewards, storage, teams
+from f1pipeline import benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -85,7 +85,7 @@ def create_app(config: Config) -> FastAPI:
 
     @app.get("/settings/health")
     def health_checks():
-        return {"checks": health.run_checks(config.commands, PIPELINE_DIR)}
+        return {"checks": [*health.run_checks(config.commands, PIPELINE_DIR), health.voice_sample(config.voice_path)]}
 
     @app.get("/settings/llm")
     def llm_settings():
@@ -279,6 +279,16 @@ def create_app(config: Config) -> FastAPI:
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
             return {"teams": teams.tab(conn, run_id)}
+
+    @app.get("/runs/{run_id}/race")
+    def get_race(run_id: int):
+        """The Race tab: category scores and one-liners, the race score, the story, and the stewarding review beside it."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = race.tab(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no race rating yet")
+        return found
 
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):

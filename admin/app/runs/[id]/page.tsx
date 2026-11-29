@@ -23,6 +23,7 @@ type DriverRow = {
   team: string | null;
   confidence: string | null;
   one_liner: string | null;
+  paragraph: string | null;
   teammate_strength: Json;
   sessions: Record<string, Rating>;
 };
@@ -44,13 +45,27 @@ type TeamRow = {
   notes: Json;
 };
 
+type RaceCategory = { score: number; note: string; one_liner: string | null };
+type RaceRow = {
+  status: string;
+  score: number | null;
+  confidence: string | null;
+  one_liner: string | null;
+  story: string | null;
+  categories: Record<string, RaceCategory>;
+  breakdown: Json;
+  notes: Json;
+  stewarding: { [key: string]: Json }[] | null;
+};
+
 type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json; counts: Record<string, Json>; note: string } };
 
-// Round review: the Drivers and Teams tabs, Stewarding, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
+// Round review: the Race tab, the Drivers and Teams tabs, Stewarding, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
+  const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
@@ -63,6 +78,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
         {run.season} round {run.round} · v{run.version} · {run.status}
       </h1>
       <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
+      <h2>Race</h2>
+      {race === null ? <p>No race rating yet.</p> : <Race row={race} />}
       <h2>Drivers</h2>
       {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
       <h2>Teams</h2>
@@ -138,6 +155,7 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
                     <Value value={{ breakdown: r.sessions[c].breakdown, notes: r.sessions[c].notes }} />
                   </section>
                 ))}
+                <p>{r.paragraph ?? ""}</p>
                 <p>Teammate strength (provisional):</p>
                 <Value value={r.teammate_strength} />
               </details>
@@ -146,6 +164,30 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+// Category scores and their one-liners, the race score and the story; the stewarding review sits beside it and never changes it.
+function Race({ row }: { row: RaceRow }) {
+  const verdicts = (row.stewarding ?? []).map((d) => String(d.verdict));
+  return (
+    <>
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Score</th><th>One-liner</th></tr>
+        </thead>
+        <tbody>
+          {Object.entries(row.categories).map(([c, v]) => (
+            <tr key={c}><td>{c}</td><td title={v.note}>{v.score}</td><td>{v.one_liner ?? ""}</td></tr>
+          ))}
+          <tr><th>Race score</th><th>{score(row)}</th><th>{row.one_liner ?? ""}</th></tr>
+        </tbody>
+      </table>
+      <p>Data confidence: {row.confidence ?? "unknown"} · Stewarding (beside the score, not in it): {verdicts.length ? verdicts.join(", ") : "no decisions"}</p>
+      <h3>Story of the race</h3>
+      <p>{row.story ?? ""}</p>
+      <details><summary>Breakdown</summary><Value value={{ breakdown: row.breakdown, notes: row.notes }} /></details>
+    </>
   );
 }
 

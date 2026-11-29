@@ -6,7 +6,7 @@ GET /runs/{id}/teams.
 
 import json
 
-from tests.fakes.ai_cli import JUDGE, TEAM_JUDGE, TEAM_WRITER, claude_result, judgment, team_judgment
+from tests.fakes.ai_cli import JUDGE, TEAM_JUDGE, TEAM_WRITER, claude_result, judgment, sentence, team_judgment, team_writing
 from tests.test_calendar_api import BASE, env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_driver_ratings import agent_input, ai, finish  # noqa: F401 (ai is a fixture)
@@ -28,8 +28,9 @@ def team_calls(ai):
 
 def test_team_score_is_the_weighted_mean_of_judged_categories_pit_stops_and_reliability_with_one_liner_and_paragraph(env, ai):
     team_for(ai, "red_bull", team_judgment(strategy=7, race_operations=8, car_fit_upgrades=6, driver_management=7))
-    ai.reply('"rated": "writer:team:red_bull"', claude_result({"one_liner": "Red Bull ran it clean, bar a slow stop.",
-                                                               "paragraph": "Strong call on the stop. Perez lost time in the box."}))
+    ai.reply('"rated": "writer:team:red_bull"', claude_result(team_writing("Red Bull ran it clean, bar a slow stop.", [
+        sentence("Strong call on the stop.", "categories.strategy.note"), sentence("Perez lost time in the box.", "categories.pit_stops"),
+        sentence("Nothing broke.", "categories.reliability.score")])))
     finish(ai)
     race = Race()
     race.pits = {"perez": [6], "verstappen": [6]}

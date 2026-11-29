@@ -6,14 +6,15 @@ Workflow steps 8 (driver judges), 10 (scoring) and 11 (writer) for drivers:
   the numbers file (the ranges are in its output schema, so an out-of-range value fails validation and is retried),
   marks each category relevant or N/A with a note and citations, and gives its read of how the session went.
 - `scoring`: code turns judgments into session and weekend scores (scoring.score_session / weekend_score).
-- `writer`: one call per driver, a one-line reason per score in the owner's voice (voice.md).
+- `writer`: one call per driver, a one-line reason per score and a weekend paragraph in the owner's voice (voice.md),
+  every sentence citing its input (writing.py).
 Rows land in `ratings` (kind 'driver'); `tab` is the Drivers tab.
 """
 
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import benchmark, events, incidents, llm, research, scoring, stewards, storage
+from f1pipeline import benchmark, events, incidents, llm, research, scoring, stewards, storage, writing
 
 JUDGE_RUBRIC = ("§1", "§4", "§9", "§10.1", "§11")
 WRITER_RUBRIC = ("§10.1",)
@@ -37,8 +38,10 @@ Framework rules:
 """
 
 WRITER_INSTRUCTIONS = """You are the Writer. Write a one-line reason for each of this driver's scores, in the owner's voice
-(the voice reference below). One sentence each, saying how it went and why the score landed there. Use only the
-judgments, notes and numbers in the input; never add a claim that is not there. For NR or N/A, say why it wasn't rated.
+(the voice reference below). One sentence each, saying how it went and why the score landed there. Then a paragraph
+(3–6 sentences) telling how the weekend went for them. Every sentence lists its citations: dotted paths into the input
+(such as "sessions.1.read") or ids it carries. Use only the judgments, notes and numbers in the input; never add a
+claim that is not there. For NR or N/A, say why it wasn't rated.
 
 """
 
@@ -67,8 +70,8 @@ def judge_schema(n: dict, statuses: list[str]) -> dict:
 
 def writer_schema(sessions: list[str]) -> dict:
     keys = [*sessions, "weekend"]
-    return {"type": "object", "required": ["reasons"], "properties": {"reasons": {
-        "type": "object", "required": keys, "properties": {k: {"type": "string"} for k in keys}}}}
+    return {"type": "object", "required": ["reasons", "paragraph"], "properties": {"reasons": {
+        "type": "object", "required": keys, "properties": {k: writing.SENTENCE for k in keys}}, "paragraph": writing.sentences()}}
 
 
 def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: dict | None = None, rev: dict | None = None) -> None:
@@ -95,14 +98,18 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: di
     _store(ctx, info, rows, b.get("data_confidence"), {k for k, j in judged.items() if j["low_confidence"]})
 
     voice = ctx.config.voice_path.read_text(encoding="utf-8")
-    writer = llm.Agent("writer", WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC), writer_schema(sessions))
+    prompt = WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC)
+    win = {d: _writer_input(d, info[d], rows[d]) for d in drivers}
     with ThreadPoolExecutor(POOL) as pool:
-        written = list(pool.map(lambda d: ctx.agent(writer, d, _writer_input(d, info[d], rows[d])), drivers))
+        written = list(pool.map(lambda d: ctx.agent(llm.Agent("writer", prompt, writer_schema(sessions), check=writing.check(win[d])), d, win[d]), drivers))
     with storage.connect(ctx.config.db_path) as conn:
         for d, out in zip(drivers, written):
-            for session, text in out["reasons"].items():
-                conn.execute("UPDATE ratings SET one_liner = ? WHERE run_id = ? AND kind = 'driver' AND subject = ? AND session = ?",
-                             (text, ctx.run_id, d, session))
+            for session, line in out["reasons"].items():
+                weekend = session == "weekend"  # the paragraph is the weekend's
+                conn.execute("UPDATE ratings SET one_liner = ?, paragraph = ?, notes = json_set(notes, '$.writing', json(?))"
+                             " WHERE run_id = ? AND kind = 'driver' AND subject = ? AND session = ?",
+                             (writing.text(line), writing.text(out["paragraph"]) if weekend else None,
+                              json.dumps({"one_liner": line, **({"paragraph": out["paragraph"]} if weekend else {})}), ctx.run_id, d, session))
 
 
 def _info(d, tables) -> dict:
@@ -243,5 +250,5 @@ def tab(conn, run_id: int) -> list[dict]:
         row["sessions"][r["session"]] = {"status": r["status"], "score": r["score"], "confidence": r["confidence"],
                                          "breakdown": json.loads(r["breakdown"]), "notes": notes, "one_liner": r["one_liner"]}
         if r["session"] == "weekend":
-            row["one_liner"], row["teammate_strength"] = r["one_liner"], notes.get("teammate_strength")
+            row["one_liner"], row["paragraph"], row["teammate_strength"] = r["one_liner"], r["paragraph"], notes.get("teammate_strength")
     return list(out.values())

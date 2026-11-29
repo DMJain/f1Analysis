@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from f1pipeline import writing
+
 
 def _run(cmd: list[str], *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess | None:
     """Run a configured command; None when the executable isn't found or hangs."""
@@ -46,3 +48,10 @@ def run_checks(commands: dict[str, list[str]], pipeline_dir: Path) -> list[dict]
         ),
         _check("opencode", "pass" if opencode and opencode.returncode == 0 else "warn", "Optional: install opencode to use other models"),
     ]
+
+
+def voice_sample(voice_path: Path) -> dict:
+    """The owner's voice sample: without it the Writer works from the voice rules alone and the story uses a default length."""
+    return _check("voice_sample", "pass" if writing.sample(voice_path) else "warn",
+                  f"Paste your Las Vegas 2026 sample under '## Sample' in {voice_path.name} ({voice_path}); until then the writer"
+                  f" uses the voice rules alone and a {writing.DEFAULT_STORY[0]}–{writing.DEFAULT_STORY[1]} sentence race story")

@@ -16,6 +16,7 @@ from tests.fakes import FakeAICli
 REPO = Path(__file__).resolve().parents[2]
 DOC = REPO / "F1 Retrospective Rating Framework (2010–).md"
 NUMBERS = REPO / "framework.yaml"
+VOICE = REPO / "voice.md"
 CHANGED = "framework changed: check numbers file"
 
 
@@ -31,9 +32,12 @@ def setup(tmp_path):
     claude.reply("auth status", json.dumps({"loggedIn": True}))
     opencode = FakeAICli(tmp_path / "opencode")
     opencode.reply("--version", "1.0.0")
+    voice = tmp_path / "voice.md"
+    voice.write_text(VOICE.read_text(encoding="utf-8").replace("<!-- The owner's", "So that was Vegas. <!-- The owner's"), encoding="utf-8")
     config = Config(
         doc_path=doc,
         numbers_path=NUMBERS,
+        voice_path=voice,
         data_dir=tmp_path / "data",
         commands={"uv": ok_cmd(), "claude": claude.command, "opencode": opencode.command},
     )
@@ -101,8 +105,15 @@ def checks(config):
 def test_health_checks_all_pass(setup):
     config, _ = setup
     result = checks(config)
-    assert set(result) == {"uv", "python_dependencies", "claude", "opencode"}
+    assert set(result) == {"uv", "python_dependencies", "claude", "opencode", "voice_sample"}
     assert {c["status"] for c in result.values()} == {"pass"}
+
+
+def test_an_empty_voice_sample_slot_warns_that_the_writer_works_from_the_rules_alone(setup):
+    config, _ = setup
+    config.voice_path.write_text(VOICE.read_text(encoding="utf-8"), encoding="utf-8")  # the repo's voice.md: the slot is still empty
+    result = checks(config)["voice_sample"]
+    assert result["status"] == "warn" and "voice.md" in result["hint"]
 
 
 def test_claude_not_logged_in_fails_with_login_hint(setup, tmp_path):

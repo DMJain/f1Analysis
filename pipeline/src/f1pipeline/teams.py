@@ -11,7 +11,7 @@ Rows land in `ratings` (kind 'team', session 'race'); `tab` is the Teams tab.
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import llm, research, scoring, storage
+from f1pipeline import llm, research, scoring, storage, writing
 from f1pipeline.drivers import DID_NOT_START, POOL
 
 JUDGED = ("strategy", "race_operations", "car_fit_upgrades", "driver_management")
@@ -37,8 +37,9 @@ Framework rules:
 """
 
 WRITER_INSTRUCTIONS = """You are the Team writer. Write a one-line reason (one sentence) and a paragraph (3–6 sentences) on
-how this team's race went and why its score landed there, in the owner's voice (the voice reference below). Use only the
-scores, notes and numbers in the input; never add a claim that is not there.
+how this team's race went and why its score landed there, in the owner's voice (the voice reference below). Every
+sentence lists its citations: dotted paths into the input (such as "categories.strategy.note"). Use only the scores,
+notes and numbers in the input; never add a claim that is not there.
 
 """
 
@@ -57,10 +58,10 @@ def judge_schema(n: dict) -> dict:
 
 
 WRITER_SCHEMA = {"type": "object", "required": ["one_liner", "paragraph"],
-                 "properties": {"one_liner": {"type": "string"}, "paragraph": {"type": "string"}}}
+                 "properties": {"one_liner": writing.SENTENCE, "paragraph": writing.sentences()}}
 
 
-def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
+def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: dict | None = None) -> None:
     """Judge, score and write every team of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     tables = {"qualifying": b["qualifying"], "race": b["results"], "sprint": b.get("sprint") or []}
@@ -74,7 +75,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {t: _plan(b, data, log, t, ds, tables, inc) for t, ds in teams.items()}
+    plan = {t: _plan(b, data, log, t, ds, tables, inc, bench) for t, ds in teams.items()}
     agent = llm.Agent("team_judge", JUDGE_INSTRUCTIONS + llm.rubric(fw, JUDGE_RUBRIC), judge_schema(n))
     with ThreadPoolExecutor(POOL) as pool:
         judged = dict(zip(plan, pool.map(lambda t: research.judge(ctx, agent, f"team:{t}", {**plan[t]["inputs"], "findings": findings}), plan)))
@@ -90,17 +91,19 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
                           json.dumps(r["breakdown"]), json.dumps(r["notes"])))
 
     voice = ctx.config.voice_path.read_text(encoding="utf-8")
-    writer = llm.Agent("writer", WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC), WRITER_SCHEMA)
+    prompt = WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC)
+    win = {t: {"rated": f"writer:team:{t}", "team": t, "score": rows[t]["score"], "categories": rows[t]["notes"]["categories"],
+               "read": rows[t]["notes"]["read"]} for t in teams}
     with ThreadPoolExecutor(POOL) as pool:
-        written = list(pool.map(lambda t: ctx.agent(writer, f"team:{t}", {"rated": f"writer:team:{t}", "team": t, "score": rows[t]["score"],
-                                                                         "categories": rows[t]["notes"]["categories"], "read": rows[t]["notes"]["read"]}), teams))
+        written = list(pool.map(lambda t: ctx.agent(llm.Agent("writer", prompt, WRITER_SCHEMA, check=writing.check(win[t])), f"team:{t}", win[t]), teams))
     with storage.connect(ctx.config.db_path) as conn:
         for t, out in zip(teams, written):
-            conn.execute("UPDATE ratings SET one_liner = ?, paragraph = ? WHERE run_id = ? AND kind = 'team' AND subject = ?",
-                         (out["one_liner"], out["paragraph"], ctx.run_id, t))
+            conn.execute("UPDATE ratings SET one_liner = ?, paragraph = ?, notes = json_set(notes, '$.writing', json(?))"
+                         " WHERE run_id = ? AND kind = 'team' AND subject = ?",
+                         (writing.text(out["one_liner"]), writing.text(out["paragraph"]), json.dumps(out), ctx.run_id, t))
 
 
-def _plan(b, data, log, team, drivers, tables, inc=None) -> dict:
+def _plan(b, data, log, team, drivers, tables, inc=None, bench=None) -> dict:
     """The judge's input slice: this team's rows, pace, stops and events (no scores), plus the facts scoring needs."""
     evs = [e for e in log["events"] if e.get("team") == team]
     failures = [e for e in evs if e["type"] == "mechanical_failure" and e["supported_by_data"]]
@@ -122,6 +125,8 @@ def _plan(b, data, log, team, drivers, tables, inc=None) -> dict:
         "events": evs, "failures_to_assess": failures, "unknown": data.get("unknown"),
         # teammate collisions with their cost to the team (§5), for driver management
         "teammate_incidents": [x for x in (inc or {}).get("incidents", []) if x["teammates"] and len(set(x["fault"]) & set(drivers)) >= 2],
+        # §6 strategy: the Benchmark Team's ideal calls at each decision point, and where this team diverged
+        "benchmark": next((x for x in (bench or {}).get("teams", []) if x["subject"] == team), None),
     }
     return {"inputs": inputs, "team": team, "failures": [e["id"] for e in failures], "one_car": one_car,
             "team_errors": [{k: e[k] for k in ("id", "driver", "positions", "note")} for e in evs if e["type"] == "team_error" and e["supported_by_data"]],

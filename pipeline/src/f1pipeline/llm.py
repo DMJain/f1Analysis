@@ -36,6 +36,9 @@ class Agent:
     schema: dict
     tools: tuple[str, ...] = ()  # granted tools: built-ins like "WebSearch", MCP tools like "mcp__source_gate__fetch"
     mcp_servers: dict = field(default_factory=dict)  # name -> {"command": str, "args": [...]}
+    # extra validation after the schema (output -> error text or None), retried like a schema error; for checks too big
+    # for the schema itself (the CLI gets the schema on its command line)
+    check: object = None
 
 
 def rubric(fw, refs) -> str:
@@ -216,7 +219,8 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
             output = _attempt(config, provider, model, agent, subject, text, run_id)
         try:
             jsonschema.validate(output, agent.schema)
-            return output
+            if not (error := agent.check and agent.check(output)):
+                return output
         except jsonschema.ValidationError as exc:
             where = "/".join(map(str, exc.absolute_path))
             error = "the reply contained no JSON" if output is None else exc.message + (f" at {where}" if where else "")

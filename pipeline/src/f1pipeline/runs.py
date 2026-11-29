@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, incidents, llm, research, stewards, storage, teams
+from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -177,8 +177,9 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     bench = benchmark.run(ctx, b, data, log)  # Ceilings and ideal decisions, each decision point without hindsight
     inc = ctx.step("missed_opportunities", "round", {"incidents": inc, "benchmark": bench}, lambda: incidents.confirm_missed(inc, bench))
     with ThreadPoolExecutor(2) as pool:  # step 8: driver and team judges in parallel (each then scores and writes its own)
-        for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc)]:
+        for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc, bench)]:
             f.result()
+    race.rate(ctx, b, data, log, inc)  # step 9: the race judge, then its score and the story (it reads the driver and team ratings)
 
 
 class Worker:
