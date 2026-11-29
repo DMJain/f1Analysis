@@ -58,6 +58,9 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
         "status": jolpica_or_fastf1("status", f"{season}/{rnd}/status.json", "status", rnd, lambda pages: [
             {"status_id": int(s["statusId"]), "status": s["status"], "count": int(s["count"])}
             for p in pages for s in p["StatusTable"]["Status"]], lambda rows: {"StatusTable": {"Status": rows}}),
+        # [] = not a sprint weekend; None = a sprint weekend whose results are unknown
+        "sprint": jolpica_or_fastf1("sprint", f"{season}/{rnd}/sprint.json", "sprint", rnd,
+                                    lambda pages: [_result(r) for r in _race_rows(pages, "SprintResults")], races) if info["sprint"] else [],
     }
     # Standings before the race = standings after the previous round; none before round 1.
     bundle["standings_before"] = {"drivers": [], "constructors": []} if rnd == 1 else {
@@ -253,7 +256,7 @@ def _result(r: dict) -> dict:
 
 
 def _quali(r: dict) -> dict:
-    return {"driver_id": r["Driver"]["driverId"], "position": int(r["position"]), "q1": r.get("Q1"), "q2": r.get("Q2"), "q3": r.get("Q3")}
+    return {"driver_id": r["Driver"]["driverId"], "constructor_id": r.get("Constructor", {}).get("constructorId"), "position": int(r["position"]), "q1": r.get("Q1"), "q2": r.get("Q2"), "q3": r.get("Q3")}
 
 
 def _standing(s: dict, subject_id: str) -> dict:

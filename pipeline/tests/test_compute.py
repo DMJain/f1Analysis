@@ -69,8 +69,9 @@ class Race:
                     "Driver": {"driverId": d, "code": d[:3].upper(), "givenName": d.title(), "familyName": d.title()},
                     "Constructor": {"constructorId": TEAMS[d], "name": TEAMS[d]}, "grid": str(self.grid[d]), "laps": str(len(self.times[d])),
                     "status": "Finished" if len(self.times[d]) == self.laps else "Accident"} for i, d in enumerate(finish)]
-        quali = sorted(TEAMS, key=lambda d: min(v for v in self.quali[d].values() if v))
-        qrows = [{"position": str(i + 1), "Driver": {"driverId": d}, **{k.upper(): fmt(v) for k, v in self.quali[d].items() if v}} for i, d in enumerate(quali)]
+        quali = sorted(TEAMS, key=lambda d: min((v for v in self.quali[d].values() if v), default=999))  # no time: last
+        qrows = [{"position": str(i + 1), "Driver": {"driverId": d}, "Constructor": {"constructorId": TEAMS[d]},
+                  **{k.upper(): fmt(v) for k, v in self.quali[d].items() if v}} for i, d in enumerate(quali)]
         transport.add(f"{url}/results.json?limit=100&offset=0", page(races(s, r, "Results", results), len(results)))
         transport.add(f"{url}/qualifying.json?limit=100&offset=0", page(races(s, r, "QualifyingResults", qrows), len(qrows)))
         laps = [{"number": str(n), "Timings": [{"driverId": d, "position": str(p + 1), "time": fmt(self.times[d][n - 1])} for p, d in enumerate(self.order(n))]}
@@ -115,7 +116,7 @@ def ran(env, race: Race, before=None):
         run_rounds(c, race.rnd, season=race.season)
         wait_until(c, idle)
         run = ok(c.get("/runs/1"))
-        assert run["status"] == "needs_review", run
+        assert run["status"] == "needs_review", run["error"]
         yield c, ok(c.get("/runs/1/data"))
 
 

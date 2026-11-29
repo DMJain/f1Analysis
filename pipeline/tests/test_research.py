@@ -11,7 +11,7 @@ from f1pipeline import research, runs, source_gate, storage
 from f1pipeline.app import create_app
 from f1pipeline.framework import load_framework
 from tests.fakes import FakeAICli
-from tests.fakes.ai_cli import claude_result
+from tests.fakes.ai_cli import claude_result, default_agents
 from tests.test_calendar_api import env  # noqa: F401 (fixture)
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
 
@@ -24,6 +24,7 @@ def api(env, tmp_path):
     config, transport, _ = env
     record_season(transport)
     ai = FakeAICli(tmp_path / "ai")  # same directory as the env default: replaces its replies
+    default_agents(ai)  # driver judges and the writer; tests record the researcher's replies
     with TestClient(create_app(config)) as c:
         ok(c.get("/calendar/2011"))
         yield c, ai, config
@@ -44,7 +45,7 @@ def test_the_researcher_gets_web_search_and_the_gate_fetch_only_with_rubric_text
     run_rounds(c, 1)
     wait_until(c, idle)
     assert ok(c.get("/runs/1"))["status"] == "needs_review"
-    [call] = ai.calls
+    [call] = [x for x in ai.calls if "You are the Researcher" in x["stdin"]]
     argv = call["argv"]
     assert argv[argv.index("--tools") + 1] == "WebSearch"
     assert argv[argv.index("--allowedTools") + 1] == "WebSearch,mcp__source_gate__fetch"

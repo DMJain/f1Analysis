@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, llm, research, storage
+from f1pipeline import bundle, calendar, compute, drivers, llm, research, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -168,8 +168,9 @@ class RunContext:
 def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
     b = bundle.fetch(ctx, fetcher, fastf1)
-    compute.compute(ctx, b, ctx.framework.numbers)
+    data = compute.compute(ctx, b, ctx.framework.numbers)
     research.initial(ctx, b)
+    drivers.rate(ctx, b, data)  # driver judges, scoring, writer (team judges join step 8 in ticket 14)
 
 
 class Worker:

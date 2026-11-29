@@ -16,7 +16,7 @@ def locked(directory: Path):
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL)
             break
-        except FileExistsError:
+        except (FileExistsError, PermissionError):  # Windows: PermissionError while the lock file is being deleted
             time.sleep(0.005)
     try:
         yield

@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import bundle, calendar, health, llm, research, runs, source_gate, storage
+from f1pipeline import bundle, calendar, drivers, health, llm, research, runs, source_gate, storage
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -30,6 +30,7 @@ CONFIRMED_KEY = "framework_doc_sha256_confirmed"
 class Config:
     doc_path: Path = REPO_ROOT / "F1 Retrospective Rating Framework (2010–).md"
     numbers_path: Path = REPO_ROOT / "framework.yaml"
+    voice_path: Path = REPO_ROOT / "voice.md"  # the owner's voice reference, read by the Writer at run time
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("F1_DATA_DIR", REPO_ROOT / "data")))
     commands: dict[str, list[str]] = field(default_factory=lambda: {"uv": ["uv"], "claude": ["claude"], "opencode": ["opencode"]})
     transport: httpx.BaseTransport | None = None  # None: real network; tests pass a FakeTransport
@@ -217,6 +218,13 @@ def create_app(config: Config) -> FastAPI:
         if found is None:
             raise HTTPException(404, f"run {run_id} has no computed data yet")
         return found
+
+    @app.get("/runs/{run_id}/drivers")
+    def get_drivers(run_id: int):
+        """The Drivers tab: session and weekend scores, data confidence, one-liners, breakdowns and category notes."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"drivers": drivers.tab(conn, run_id)}
 
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):

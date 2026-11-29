@@ -93,7 +93,7 @@ def researcher(ctx) -> llm.Agent:
     fw = ctx.framework
     gate = {"command": sys.executable, "args": ["-m", "f1pipeline.source_gate", "--db", str(ctx.config.db_path),
                                                  "--numbers", str(ctx.config.numbers_path), "--run", str(ctx.run_id)]}
-    return llm.Agent(name="researcher", prompt=INSTRUCTIONS + "\n".join(fw.section(s) for s in RULES), schema=SCHEMA,
+    return llm.Agent(name="researcher", prompt=INSTRUCTIONS + llm.rubric(fw, RULES), schema=SCHEMA,
                      tools=("WebSearch", "mcp__source_gate__fetch"), mcp_servers={"source_gate": gate})
 
 

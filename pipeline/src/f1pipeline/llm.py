@@ -38,6 +38,11 @@ class Agent:
     mcp_servers: dict = field(default_factory=dict)  # name -> {"command": str, "args": [...]}
 
 
+def rubric(fw, refs) -> str:
+    """The framework sections an agent needs, pulled from the doc by § heading at run time (prompts never copy rubric text)."""
+    return "\n".join(fw.section(r) for r in refs)
+
+
 TEST_AGENT = Agent(name="test_prompt", prompt='Reply with {"ok": true}.',
                    schema={"type": "object", "properties": {"ok": {"const": True}}, "required": ["ok"]})
 

@@ -67,3 +67,30 @@ def claude_error(text: str, api_error_status=None) -> str:
 CLAUDE_USAGE_LIMIT = claude_error("You've hit your session limit · resets 3pm", 429)
 CLAUDE_NOT_LOGGED_IN = claude_error("Not logged in · Please run /login")
 CLAUDE_OFFLINE = claude_error("API Error: Connection error. (getaddrinfo ENOTFOUND api.anthropic.com)")
+
+
+# Recorded Driver judge / Writer replies. They match on the start of each agent's prompt.
+JUDGE, WRITER = "You are the Driver judge", "You are the Writer"
+CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
+
+
+def judgment(status="rated", reason=None, **values) -> dict:
+    """A Driver judge reply: categories named in values are relevant with that value, the rest N/A."""
+    return {
+        "status": status, "status_reason": reason,
+        "categories": {c: {"relevant": True, "value": values[c], "note": f"{c}: judged from the data", "cites": ["pace.drivers"]}
+                       if c in values else {"relevant": False, "value": None, "note": "not relevant this session", "cites": ["position_changes"]} for c in CATEGORIES},
+        "read": "a tidy, controlled session", "teammate_strength": {"estimate": "similar", "note": "close on one-lap and race pace"},
+        "cites": ["expected", "pace.drivers"],
+    }
+
+
+def reasons(**text) -> dict:
+    """A Writer reply: one line per session plus the weekend."""
+    return {"reasons": {s: text.get(s, f"Solid {s}, kudos to him.") for s in ("qualifying", "sprint", "race", "weekend")}}
+
+
+def default_agents(ai: FakeAICli) -> None:
+    """Every Driver judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
+    ai.reply(JUDGE, claude_result(judgment()))
+    ai.reply(WRITER, claude_result(reasons()))

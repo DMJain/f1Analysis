@@ -10,7 +10,7 @@ from f1pipeline import storage
 from f1pipeline.app import Config, create_app
 from f1pipeline.fetch import FetchClient
 from tests.fakes import FakeAICli, FakeFastF1, FakeTransport
-from tests.fakes.ai_cli import claude_result
+from tests.fakes.ai_cli import claude_result, default_agents
 
 REPO = Path(__file__).resolve().parents[2]
 BASE = "https://api.jolpi.ca/ergast/f1"
@@ -49,8 +49,10 @@ class Clock:
 
 
 def research_cli(tmp_path):
-    """Default fake AI CLI: every run's initial research finds nothing. Tests re-create FakeAICli(tmp_path / "ai") to record others."""
+    """Default fake AI CLI: plain driver judgments and reasons; initial research finds nothing.
+    Tests re-create FakeAICli(tmp_path / "ai") to record others (then call default_agents for the rest)."""
     ai = FakeAICli(tmp_path / "ai")
+    default_agents(ai)
     ai.reply("", claude_result({"findings": []}))
     return ai.command
 

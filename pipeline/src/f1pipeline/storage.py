@@ -53,6 +53,15 @@ MIGRATIONS = [
         statement TEXT NOT NULL, subject TEXT, subject_country TEXT, tier INTEGER,
         status TEXT NOT NULL CHECK (status IN ('verified', 'unverified')), reasons TEXT NOT NULL, sources TEXT NOT NULL
     );""",
+    # Ratings (ticket 08): one row per rated thing per run. kind driver: session qualifying|sprint|race|weekend;
+    # team and race ratings (later tickets) use session 'race'. breakdown = the scoring engine's, notes = the judge's.
+    """CREATE TABLE ratings (
+        run_id INTEGER NOT NULL REFERENCES runs(id), kind TEXT NOT NULL CHECK (kind IN ('driver', 'team', 'race')),
+        subject TEXT NOT NULL, session TEXT NOT NULL, name TEXT, team TEXT,
+        status TEXT NOT NULL CHECK (status IN ('rated', 'NR', 'N/A')), score REAL, confidence TEXT,
+        breakdown TEXT NOT NULL, notes TEXT NOT NULL, one_liner TEXT, paragraph TEXT,
+        PRIMARY KEY (run_id, kind, subject, session)
+    );""",
 ]
 
 

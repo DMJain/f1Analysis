@@ -81,7 +81,7 @@ class FastF1:
 
         self._fastf1()
         e = Ergast(result_type="raw", auto_cast=False)
-        get = {"results": e.get_race_results, "qualifying": e.get_qualifying_results, "status": e.get_finishing_status,
+        get = {"results": e.get_race_results, "sprint": e.get_sprint_results, "qualifying": e.get_qualifying_results, "status": e.get_finishing_status,
                "driverstandings": e.get_driver_standings, "constructorstandings": e.get_constructor_standings}[table]
         try:
             # shortcut: one page of 100 rows, enough for every table we ask it for (laps never go through here)
