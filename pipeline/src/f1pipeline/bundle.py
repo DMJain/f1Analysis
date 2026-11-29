@@ -240,6 +240,7 @@ def _result(r: dict) -> dict:
         "driver_id": r["Driver"]["driverId"],
         "code": r["Driver"].get("code"),
         "name": f"{r['Driver']['givenName']} {r['Driver']['familyName']}",
+        "nationality": r["Driver"].get("nationality"),
         "constructor_id": r["Constructor"]["constructorId"],
         "number": r.get("number"),
         "grid": int(r["grid"]),  # 0 = pit lane start

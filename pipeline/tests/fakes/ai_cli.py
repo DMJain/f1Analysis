@@ -74,6 +74,7 @@ JUDGE, WRITER = "You are the Driver judge", "You are the Writer"
 CONTEXT, EVENTS = "You are the Context agent", "You are the Events agent"
 PASSES, INCIDENTS = "You are the Pass classifier", "You are the Incident judge"
 TEAM_JUDGE, TEAM_WRITER = "You are the Team judge", "You are the Team writer"
+STEWARDS = "You are the Steward reviewer"
 CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
 
 
@@ -102,11 +103,12 @@ def reasons(**text) -> dict:
 
 
 def default_agents(ai: FakeAICli) -> None:
-    """Every Context, Events, Pass classifier, Incident judge, Driver judge, Team judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
+    """Every Context, Events, Pass classifier, Incident judge, Steward reviewer, Driver judge, Team judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
     ai.reply(CONTEXT, claude_result({"drivers": {}, "teams": {}}))
     ai.reply(EVENTS, claude_result({"events": [], "claims": []}))
     ai.reply(PASSES, claude_result({"passes": [], "battles": [], "missed": []}))
     ai.reply(INCIDENTS, claude_result({"incidents": []}))
+    ai.reply(STEWARDS, claude_result({"decisions": []}))
     ai.reply(JUDGE, claude_result(judgment()))
     ai.reply(TEAM_JUDGE, claude_result(team_judgment()))
     ai.reply(TEAM_WRITER, claude_result({"one_liner": "Tidy job from the team.", "paragraph": "The team did the basics right."}))

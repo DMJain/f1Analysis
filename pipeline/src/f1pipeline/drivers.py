@@ -13,7 +13,7 @@ Rows land in `ratings` (kind 'driver'); `tab` is the Drivers tab.
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import events, incidents, llm, research, scoring, storage
+from f1pipeline import events, incidents, llm, research, scoring, stewards, storage
 
 JUDGE_RUBRIC = ("§1", "§4", "§9", "§10.1", "§11")
 WRITER_RUBRIC = ("§10.1",)
@@ -68,7 +68,7 @@ def writer_schema(sessions: list[str]) -> dict:
         "type": "object", "required": keys, "properties": {k: {"type": "string"} for k in keys}}}}
 
 
-def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
+def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, rev: dict | None = None) -> None:
     """Judge, score and write every driver of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     sessions = ["qualifying", "race"] + (["sprint"] if b.get("sprint", []) != [] else [])  # [] = no sprint this weekend
@@ -79,7 +79,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {(d, s): _plan(n, b, data, log, inc, d, s, tables[s], info) for d in drivers for s in sessions}
+    plan = {(d, s): _plan(n, b, data, log, inc, d, s, tables[s], info, rev) for d in drivers for s in sessions}
     _wins(plan, info, data)
     calls = [(key, p) for key, p in plan.items() if "inputs" in p]
     with ThreadPoolExecutor(POOL) as pool:
@@ -107,7 +107,7 @@ def _info(d, tables) -> dict:
     return {"name": next((r["name"] for r in rows if r.get("name")), d), "team": next((r["constructor_id"] for r in rows if r.get("constructor_id")), None)}
 
 
-def _plan(n, b, data, log, inc, d, s, table, info) -> dict:
+def _plan(n, b, data, log, inc, d, s, table, info, rev=None) -> dict:
     """What a session needs: an unrated status decided by data, or the judge's input slice plus the scoring facts."""
     if table is None:
         return {"status": scoring.NR, "reason": f"{s} results unknown"}
@@ -143,14 +143,14 @@ def _plan(n, b, data, log, inc, d, s, table, info) -> dict:
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
     return {"inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
-            "finish": row["position"], "expected": exp[kind], "deductions": incidents.deductions(inc, d, s), **_neutralised(evs, row, b)}
+            "finish": row["position"], "expected": exp[kind], "deductions": incidents.deductions(inc, d, s), **_neutralised(evs, row, b, stewards.neutralisations(rev, d, s))}
 
 
-def _neutralised(evs, row, b) -> dict:
-    """What the event log feeds scoring: neutralisations (§2.2), the mechanical-DNF distance and lap-1 NR (§11)."""
+def _neutralised(evs, row, b, steward) -> dict:
+    """What the event log and the stewarding verdicts (§8) feed scoring: neutralisations (§2.2), the mechanical-DNF distance and lap-1 NR (§11)."""
     out = {"neutralisations": [{"event": f"{e['id']} {e['type']}", "adjust": e["adjust"], "ref": "; ".join(e["cites"])}
-                               for e in evs if e["adjust"]],
-           "flags": [e["flag"] for e in evs if e["flag"]], "events": [{k: e[k] for k in ("id", "type", "positions", "adjust", "treatment")} for e in evs]}
+                               for e in evs if e["adjust"]] + steward["neutralisations"],
+           "flags": [e["flag"] for e in evs if e["flag"]] + steward["flags"], "events": [{k: e[k] for k in ("id", "type", "positions", "adjust", "treatment")} for e in evs]}
     past = int(row["position"]) + sum(x["adjust"] for x in out["neutralisations"])
     if past < 1:  # the agents over-claimed: a result can't be better than P1
         out["neutralisations"].append({"event": "clamped at P1", "adjust": 1 - past, "ref": "a controlled result can't be above P1"})

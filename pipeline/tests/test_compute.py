@@ -21,6 +21,7 @@ from tests.test_runs_api import idle, ok, page, races, record_round, record_seas
 TEAMS = {"verstappen": "red_bull", "perez": "red_bull", "leclerc": "ferrari", "sainz": "ferrari", "albon": "williams", "sargeant": "williams"}
 BASE_LAP = {"verstappen": 90.0, "perez": 90.6, "leclerc": 90.3, "sainz": 90.4, "albon": 91.5, "sargeant": 91.9}
 NUMBER = {d: str(i + 1) for i, d in enumerate(TEAMS)}
+NATIONALITY = {"verstappen": "Dutch", "perez": "Mexican", "leclerc": "Monegasque", "sainz": "Spanish", "albon": "Thai", "sargeant": "American"}
 
 
 def fmt(s):
@@ -43,6 +44,8 @@ class Race:
         self.timing = True
         self.practice = {}  # "FP2" -> {driver: [lap times]} (one long run each)
         self.pit_durations = {}  # (driver, lap) -> seconds
+        self.race_control = []  # FastF1 race control messages
+        self.classified = None  # results order when it differs from the finish on track (a post-race penalty)
 
     def cum(self):
         return {d: [sum(t[: i + 1]) for i in range(len(t))] for d, t in self.times.items()}
@@ -67,9 +70,9 @@ class Race:
     def record(self, transport, fastf1):
         s, r = self.season, self.rnd
         url = f"{BASE}/{s}/{r}"
-        finish = self.finish()
+        finish = self.classified or self.finish()
         results = [{"number": NUMBER[d], "position": str(i + 1), "positionText": str(i + 1), "points": "0",
-                    "Driver": {"driverId": d, "code": d[:3].upper(), "givenName": d.title(), "familyName": d.title()},
+                    "Driver": {"driverId": d, "code": d[:3].upper(), "givenName": d.title(), "familyName": d.title(), "nationality": NATIONALITY[d]},
                     "Constructor": {"constructorId": TEAMS[d], "name": TEAMS[d]}, "grid": str(self.grid[d]), "laps": str(len(self.times[d])),
                     "status": "Finished" if len(self.times[d]) == self.laps else "Accident"} for i, d in enumerate(finish)]
         quali = sorted(TEAMS, key=lambda d: min((v for v in self.quali[d].values() if v), default=999))  # no time: last
@@ -92,7 +95,7 @@ class Race:
                                  "speed_i1": 290.0, "speed_i2": 280.0, "speed_fl": 300.0, "speed_st": self.speed[d], "compound": compound, "stint": stint,
                                  "tyre_life": life, "pit_out_lap": n - 1 in self.pits.get(d, []), "pit_in_time": None, "pit_out_time": None,
                                  "position": p + 1, "track_status": self.status.get(n, "1")})
-            fastf1.sessions[(s, r, "R")] = {"laps": rows, "track_status": [], "race_control": [],
+            fastf1.sessions[(s, r, "R")] = {"laps": rows, "track_status": [], "race_control": self.race_control,
                                             "weather": [{"time": 0.0, "air_temp": 20.0, "track_temp": 30.0, "humidity": 50.0, "pressure": 1000.0,
                                                          "rainfall": False, "wind_speed": 1.0, "wind_direction": 0}]}
         for name, runs in self.practice.items():

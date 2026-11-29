@@ -40,6 +40,8 @@ type TeamRow = {
   notes: Json;
 };
 
+type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json; counts: Record<string, Json>; note: string } };
+
 // Round review: the Drivers and Teams tabs, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,6 +50,7 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
+  const stewarding = await pipeline<Stewarding>(`/runs/${id}/stewarding`).catch(() => null);
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   return (
     <main>
@@ -59,6 +62,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
       <h2>Teams</h2>
       {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} />}
+      <h2>Stewarding</h2>
+      {stewarding === null ? <p>No stewarding review yet.</p> : <StewardingTab review={stewarding} />}
       <h2>Events</h2>
       {events === null ? <p>No event log yet.</p> : (
         <>
@@ -164,6 +169,30 @@ function Teams({ rows }: { rows: TeamRow[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+// Shown beside the race score, never part of it; its effects reach only the drivers' controlled results.
+function StewardingTab({ review }: { review: Stewarding }) {
+  const { decisions, bias_log } = review;
+  return (
+    <>
+      {decisions.length === 0 ? <p>No decisions that changed a result.</p> : decisions.map((d) => (
+        <details key={String(d.id)} open>
+          <summary>
+            {String(d.id)} · {String(d.description)} · <strong>{String(d.verdict)}</strong>{d.flagged ? " · flagged" : ""}
+          </summary>
+          <Value value={{ decision: d.decision, overturned: d.overturned, panel: d.panel, precedents: d.precedents, rules: d.rules,
+            procedure: d.procedure, effects: d.effects, bias: d.bias, cites: d.cites }} />
+        </details>
+      ))}
+      <h3>Bias log</h3>
+      <p>{bias_log.note}</p>
+      <details><summary>This round&apos;s rows</summary><Value value={bias_log.rows} /></details>
+      {Object.entries(bias_log.counts).map(([by, rows]) => (
+        <details key={by}><summary>Counts by {by}</summary><Value value={rows} /></details>
+      ))}
+    </>
   );
 }
 

@@ -60,7 +60,7 @@ WRITER_SCHEMA = {"type": "object", "required": ["one_liner", "paragraph"],
                  "properties": {"one_liner": {"type": "string"}, "paragraph": {"type": "string"}}}
 
 
-def rate(ctx, b: dict, data: dict, log: dict) -> None:
+def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
     """Judge, score and write every team of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     tables = {"qualifying": b["qualifying"], "race": b["results"], "sprint": b.get("sprint") or []}
@@ -74,7 +74,7 @@ def rate(ctx, b: dict, data: dict, log: dict) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {t: _plan(b, data, log, t, ds, tables) for t, ds in teams.items()}
+    plan = {t: _plan(b, data, log, t, ds, tables, inc) for t, ds in teams.items()}
     agent = llm.Agent("team_judge", JUDGE_INSTRUCTIONS + llm.rubric(fw, JUDGE_RUBRIC), judge_schema(n))
     with ThreadPoolExecutor(POOL) as pool:
         judged = dict(zip(plan, pool.map(lambda t: research.judge(ctx, agent, f"team:{t}", {**plan[t]["inputs"], "findings": findings}), plan)))
@@ -100,7 +100,7 @@ def rate(ctx, b: dict, data: dict, log: dict) -> None:
                          (out["one_liner"], out["paragraph"], ctx.run_id, t))
 
 
-def _plan(b, data, log, team, drivers, tables) -> dict:
+def _plan(b, data, log, team, drivers, tables, inc=None) -> dict:
     """The judge's input slice: this team's rows, pace, stops and events (no scores), plus the facts scoring needs."""
     evs = [e for e in log["events"] if e.get("team") == team]
     failures = [e for e in evs if e["type"] == "mechanical_failure" and e["supported_by_data"]]
@@ -120,6 +120,8 @@ def _plan(b, data, log, team, drivers, tables) -> dict:
         "context": {"era": card.get("era"), "weather": card.get("weather"), "neutralisations": card.get("neutralisations"),
                     "team": log["context"]["teams"].get(team)},
         "events": evs, "failures_to_assess": failures, "unknown": data.get("unknown"),
+        # teammate collisions with their cost to the team (§5), for driver management
+        "teammate_incidents": [x for x in (inc or {}).get("incidents", []) if x["teammates"] and len(set(x["fault"]) & set(drivers)) >= 2],
     }
     return {"inputs": inputs, "team": team, "failures": [e["id"] for e in failures], "one_car": one_car,
             "team_errors": [{k: e[k] for k in ("id", "driver", "positions", "note")} for e in evs if e["type"] == "team_error" and e["supported_by_data"]],

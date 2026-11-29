@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import bundle, calendar, drivers, health, incidents, llm, research, runs, source_gate, storage, teams
+from f1pipeline import bundle, calendar, drivers, health, incidents, llm, research, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -234,6 +234,16 @@ def create_app(config: Config) -> FastAPI:
             found = incidents.of(conn, run_id)
         if found is None:
             raise HTTPException(404, f"run {run_id} has no incidents yet")
+        return found
+
+    @app.get("/runs/{run_id}/stewarding")
+    def get_stewarding(run_id: int):
+        """The Stewarding tab: each decision, its precedents, verdict and effect, and the bias log (counts only)."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = stewards.tab(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no stewarding review yet")
         return found
 
     @app.get("/runs/{run_id}/events")

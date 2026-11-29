@@ -67,6 +67,15 @@ MIGRATIONS = [
         run_id INTEGER NOT NULL REFERENCES runs(id), batch TEXT NOT NULL, agent TEXT NOT NULL, subject TEXT NOT NULL,
         round INTEGER NOT NULL, questions TEXT NOT NULL, PRIMARY KEY (run_id, batch)
     );""",
+    # Stewarding (ticket 12): one row per reviewed decision (record = the full review) and one bias log row per driver per verdict.
+    """CREATE TABLE stewarding (
+        run_id INTEGER NOT NULL REFERENCES runs(id), decision TEXT NOT NULL, season INTEGER NOT NULL, round INTEGER NOT NULL,
+        verdict TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (run_id, decision)
+    );
+    CREATE TABLE bias_log (
+        run_id INTEGER NOT NULL REFERENCES runs(id), decision TEXT NOT NULL, driver TEXT NOT NULL, team TEXT, nationality TEXT,
+        verdict TEXT NOT NULL, PRIMARY KEY (run_id, decision, driver)
+    );""",
 ]
 
 
