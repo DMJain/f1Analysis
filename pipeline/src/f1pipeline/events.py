@@ -10,7 +10,7 @@
 
 import json
 
-from f1pipeline import llm, research, storage
+from f1pipeline import llm, research, stewards, storage
 
 TYPES = ("hit_by_car", "mechanical_failure", "team_error", "safety_car", "vsc", "red_flag", "debris",
          "blocked_in_qualifying", "weather_timing", "team_orders")
@@ -88,7 +88,9 @@ def run(ctx, b: dict, data: dict) -> dict:
                         fields[f] = got
 
     agent = llm.Agent("events", EVENTS_INSTRUCTIONS + llm.rubric(fw, ("§2.1", "§2.2", "§10.2")), EVENTS_SCHEMA)
-    inputs = {"results": b["results"], "qualifying": b["qualifying"], "sprint": b.get("sprint"), "laps_total": _laps(b),
+    facts = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.without_verdicts(found)]  # spec: kept from verdicts
+    claims = research.without_verdicts(claims)
+    inputs = {"results": without_penalties(b, b["results"]), "qualifying": b["qualifying"], "sprint": without_penalties(b, b.get("sprint")), "laps_total": _laps(b),
               "neutralisations": (data.get("context") or {}).get("neutralisations"), "weather": (data.get("context") or {}).get("weather"),
               "position_changes": data.get("position_changes"), "pit_stops": (data.get("pit_stops") or {}).get("stops"),
               "pace": {d: (p or {}).get("race") for d, p in ((data.get("pace") or {}).get("drivers") or {}).items()},
@@ -101,6 +103,17 @@ def run(ctx, b: dict, data: dict) -> dict:
 def log_of(conn, run_id: int) -> dict | None:
     row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'event_log' AND status = 'succeeded'", (run_id,)).fetchone()
     return json.loads(row["output"]) if row else None
+
+
+def without_penalties(b: dict, rows: list[dict] | None) -> list[dict] | None:
+    """Result rows with no verdict in them: no points, no penalty status, the race position as on track (before post-race penalties)."""
+    if rows is None:
+        return None
+    track = stewards.on_track(b) if rows is b["results"] else {}
+    # shortcut: the sprint has no lap positions, so its classified position (maybe post-penalty) is dropped; upgrade if sprint laps arrive
+    return [{"driver_id": r["driver_id"], "name": r.get("name"), "constructor_id": r.get("constructor_id"), "grid": r.get("grid"),
+             "laps": r.get("laps"), "position": track.get(r["driver_id"]),
+             "status": None if research.is_verdict(r.get("status")) else r.get("status")} for r in rows]
 
 
 def _laps(b) -> int | None:

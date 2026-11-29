@@ -9,6 +9,7 @@ answers (`ask`) before the judge re-runs, up to `research.max_extra_rounds`. Fin
 """
 
 import json
+import re
 import sys
 from dataclasses import replace
 from datetime import date
@@ -196,6 +197,21 @@ def verified(conn, run_id: int, batch: str | None = None) -> list[dict]:
     rows = conn.execute("SELECT * FROM findings WHERE run_id = ? AND status = 'verified' AND (? IS NULL OR batch = ?) ORDER BY id",
                         (run_id, batch, batch))
     return [_row(r) for r in rows]
+
+
+# shortcut: verdicts are spotted by keyword (statement, the question it answers, its sources' URLs); upgrade when the researcher tags them
+VERDICT = re.compile(r"steward|penalt|verdict|reprimand|investigat|summon|disqualif|licen[cs]e point|drive.through|stop.and.go|excluded", re.I)
+VERDICT_SOURCE = re.compile(r"decision|infringement|offence|summons|steward", re.I)  # e.g. FIA "decision-document" PDFs
+
+
+def is_verdict(text) -> bool:
+    return bool(VERDICT.search(text or ""))
+
+
+def without_verdicts(findings: list[dict]) -> list[dict]:
+    """The findings an agent kept from the stewards' verdict may see (Events, Incident judge)."""
+    return [f for f in findings if not is_verdict(f"{f.get('statement')} {f.get('question')}")
+            and not any(VERDICT_SOURCE.search(s.get("url") or "") for s in f.get("sources") or [])]
 
 
 def all_findings(conn, run_id: int) -> list[dict]:

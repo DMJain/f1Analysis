@@ -4,11 +4,11 @@ Each test records agent replies on the fake AI CLI, runs a recorded race (test_c
 incidents and drivers through the API and the agents' prompts on the fake CLI.
 """
 
-from tests.fakes.ai_cli import INCIDENTS, PASSES, claude_result, judgment
+from tests.fakes.ai_cli import EVENTS, INCIDENTS, PASSES, claude_result, judgment
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
-from tests.test_compute import TEAMS, Race, ran
+from tests.test_compute import TEAMS, Race, ran, rename, results_url
 from tests.test_driver_ratings import agent_input, ai, by_driver, finish, judge_for  # noqa: F401 (ai is a fixture)
-from tests.test_events import FIA, controlled, event, events_reply, researched
+from tests.test_events import FIA, controlled, event, events_reply, observe, researched
 from tests.test_runs_api import ok
 
 # Default race: finish = grid = verstappen, perez, leclerc, sainz, albon, sargeant (cars C1..C6 by grid slot).
@@ -113,6 +113,32 @@ def test_incidents_are_judged_without_the_verdict_and_their_deductions_feed_driv
     i3 = next(x for x in inc["incidents"] if x["id"] == "I3")
     assert [(a["kind"], a["applied"]) for a in i3["allowances"]] == [("damage_or_car_problem", True), ("illness_or_heat", False)]
     assert i3["fault"] == {"perez": 0.7, "albon": 0.3}
+
+
+def test_no_verdict_or_penalty_reaches_the_events_agent_or_the_incident_judge(env, ai):
+    # a verdict in a finding, in an owner observation, in a classified status, in the post-race order and in an event note
+    researched(ai, ("leclerc", VERDICT), ("sainz", "Sainz was handed a reprimand after the race."),
+               ("perez", "Perez's front wing was damaged on lap 2."))
+    events_reply(ai, event("hit_by_car", "sainz", -1, note="Sainz got a 5 s penalty for this"))
+    finish(ai)
+    r = Race()
+    r.times["sargeant"] = r.times["sargeant"][:10]  # out on lap 10, then disqualified
+    r.classified = ["verstappen", "perez", "leclerc", "albon", "sainz", "sargeant"]  # sainz P4 on track, P5 after a post-race penalty
+
+    def before(transport, fastf1):
+        rename(transport, results_url(2018, 2), "Accident", "Disqualified")
+        observe(env, "Albon was investigated by the stewards for an unsafe release")()
+
+    with ran(env, r, before, pages=[FIA]) as _:
+        pass
+    [ev], [judge] = calls(ai, EVENTS), calls(ai, INCIDENTS)
+    for call in (ev, judge):
+        inp = str(agent_input(call)).lower()
+        assert not any(w in inp for w in ("penalt", "steward", "reprimand", "disqualif", "verdict", "investigat")), call["stdin"][:80]
+        assert "points" not in agent_input(call)["results"][0]
+    assert [f["statement"] for f in agent_input(judge)["findings"]] == ["Perez's front wing was damaged on lap 2."]
+    assert {x["driver_id"]: x["position"] for x in agent_input(judge)["results"]}["sainz"] == 4  # the on-track order
+    assert {x["driver_id"]: x["position"] for x in agent_input(ev)["results"]}["sainz"] == 4
 
 
 def test_a_fault_split_not_adding_up_to_100_is_sent_back_and_retried_like_a_schema_error(env, ai):

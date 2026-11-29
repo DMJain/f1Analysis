@@ -15,14 +15,12 @@ import json
 import re
 from statistics import mean
 
-from f1pipeline import llm, research, storage
+from f1pipeline import events, llm, research, storage
 from f1pipeline.compute import secs
 
 CLASSES = {"merit": "full", "tyre_or_pace_offset": "partial", "easy_drs": "partial",
            "pit_cycle": "none", "team_order": "none", "gifted": "none", "lap1": "start & lap 1"}
 WINDOW = 3  # laps either side of a battle that set the driver's normal pace
-# shortcut: verdicts are kept out by keyword on the finding's statement; upgrade when the researcher tags verdict findings
-VERDICT = re.compile(r"steward|penalt|verdict|reprimand|investigat|summon|disqualif|licen[cs]e point|drive.through|stop.and.go", re.I)
 
 PASS_INSTRUCTIONS = """You are the Pass classifier for a retrospective rating of one Formula 1 race. Cars are coded (C1 is
 first on the grid); you never learn who drives them. Classify every position change in the input by its lap, the car
@@ -121,14 +119,14 @@ def run(ctx, b: dict, data: dict, log: dict) -> dict:
 
     with storage.connect(ctx.config.db_path) as conn:
         found = research.verified(conn, ctx.run_id)
-    facts = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in found if not VERDICT.search(f["statement"] or "")]
-    keep = ("driver_id", "name", "constructor_id", "grid", "position", "laps")  # not status or points: they can carry a penalty
-    strip = lambda rows: None if rows is None else [{k: r.get(k) for k in keep} for r in rows]
+    facts = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.without_verdicts(found)]
+    strip = lambda rows: events.without_penalties(b, rows)
     inputs = {"rated": "incidents", "season": b["season"], "round": b["round"], "results": strip(b["results"]), "sprint": strip(b.get("sprint")),
               "qualifying": [{k: q.get(k) for k in ("driver_id", "constructor_id", "position", "q1", "q2", "q3")} for q in b["qualifying"] or []],
               "context": {k: card.get(k) for k in ("era", "weather", "neutralisations", "stakes")},
               "position_changes": changes, "pace": {d: (p or {}).get("race") for d, p in ((data.get("pace") or {}).get("drivers") or {}).items()},
-              "events": [{k: e[k] for k in ("id", "type", "session", "driver", "lap", "positions", "supported_by_data", "note")} for e in log["events"]],
+              "events": [{**{k: e[k] for k in ("id", "type", "session", "driver", "lap", "positions", "supported_by_data")},
+                          "note": None if research.is_verdict(e["note"]) else e["note"]} for e in log["events"]],
               "findings": facts}
     # not research.judge: findings it fetches on request would bypass the verdict filter
     agent = llm.Agent("incident_judge", INCIDENT_INSTRUCTIONS + llm.rubric(fw, ("§1", "§5")), incident_schema(n), check=fault_check)
