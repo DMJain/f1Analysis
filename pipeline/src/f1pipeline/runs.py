@@ -10,11 +10,12 @@ import json
 import sqlite3
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, llm, research, storage
+from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, llm, research, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -172,7 +173,9 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     research.initial(ctx, b)
     log = events.run(ctx, b, data)  # context card fields and neutralised events
     bench = benchmark.run(ctx, b, data, log)  # Ceilings and ideal decisions, each decision point without hindsight
-    drivers.rate(ctx, b, data, log, bench)  # driver judges, scoring, writer (team judges join step 8 in ticket 14)
+    with ThreadPoolExecutor(2) as pool:  # step 8: driver and team judges in parallel (each then scores and writes its own)
+        for f in [pool.submit(drivers.rate, ctx, b, data, log, bench), pool.submit(teams.rate, ctx, b, data, log)]:
+            f.result()
 
 
 class Worker:

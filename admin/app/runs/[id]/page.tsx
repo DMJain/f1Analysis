@@ -31,12 +31,26 @@ type Decision = { lap: number | null; area: string; ideal: string; real: string 
 type BenchRow = { subject: string; ceiling: { range: [number, number]; lap: number; basis: string } | null; actual: Json; ideal: Decision[]; divergences: Decision[] };
 type Bench = { decision_points: Json; drivers: BenchRow[]; teams: BenchRow[] };
 
-// Round review: the Drivers tab, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
+type Category = { status: string; score: number | null; note?: string };
+type TeamRow = {
+  team: string;
+  status: string;
+  score: number | null;
+  confidence: string | null;
+  one_liner: string | null;
+  paragraph: string | null;
+  categories: Record<string, Category>;
+  breakdown: Json;
+  notes: Json;
+};
+
+// Round review: the Drivers and Teams tabs, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
+  const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   const bench = await pipeline<Bench>(`/runs/${id}/benchmark`).catch(() => null);
@@ -48,6 +62,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       <h2>Drivers</h2>
       {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
+      <h2>Teams</h2>
+      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} />}
       <h2>Events</h2>
       {events === null ? <p>No event log yet.</p> : (
         <>
@@ -147,6 +163,35 @@ function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
             <td><Value value={r.actual} /></td>
             <td><ul>{r.ideal.map((d, i) => <li key={i}>lap {d.lap ?? "?"} · {d.area}: {d.ideal}</li>)}</ul></td>
             <td><ul>{r.divergences.map((d, i) => <li key={i} title={d.expected_value}>lap {d.lap ?? "?"}: {d.real ?? "unknown"} instead of {d.ideal} ({cost(d)})</li>)}</ul></td>
+function Teams({ rows }: { rows: TeamRow[] }) {
+  const cols = Object.keys(rows[0].categories);
+  const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Team</th>
+          {cols.map((c) => <th key={c}>{c}</th>)}
+          <th>Team score</th>
+          <th>Data confidence</th>
+          <th>One-liner</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.team}>
+            <td>{r.team}</td>
+            {cols.map((c) => <td key={c}>{cell(r.categories[c])}</td>)}
+            <td>{score(r)}</td>
+            <td>{r.confidence ?? "unknown"}</td>
+            <td>
+              {r.one_liner ?? ""}
+              <details>
+                <summary>Breakdown</summary>
+                <p>{r.paragraph ?? ""}</p>
+                <Value value={{ breakdown: r.breakdown, notes: r.notes }} />
+              </details>
+            </td>
           </tr>
         ))}
       </tbody>

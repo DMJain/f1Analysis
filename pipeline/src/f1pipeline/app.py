@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import benchmark, bundle, calendar, drivers, health, llm, research, runs, source_gate, storage
+from f1pipeline import benchmark, bundle, calendar, drivers, health, llm, research, runs, source_gate, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -252,6 +252,13 @@ def create_app(config: Config) -> FastAPI:
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
             return {"drivers": drivers.tab(conn, run_id)}
+
+    @app.get("/runs/{run_id}/teams")
+    def get_teams(run_id: int):
+        """The Teams tab: category scores, team score, data confidence, one-liner, paragraph and breakdown."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"teams": teams.tab(conn, run_id)}
 
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):
