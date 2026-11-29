@@ -31,6 +31,11 @@ MIGRATIONS = [
         output TEXT, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
         PRIMARY KEY (run_id, step, subject, input_hash)
     );""",
+    """CREATE TABLE llm_calls (
+        id INTEGER PRIMARY KEY, run_id INTEGER REFERENCES runs(id), agent TEXT NOT NULL, subject TEXT NOT NULL,
+        provider TEXT NOT NULL, model TEXT NOT NULL, prompt_sha256 TEXT NOT NULL, started_at TEXT NOT NULL,
+        duration_ms INTEGER NOT NULL, cost_usd REAL, raw_output TEXT NOT NULL, error TEXT
+    );""",
     "ALTER TABLE runs ADD COLUMN data_confidence TEXT CHECK (data_confidence IN ('full', 'partial', 'thin'));",
 ]
 

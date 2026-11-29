@@ -14,12 +14,13 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, storage
+from f1pipeline import bundle, calendar, llm, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
 RESUMABLE = ("paused_offline", "paused_limit", "failed", "cancelled")
 QUEUE_PAUSED_KEY = "queue_paused"
+LIMIT_KEY = "queue_paused_limit"  # set with the queue pause when a usage limit stopped it
 
 
 class Stopped(Exception):
@@ -64,6 +65,8 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
 
 def snapshot(conn: sqlite3.Connection) -> dict:
     """What the run monitor shows: the queue in order, plus stopped runs that can be resumed."""
+    if not conn.in_transaction:
+        conn.execute("BEGIN")  # one consistent read: the worker may change a run between these queries
     ids = lambda where: [r["id"] for r in conn.execute(f"SELECT id FROM runs WHERE status IN {where} ORDER BY id")]
     return {
         "paused": storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1",
@@ -83,6 +86,14 @@ def cancel(conn: sqlite3.Connection, run_id: int) -> None:
     """A queued run leaves the queue now; a running one stops after its current call."""
     conn.execute("UPDATE runs SET status = 'cancelled' WHERE id = ? AND status = 'queued'", (run_id,))
     conn.execute("UPDATE runs SET cancel_requested = 1 WHERE id = ? AND status = 'running'", (run_id,))
+
+
+def resume_queue(conn: sqlite3.Connection) -> None:
+    """Unpause; runs paused by a usage limit carry on from their last saved step."""
+    storage.set_setting(conn, QUEUE_PAUSED_KEY, "0")
+    if storage.get_setting(conn, LIMIT_KEY):
+        storage.set_setting(conn, LIMIT_KEY, "")
+        conn.execute("UPDATE runs SET status = 'queued', error = NULL WHERE status = 'paused_limit'")
 
 
 def resume(conn: sqlite3.Connection, run_id: int) -> bool:
@@ -125,6 +136,20 @@ class RunContext:
             raise
         self._save(where, "succeeded", json.dumps(output), None)
         return output
+
+    def agent(self, agent: "llm.Agent", subject: str, inputs):
+        """One agent call as a step. A usage limit pauses the whole queue, so parallel calls stop too."""
+
+        def call():
+            try:
+                return llm.call(self.config, agent, subject, inputs, self.run_id)
+            except llm.UsageLimit as exc:
+                with storage.connect(self.config.db_path) as conn:
+                    storage.set_setting(conn, QUEUE_PAUSED_KEY, "1")
+                    storage.set_setting(conn, LIMIT_KEY, str(exc))
+                raise
+
+        return self.step(agent.name, subject, inputs, call)
 
     def _save(self, where, status, output, error):
         with storage.connect(self.config.db_path) as conn:
@@ -183,12 +208,15 @@ class Worker:
             status = "needs_review"
         except Stopped:
             status = None  # decided below: cancelled, or back to queued when the queue was paused
-        except httpx.TransportError as exc:
+        except llm.UsageLimit as exc:
+            status, error = "paused_limit", str(exc)
+        except (httpx.TransportError, llm.Offline) as exc:
             status, error = "paused_offline", str(exc)
         except Exception as exc:
             status, error = "failed", f"{type(exc).__name__}: {exc}"
         with storage.connect(self.config.db_path) as conn:
             if status is None:
                 cancelled = conn.execute("SELECT cancel_requested FROM runs WHERE id = ?", (run["id"],)).fetchone()[0]
-                status = "cancelled" if cancelled else "queued"
+                limit = storage.get_setting(conn, LIMIT_KEY)
+                status, error = ("cancelled", None) if cancelled else ("paused_limit", limit) if limit else ("queued", None)
             conn.execute("UPDATE runs SET status = ?, error = ?, cancel_requested = 0 WHERE id = ?", (status, error, run["id"]))
