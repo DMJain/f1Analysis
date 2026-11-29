@@ -1,7 +1,7 @@
 """Source gate (§10.2, §14.3, §15): the Researcher's only way to read the web, and the checks every finding must pass.
 
 - `Gate.fetch` refuses blocklisted domains (and their subdomains), blocked paths and opinion-type pages (keyword in the
-  URL or title) before the AI reads anything, follows redirects one hop at a time so the final URL is the one checked,
+  URL or title; Tier 1 official documents are exempt) before the AI reads anything, reads HTML, text and PDFs, follows redirects one hop at a time so the final URL is the one checked,
   and logs every fetch to `fetch_log`.
 - `serve` exposes `Gate.fetch` as the `fetch` tool of a stdio MCP server; `python -m f1pipeline.source_gate` runs it.
 - `validate` decides whether a finding is verified, from the fetch log only (never from what the AI says it read).
@@ -10,6 +10,7 @@ The lists come from the numbers file: source_tiers, blocklist_domains, blocklist
 """
 
 import argparse
+import io
 import json
 import re
 import sys
@@ -19,6 +20,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 import httpx
+import pypdf
 import yaml
 
 from f1pipeline import storage
@@ -83,6 +85,8 @@ def refusal(numbers: dict, url: str, title: str | None = None) -> str | None:
         return "only http(s) pages can be fetched"
     if reason := blocked_source(numbers, url):
         return reason
+    if tier_of(numbers, url)["tier"] == 1:
+        return None  # §15.4 rule 2 filters media pages; official documents (e.g. FIA "lap analysis" PDFs, §13.1) are data
     parts = urlsplit(url)
     for where, text in (("URL", f"{parts.path}?{parts.query}"), ("title", title or "")):
         for keyword in numbers["blocked_content_keywords"]:
@@ -144,13 +148,20 @@ class Gate:
             if res.status_code >= 400:
                 return self._log(url, current, "error", f"HTTP {res.status_code}")
             kind = res.headers.get("content-type", "").split(";")[0].strip().lower()
-            # shortcut: only HTML and plain text are read, so FIA PDFs are refused; add a PDF text extractor when the pilot needs them
-            if kind not in ("text/html", "text/plain", "application/xhtml+xml", ""):
+            if kind == "application/pdf":  # FIA documents and timing PDFs
+                try:
+                    doc = pypdf.PdfReader(io.BytesIO(res.content))
+                    raw, title = "\n".join(p.extract_text() or "" for p in doc.pages), (doc.metadata or {}).get("/Title")
+                except (pypdf.errors.PdfReadError, ValueError) as exc:
+                    return self._log(url, current, "error", f"unreadable PDF: {exc}")
+                kind, title = "text/plain", " ".join(str(title or "").split()) or None
+            elif kind not in ("text/html", "text/plain", "application/xhtml+xml", ""):
                 return self._log(url, current, "refused", f"{kind} pages can't be read as text")
-            raw = res.text
-            parser = _Text()
-            parser.feed(raw)
-            title = " ".join(parser.title.split()) or None
+            else:
+                raw = res.text
+                parser = _Text()
+                parser.feed(raw)
+                title = " ".join(parser.title.split()) or None
             if reason := refusal(self.numbers, current, title):
                 return self._log(url, current, "refused", reason, title)
             text = "\n".join(parser.parts) if kind != "text/plain" else raw
