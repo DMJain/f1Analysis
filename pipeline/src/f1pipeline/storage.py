@@ -14,6 +14,23 @@ MIGRATIONS = [
         sprint TEXT CHECK (sprint IN ('sprint_qualifying', 'sprint_shootout')),
         PRIMARY KEY (season, round)
     );""",
+    """CREATE TABLE runs (
+        id INTEGER PRIMARY KEY, season INTEGER NOT NULL, round INTEGER NOT NULL,
+        version INTEGER NOT NULL, parent_run_id INTEGER REFERENCES runs(id),
+        reason TEXT NOT NULL CHECK (reason IN ('new', 'partial', 'feedback')),
+        status TEXT NOT NULL CHECK (status IN ('queued', 'running', 'paused_offline', 'paused_limit', 'failed',
+            'needs_review', 'published', 'superseded', 'cancelled')),
+        doc_sha256 TEXT NOT NULL, numbers_sha256 TEXT NOT NULL, provider TEXT NOT NULL, model TEXT,
+        created_at TEXT NOT NULL, error TEXT, cancel_requested INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (season, round) REFERENCES rounds(season, round),
+        UNIQUE (season, round, version)
+    );
+    CREATE TABLE step_outputs (
+        run_id INTEGER NOT NULL REFERENCES runs(id), step TEXT NOT NULL, subject TEXT NOT NULL, input_hash TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
+        output TEXT, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
+        PRIMARY KEY (run_id, step, subject, input_hash)
+    );""",
 ]
 
 

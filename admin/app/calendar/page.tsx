@@ -1,4 +1,5 @@
 import { pipeline } from "../../lib/pipeline";
+import { queueRounds } from "../runs/actions";
 
 type Round = {
   season: number;
@@ -9,6 +10,7 @@ type Round = {
   country: string | null;
   sprint: "sprint_qualifying" | "sprint_shootout" | null;
   selectable: boolean;
+  run: { id: number; version: number; status: string } | null;
 };
 
 const SPRINT = { sprint_qualifying: "Sprint (sprint qualifying)", sprint_shootout: "Sprint (shootout)" };
@@ -32,6 +34,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         </label>{" "}
         <button type="submit">Show</button>
       </form>
+      <form action={queueRounds}>
       <table>
         <thead>
           <tr>
@@ -41,6 +44,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <th>Date</th>
             <th>Circuit</th>
             <th>Sprint</th>
+            <th>Last run</th>
           </tr>
         </thead>
         <tbody>
@@ -57,10 +61,21 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                 {r.country && `, ${r.country}`}
               </td>
               <td>{r.sprint ? SPRINT[r.sprint] : ""}</td>
+              <td>
+                {r.run && (
+                  <span style={{ border: "1px solid", borderRadius: 8, padding: "0 6px" }}>
+                    v{r.run.version} {r.run.status}
+                  </span>
+                )}
+                {r.selectable && <input type="hidden" name="selectable" value={`${r.season}-${r.round}`} />}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+        <button type="submit">Run ticked</button>{" "}
+        <button type="submit" name="all" value="1">Run all (select all)</button>
+      </form>
     </main>
   );
 }

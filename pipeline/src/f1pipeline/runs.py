@@ -1,0 +1,194 @@
+"""Runs, the persistent run queue, and the workflow runner.
+
+A run is one versioned pass of the workflow over a round. Rows are never deleted or overwritten:
+running a round again creates the next version. The queue is the queued/running runs in id order,
+and one worker thread runs them one at a time.
+"""
+
+import hashlib
+import json
+import sqlite3
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+import httpx
+
+from f1pipeline import bundle, calendar, storage
+from f1pipeline.framework import load_framework
+
+ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
+RESUMABLE = ("paused_offline", "paused_limit", "failed", "cancelled")
+QUEUE_PAUSED_KEY = "queue_paused"
+
+
+class Stopped(Exception):
+    """Raised between calls when the run was cancelled or the queue paused."""
+
+
+def _now(config) -> str:
+    return datetime.fromtimestamp(config.clock(), UTC).isoformat()
+
+
+def queue_rounds(config, conn: sqlite3.Connection, rounds: list[tuple[int, int]]) -> list[int]:
+    """Create a queued run per round, in calendar order. Rounds already active are skipped."""
+    fw = load_framework(config.doc_path, config.numbers_path)
+    now = datetime.fromtimestamp(config.clock(), UTC)
+    created = []
+    for season, rnd in sorted(set(rounds)):
+        row = conn.execute("SELECT * FROM rounds WHERE season = ? AND round = ?", (season, rnd)).fetchone()
+        if row is None or not calendar.finished(dict(row), now):
+            raise ValueError(f"round {season}/{rnd} is not a finished round in the calendar")
+        if conn.execute(f"SELECT 1 FROM runs WHERE season = ? AND round = ? AND status IN {ACTIVE}", (season, rnd)).fetchone():
+            continue
+        last = conn.execute("SELECT id, version FROM runs WHERE season = ? AND round = ? ORDER BY version DESC LIMIT 1", (season, rnd)).fetchone()
+        cur = conn.execute(
+            "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, created_at)"
+            " VALUES (?, ?, ?, ?, 'new', 'queued', ?, ?, ?, ?, ?)",
+            (season, rnd, last["version"] + 1 if last else 1, last["id"] if last else None, fw.doc_sha256, fw.numbers_sha256,
+             storage.get_setting(conn, "provider") or "claude", storage.get_setting(conn, "model"), _now(config)),
+        )
+        created.append(cur.lastrowid)
+    return created
+
+
+def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
+    row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+    if row is None:
+        return None
+    steps = conn.execute(
+        "SELECT step, subject, status, attempts, error, updated_at FROM step_outputs WHERE run_id = ? ORDER BY rowid", (run_id,)
+    ).fetchall()
+    return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "steps": [dict(s) for s in steps]}
+
+
+def snapshot(conn: sqlite3.Connection) -> dict:
+    """What the run monitor shows: the queue in order, plus stopped runs that can be resumed."""
+    ids = lambda where: [r["id"] for r in conn.execute(f"SELECT id FROM runs WHERE status IN {where} ORDER BY id")]
+    return {
+        "paused": storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1",
+        "queue": [get_run(conn, i) for i in ids(("queued", "running"))],
+        "stopped": [get_run(conn, i) for i in ids(RESUMABLE)],
+    }
+
+
+def latest_by_round(conn: sqlite3.Connection, season: int) -> dict[int, dict]:
+    rows = conn.execute(
+        "SELECT id, round, version, status FROM runs WHERE season = ? AND id IN (SELECT MAX(id) FROM runs GROUP BY season, round)", (season,)
+    )
+    return {r["round"]: {"id": r["id"], "version": r["version"], "status": r["status"]} for r in rows}
+
+
+def cancel(conn: sqlite3.Connection, run_id: int) -> None:
+    """A queued run leaves the queue now; a running one stops after its current call."""
+    conn.execute("UPDATE runs SET status = 'cancelled' WHERE id = ? AND status = 'queued'", (run_id,))
+    conn.execute("UPDATE runs SET cancel_requested = 1 WHERE id = ? AND status = 'running'", (run_id,))
+
+
+def resume(conn: sqlite3.Connection, run_id: int) -> bool:
+    """Back into the queue at its original place; succeeded steps are not redone, so this also retries a failed step."""
+    cur = conn.execute(f"UPDATE runs SET status = 'queued', error = NULL, cancel_requested = 0 WHERE id = ? AND status IN {RESUMABLE}", (run_id,))
+    return cur.rowcount == 1
+
+
+def bundle_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'fetch' AND subject = 'bundle' AND status = 'succeeded'", (run_id,)).fetchone()
+    return json.loads(row["output"]) if row else None
+
+
+class RunContext:
+    """Handed to workflow steps. ctx.step saves every output keyed by (run, step, subject, input hash)."""
+
+    def __init__(self, config, run: dict):
+        self.config = config
+        self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
+
+    def step(self, step: str, subject: str, inputs, call: Callable[[], object]):
+        key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+        where = (self.run_id, step, subject, key)
+        with storage.connect(self.config.db_path) as conn:
+            row = conn.execute("SELECT status, output FROM step_outputs WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?", where).fetchone()
+            if row and row["status"] == "succeeded":
+                return json.loads(row["output"])
+            run = conn.execute("SELECT cancel_requested FROM runs WHERE id = ?", (self.run_id,)).fetchone()
+            if run["cancel_requested"] or storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1":
+                raise Stopped()
+            conn.execute(
+                "INSERT INTO step_outputs (run_id, step, subject, input_hash, status, attempts, updated_at) VALUES (?, ?, ?, ?, 'running', 1, ?)"
+                " ON CONFLICT DO UPDATE SET status = 'running', error = NULL, attempts = attempts + 1, updated_at = excluded.updated_at",
+                (*where, _now(self.config)),
+            )
+        try:
+            output = call()
+        except Exception as exc:
+            self._save(where, "failed", None, f"{type(exc).__name__}: {exc}")
+            raise
+        self._save(where, "succeeded", json.dumps(output), None)
+        return output
+
+    def _save(self, where, status, output, error):
+        with storage.connect(self.config.db_path) as conn:
+            conn.execute(
+                "UPDATE step_outputs SET status = ?, output = ?, error = ?, updated_at = ? WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?",
+                (status, output, error, _now(self.config), *where),
+            )
+
+
+def workflow(ctx: RunContext, fetcher) -> None:
+    """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
+    bundle.fetch(ctx, fetcher)
+
+
+class Worker:
+    """One background thread draining the queue, one run at a time."""
+
+    def __init__(self, config, fetcher):
+        self.config, self.fetcher = config, fetcher
+        self.wake = threading.Event()
+        self.stopping = False
+        self.thread = threading.Thread(target=self._loop, daemon=True, name="run-queue")
+
+    def start(self) -> None:
+        with storage.connect(self.config.db_path) as conn:
+            # A run left 'running' was interrupted by a restart; it resumes from its last saved step.
+            conn.execute("UPDATE runs SET status = 'queued' WHERE status = 'running'")
+        self.thread.start()
+        self.wake.set()
+
+    def stop(self) -> None:
+        self.stopping = True
+        self.wake.set()
+        self.thread.join(timeout=10)
+
+    def _loop(self) -> None:
+        while not self.stopping:
+            self.wake.wait()
+            self.wake.clear()
+            while not self.stopping and (run := self._next()):
+                self._process(run)
+
+    def _next(self) -> dict | None:
+        with storage.connect(self.config.db_path) as conn:
+            if storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1":
+                return None
+            row = conn.execute("SELECT * FROM runs WHERE status = 'queued' ORDER BY id LIMIT 1").fetchone()
+            if row:
+                conn.execute("UPDATE runs SET status = 'running' WHERE id = ?", (row["id"],))
+            return dict(row) if row else None
+
+    def _process(self, run: dict) -> None:
+        error = None
+        try:
+            workflow(RunContext(self.config, run), self.fetcher)
+            status = "needs_review"
+        except Stopped:
+            status = None  # decided below: cancelled, or back to queued when the queue was paused
+        except httpx.TransportError as exc:
+            status, error = "paused_offline", str(exc)
+        except Exception as exc:
+            status, error = "failed", f"{type(exc).__name__}: {exc}"
+        with storage.connect(self.config.db_path) as conn:
+            if status is None:
+                cancelled = conn.execute("SELECT cancel_requested FROM runs WHERE id = ?", (run["id"],)).fetchone()[0]
+                status = "cancelled" if cancelled else "queued"
+            conn.execute("UPDATE runs SET status = ?, error = ?, cancel_requested = 0 WHERE id = ?", (status, error, run["id"]))

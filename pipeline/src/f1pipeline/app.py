@@ -1,17 +1,21 @@
 """FastAPI app factory for the pipeline service."""
 
+import asyncio
+import json
 import os
 import time
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
 
-from f1pipeline import calendar, health, storage
+from f1pipeline import calendar, health, runs, storage
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
 
@@ -39,8 +43,16 @@ class Config:
 def create_app(config: Config) -> FastAPI:
     load_framework(config.doc_path, config.numbers_path)  # invalid numbers stop startup
     storage.migrate(config.db_path)
-    app = FastAPI(title="f1pipeline")
     fetch = FetchClient(config.data_dir / "cache", config.transport, config.clock, config.sleep)
+    worker = runs.Worker(config, fetch)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        worker.start()
+        yield
+        worker.stop()
+
+    app = FastAPI(title="f1pipeline", lifespan=lifespan)
 
     @app.exception_handler(FrameworkError)
     def framework_error(request: Request, exc: FrameworkError):
@@ -75,6 +87,100 @@ def create_app(config: Config) -> FastAPI:
         if not calendar.FIRST_SEASON <= season <= now.year:
             raise HTTPException(404, f"season must be {calendar.FIRST_SEASON}-{now.year}")
         with storage.connect(config.db_path) as conn:
-            return {"season": season, "rounds": calendar.load_season(fetch, conn, season, now)}
+            rounds = calendar.load_season(fetch, conn, season, now)
+            latest = runs.latest_by_round(conn, season)
+        return {"season": season, "rounds": [{**r, "run": latest.get(r["round"])} for r in rounds]}
+
+    @app.post("/runs")
+    def queue_runs(body: QueueRequest):
+        with storage.connect(config.db_path) as conn:
+            try:
+                created = runs.queue_rounds(config, conn, [(r.season, r.round) for r in body.rounds])
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+        worker.wake.set()
+        return {"created": created}
+
+    def snapshot():
+        with storage.connect(config.db_path) as conn:
+            return runs.snapshot(conn)
+
+    @app.get("/queue")
+    def queue():
+        return snapshot()
+
+    @app.post("/queue/pause")
+    def pause_queue():
+        with storage.connect(config.db_path) as conn:
+            storage.set_setting(conn, runs.QUEUE_PAUSED_KEY, "1")
+        return snapshot()
+
+    @app.post("/queue/resume")
+    def resume_queue():
+        with storage.connect(config.db_path) as conn:
+            storage.set_setting(conn, runs.QUEUE_PAUSED_KEY, "0")
+        worker.wake.set()
+        return snapshot()
+
+    def existing(conn, run_id):
+        run = runs.get_run(conn, run_id)
+        if run is None:
+            raise HTTPException(404, f"no run {run_id}")
+        return run
+
+    @app.get("/runs/{run_id}")
+    def get_run(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            return existing(conn, run_id)
+
+    @app.get("/runs/{run_id}/bundle")
+    def get_bundle(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = runs.bundle_of(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no round bundle yet")
+        return found
+
+    @app.post("/runs/{run_id}/cancel")
+    def cancel_run(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            runs.cancel(conn, run_id)
+            return existing(conn, run_id)
+
+    @app.post("/runs/{run_id}/resume")
+    def resume_run(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            run = existing(conn, run_id)
+            if not runs.resume(conn, run_id):
+                raise HTTPException(409, f"run {run_id} is {run['status']}; only {', '.join(runs.RESUMABLE)} runs resume")
+        worker.wake.set()
+        return get_run(run_id)
+
+    @app.get("/events")
+    async def events(request: Request):
+        """Server-sent events: the full monitor snapshot on connect and on every change, so a reconnect shows the current state."""
+
+        async def stream():
+            yield "retry: 1000\n\n"
+            last = None
+            while not await request.is_disconnected():
+                now = json.dumps(await asyncio.to_thread(snapshot))
+                if now != last:
+                    yield f"data: {now}\n\n"
+                    last = now
+                await asyncio.sleep(0.25)
+
+        return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     return app
+
+
+class RoundRef(BaseModel):
+    season: int
+    round: int
+
+
+class QueueRequest(BaseModel):
+    rounds: list[RoundRef]

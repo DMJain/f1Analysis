@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3000",
-    "build": "next build"
+    "build": "next build",
+    "test": "tsc --noEmit"
   },
   "dependencies": {
     "@f1/ui": "workspace:*",

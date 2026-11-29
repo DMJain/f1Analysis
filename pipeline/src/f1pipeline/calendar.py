@@ -16,14 +16,23 @@ def load_season(fetch: FetchClient, conn: sqlite3.Connection, season: int, now: 
     current = season == now.year
     data = fetch.get_json(f"{JOLPICA}/{season}.json?limit=100", max_age=DAY if current else None)
     rows = [_round(race) for race in data["MRData"]["RaceTable"]["Races"]]
-    # The calendar is stored exactly as Jolpica reports it, so dropped rounds go (2020 rebuild, cancellations).
-    conn.execute("DELETE FROM rounds WHERE season = ?", (season,))
+    # Upsert so runs keep valid references to their round.
     conn.executemany(
         "INSERT INTO rounds (season, round, name, date, time, circuit_id, circuit_name, locality, country, sprint)"
-        " VALUES (:season, :round, :name, :date, :time, :circuit_id, :circuit_name, :locality, :country, :sprint)",
+        " VALUES (:season, :round, :name, :date, :time, :circuit_id, :circuit_name, :locality, :country, :sprint)"
+        " ON CONFLICT (season, round) DO UPDATE SET name = excluded.name, date = excluded.date, time = excluded.time,"
+        " circuit_id = excluded.circuit_id, circuit_name = excluded.circuit_name, locality = excluded.locality,"
+        " country = excluded.country, sprint = excluded.sprint",
         rows,
     )
-    return [{**r, "selectable": _finished(r, now)} for r in rows]
+    # The calendar is stored as Jolpica reports it, so dropped rounds go (2020 rebuild, cancellations), unless a run references them.
+    kept = ",".join(str(r["round"]) for r in rows) or "NULL"
+    conn.execute(
+        f"DELETE FROM rounds WHERE season = ? AND round NOT IN ({kept})"
+        " AND NOT EXISTS (SELECT 1 FROM runs WHERE runs.season = rounds.season AND runs.round = rounds.round)",
+        (season,),
+    )
+    return [{**r, "selectable": finished(r, now)} for r in rows]
 
 
 def _round(race: dict) -> dict:
@@ -46,7 +55,7 @@ def _round(race: dict) -> dict:
     }
 
 
-def _finished(r: dict, now: datetime) -> bool:
+def finished(r: dict, now: datetime) -> bool:
     start = datetime.fromisoformat(f"{r['date']}T{(r['time'] or '23:59:59Z').replace('Z', '+00:00')}")
     if start.tzinfo is None:
         start = start.replace(tzinfo=UTC)
