@@ -107,7 +107,7 @@ def observations(conn, season: int, rnd: int) -> list[str]:
 def initial(ctx, bundle: dict) -> list[dict]:
     """Workflow step 3: research the unknown checklist items, with the owner's observations as hints."""
     with storage.connect(ctx.config.db_path) as conn:
-        notes = observations(conn, ctx.season, ctx.round)
+        notes = observations(conn, ctx.season, ctx.round) + ctx.facts
     questions = checklist_questions(ctx.framework, bundle) + [f"Owner observation (a hint to verify against sources): {n}" for n in notes]
     return ask(ctx, "initial", questions, notes)
 

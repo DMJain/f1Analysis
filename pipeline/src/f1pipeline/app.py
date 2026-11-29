@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, health, incidents, llm, publish, race, research, review, runs, source_gate, stewards, storage, teams
+from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -388,6 +388,39 @@ def create_app(config: Config) -> FastAPI:
             existing(conn, run_id)
             return {"actions": review.actions(conn, run_id)}
 
+    @app.post("/runs/{run_id}/feedback")
+    def give_feedback(run_id: int, body: Feedback):
+        """Plain-English feedback on a rating, reason or the race story: a new version re-runs only the agent behind it."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            try:
+                out = feedback.give(config, conn, run_id, body.model_dump())
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+        worker.wake.set()
+        return out
+
+    @app.get("/runs/{run_id}/feedback")
+    def feedback_history(run_id: int):
+        """The feedback that shaped this version (its own and its re-run ancestors'), for the breakdown history."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"feedback": feedback.history(conn, run_id)}
+
+    @app.get("/settings/calibration-notes")
+    def calibration_notes():
+        with storage.connect(config.db_path) as conn:
+            return {"notes": feedback.notes(conn)}
+
+    @app.patch("/settings/calibration-notes/{note_id}")
+    def edit_calibration_note(note_id: int, body: NoteEdit):
+        with storage.connect(config.db_path) as conn:
+            try:
+                feedback.update(config, conn, note_id, body.model_dump(exclude_unset=True))
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+        return calibration_notes()
+
     @app.get("/events")
     async def events(request: Request):
         """Server-sent events: the full monitor snapshot on connect and on every change, so a reconnect shows the current state."""
@@ -443,6 +476,32 @@ class Publish(BaseModel):
 
 class BackupSettings(BaseModel):
     folder: str
+
+
+class Scope(BaseModel):
+    agent: str
+    circuit: str | None = None
+    team: str | None = None
+    driver: str | None = None
+
+
+class Feedback(BaseModel):
+    kind: Literal["driver", "team", "race"]
+    subject: str
+    session: str = "race"
+    field: Literal["score", "one_liner", "paragraph"] = "score"  # the race story is the race row's paragraph
+    text: str
+    fact: bool = False  # it would change a fact, not a judgment: research checks it
+    remember: Scope | None = None  # also save it as a calibration note with this scope
+
+
+class NoteEdit(BaseModel):
+    text: str | None = None
+    active: bool | None = None
+    agent: str | None = None
+    circuit: str | None = None
+    team: str | None = None
+    driver: str | None = None
 
 
 class Rerun(BaseModel):

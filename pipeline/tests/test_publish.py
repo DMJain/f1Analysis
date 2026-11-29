@@ -111,6 +111,27 @@ def test_the_export_never_holds_drafts_prompts_raw_ai_output_judges_notes_or_unv
     assert [s["statement"] for s in detail["sources"]] == ["VERIFIED-FACT"]
 
 
+def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
+    finish(ai)
+    config = env[0]
+    judged = {"kind": "driver", "subject": "verstappen", "session": "race"}
+    with ran(env, Race()) as (c, _):
+        two = ok(c.post("/runs/1/feedback", json={**judged, "text": "FEEDBACK-NOTE-TEXT",
+                                                  "remember": {"agent": "driver_judge", "driver": "verstappen"}}))["run_id"]
+        wait_until(c, idle)
+        three = ok(c.post(f"/runs/{two}/feedback", json={**judged, "text": "FACT-FEEDBACK-TEXT", "fact": True}))["run_id"]
+        wait_until(c, idle)
+        with storage.connect(config.db_path) as conn:  # make the remembered note's text distinct from the feedback's
+            conn.execute("UPDATE calibration_notes SET text = 'CALIBRATION-NOTE-TEXT'")
+        [latest] = run_rounds(c, 2, season=2018)["created"]  # a new version that uses the calibration note
+        wait_until(c, idle)
+        assert latest == three + 1 and ok(c.get(f"/runs/{latest}"))["calibration_notes"]
+        ok(publish(c, latest))
+    dump = "".join(p.read_text(encoding="utf-8") for p in config.export_dir.rglob("*.json"))
+    for private in ("FEEDBACK-NOTE-TEXT", "FACT-FEEDBACK-TEXT", "CALIBRATION-NOTE-TEXT", "calibration_notes", "owner_feedback"):
+        assert private not in dump, private
+
+
 def test_a_team_renamed_mid_season_has_two_entries_linked_through_the_lineage_map(env, ai):
     finish(ai)
     config, transport, _ = env

@@ -56,6 +56,20 @@ export async function reviewAction(formData: FormData) {
   if (run_id !== id) redirect(`/runs/${run_id}`);
 }
 
+// Feedback on one rating, reason or the race story: a feedback re-run, opened when queued. "remember" adds a calibration note.
+export async function giveFeedback(formData: FormData) {
+  const id = Number(formData.get("run"));
+  const kind = String(formData.get("kind"));
+  const field = String(formData.get("field"));
+  if (!Number.isInteger(id) || !KINDS.includes(kind) || !["score", "one_liner", "paragraph"].includes(field)) throw new Error("bad feedback");
+  const opt = (k: string) => String(formData.get(k) ?? "").trim() || null;
+  const remember = formData.get("remember") === "1" ? { agent: opt("agent"), circuit: opt("circuit"), team: opt("team"), driver: opt("driver") } : null;
+  const { run_id } = await pipeline<{ run_id: number }>(`/runs/${id}/feedback`, json({
+    kind, subject: String(formData.get("subject")), session: String(formData.get("session")), field,
+    text: String(formData.get("text") ?? ""), fact: formData.get("fact") === "1", remember }));
+  redirect(`/runs/${run_id}`);
+}
+
 // Re-run one driver, one team or one step as a new version that copies every other output.
 export async function rerun(formData: FormData) {
   const id = Number(formData.get("run"));

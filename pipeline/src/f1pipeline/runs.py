@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, review, stewards, storage, teams
+from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, feedback, incidents, llm, race, research, review, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -117,7 +117,8 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
     steps = conn.execute(
         "SELECT step, subject, status, attempts, error, updated_at FROM step_outputs WHERE run_id = ? ORDER BY rowid", (run_id,)
     ).fetchall()
-    return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "steps": [dict(s) for s in steps]}
+    return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "calibration_notes": json.loads(row["calibration_notes"] or "[]"),
+            "steps": [dict(s) for s in steps]}
 
 
 def snapshot(conn: sqlite3.Connection) -> dict:
@@ -178,6 +179,12 @@ class RunContext:
         self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
         self.framework = load_framework(config.doc_path, config.numbers_path)  # one snapshot for the whole run
         self.fixes: dict[tuple[str, str], list[dict]] = {}  # (agent, subject) -> Auditor issues, set during the fix pass
+        with storage.connect(config.db_path) as conn:
+            self.feedback = feedback.history(conn, self.run_id)  # the owner's feedback on this version and the re-runs before it
+            circuit = conn.execute("SELECT circuit_id FROM rounds WHERE season = ? AND round = ?", (self.season, self.round)).fetchone()
+            self.notes = feedback.applicable(conn, self.run_id, circuit and circuit[0])
+        self.facts = [f["text"] for f in self.feedback if f["fact"]]  # feedback on a fact: research checks it, like an owner observation
+        self.notes_used: set[int] = set()
 
     def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None):
         """on_copy(conn, source_run_id) runs when this output was copied from a parent run and is first reused, so rows the
@@ -215,6 +222,11 @@ class RunContext:
         In the fix pass a call the Auditor flagged gets its issues in the input, so only it (and what depends on it) is redone."""
         if issues := self.fixes.get((agent.name, subject)):
             agent, inputs = replace(agent, prompt=agent.prompt + audit.FIX_NOTE), {**inputs, "audit_issues": issues}
+        if notes := [n for n in self.notes if feedback.matches(n, agent.name, subject, inputs)]:
+            self.notes_used.update(n["id"] for n in notes)
+            agent, inputs = replace(agent, prompt=agent.prompt + feedback.CALIBRATION_NOTE), {**inputs, "calibration_notes": [{"id": n["id"], "note": n["text"]} for n in notes]}
+        if owner := [f["text"] for f in self.feedback if feedback.behind(f, agent.name, subject)]:
+            agent, inputs = replace(agent, prompt=agent.prompt + feedback.FEEDBACK_NOTE), {**inputs, "owner_feedback": owner}
 
         def call():
             try:

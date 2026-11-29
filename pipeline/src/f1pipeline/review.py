@@ -125,6 +125,7 @@ def finish(ctx) -> None:
     re-run carries its parent's actions forward, marked when the value they acted on changed underneath."""
     with storage.connect(ctx.config.db_path) as conn:
         conn.execute("DELETE FROM step_outputs WHERE run_id = ? AND copied_from IS NOT NULL", (ctx.run_id,))
+        conn.execute("UPDATE runs SET calibration_notes = ? WHERE id = ?", (json.dumps(sorted(ctx.notes_used)), ctx.run_id))
         run = runs.get_run(conn, ctx.run_id)
         if run["reason"] == "new" or run["parent_run_id"] is None:
             return
