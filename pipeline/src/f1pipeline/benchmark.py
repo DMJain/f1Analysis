@@ -134,5 +134,5 @@ def output_of(conn, run_id: int) -> dict | None:
     return json.loads(row["output"]) if row else None
 
 
-def for_driver(bench: dict, driver: str) -> dict | None:
-    return next((d for d in bench["drivers"] if d["subject"] == driver), None)
+def for_driver(bench: dict | None, driver: str) -> dict | None:
+    return next((d for d in (bench or {}).get("drivers", []) if d["subject"] == driver), None)

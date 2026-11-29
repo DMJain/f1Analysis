@@ -13,7 +13,7 @@ Rows land in `ratings` (kind 'driver'); `tab` is the Drivers tab.
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import benchmark, events, llm, research, scoring, storage
+from f1pipeline import benchmark, events, incidents, llm, research, scoring, storage
 
 JUDGE_RUBRIC = ("§1", "§4", "§9", "§10.1", "§11")
 WRITER_RUBRIC = ("§10.1",)
@@ -71,7 +71,7 @@ def writer_schema(sessions: list[str]) -> dict:
         "type": "object", "required": keys, "properties": {k: {"type": "string"} for k in keys}}}}
 
 
-def rate(ctx, b: dict, data: dict, log: dict, bench: dict) -> None:
+def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: dict | None = None) -> None:
     """Judge, score and write every driver of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     sessions = ["qualifying", "race"] + (["sprint"] if b.get("sprint", []) != [] else [])  # [] = no sprint this weekend
@@ -82,7 +82,8 @@ def rate(ctx, b: dict, data: dict, log: dict, bench: dict) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {(d, s): _plan(n, b, data, log, bench, d, s, tables[s], info) for d in drivers for s in sessions}
+    plan = {(d, s): _plan(n, b, data, log, inc, bench, d, s, tables[s], info) for d in drivers for s in sessions}
+    _wins(plan, info, data)
     calls = [(key, p) for key, p in plan.items() if "inputs" in p]
     with ThreadPoolExecutor(POOL) as pool:
         judged = dict(zip([k for k, _ in calls], pool.map(lambda kp: research.judge(ctx,
@@ -109,7 +110,7 @@ def _info(d, tables) -> dict:
     return {"name": next((r["name"] for r in rows if r.get("name")), d), "team": next((r["constructor_id"] for r in rows if r.get("constructor_id")), None)}
 
 
-def _plan(n, b, data, log, bench, d, s, table, info) -> dict:
+def _plan(n, b, data, log, inc, bench, d, s, table, info) -> dict:
     """What a session needs: an unrated status decided by data, or the judge's input slice plus the scoring facts."""
     if table is None:
         return {"status": scoring.NR, "reason": f"{s} results unknown"}
@@ -138,17 +139,16 @@ def _plan(n, b, data, log, bench, d, s, table, info) -> dict:
                     "team": log["context"]["teams"].get(team), "points_system": (ctx_card.get("stakes") or {}).get("points_system"),
                     "standing_before": standing},
         "pace": (pace.get("drivers") or {}).get(d), "car": (pace.get("cars") or {}).get(team),
-        "unknown": data.get("unknown"), "events": evs,
+        "unknown": data.get("unknown"), "events": evs, **incidents.for_driver(inc, d, s),
     }
     if s == "race":
-        inputs["position_changes"] = [p for p in data.get("position_changes") or [] if p["driver"] == d]
         inputs["pit_stops"] = [p for p in (data.get("pit_stops") or {}).get("stops") or [] if p["driver"] == d]
         inputs["benchmark"] = benchmark.for_driver(bench, d)
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
     ceiling = (inputs.get("benchmark") or {}).get("ceiling")  # shortcut: race only; qualifying and sprint have no Benchmark yet
     return {"ceiling": ceiling and ceiling["range"], "inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
-            "finish": row["position"], "expected": exp[kind], **_neutralised(evs, row, b)}
+            "finish": row["position"], "expected": exp[kind], "deductions": incidents.deductions(inc, d, s), **_neutralised(evs, row, b)}
 
 
 def _neutralised(evs, row, b) -> dict:
@@ -156,6 +156,9 @@ def _neutralised(evs, row, b) -> dict:
     out = {"neutralisations": [{"event": f"{e['id']} {e['type']}", "adjust": e["adjust"], "ref": "; ".join(e["cites"])}
                                for e in evs if e["adjust"]],
            "flags": [e["flag"] for e in evs if e["flag"]], "events": [{k: e[k] for k in ("id", "type", "positions", "adjust", "treatment")} for e in evs]}
+    past = int(row["position"]) + sum(x["adjust"] for x in out["neutralisations"])
+    if past < 1:  # the agents over-claimed: a result can't be better than P1
+        out["neutralisations"].append({"event": "clamped at P1", "adjust": 1 - past, "ref": "a controlled result can't be above P1"})
     gone = [e for e in evs if e.get("retired") and e["supported_by_data"]]
     laps = events._laps(b)
     if any(e["type"] == "mechanical_failure" for e in gone) and laps:
@@ -163,6 +166,25 @@ def _neutralised(evs, row, b) -> dict:
     if any(e["type"] == "hit_by_car" and e.get("lap") == 1 and e.get("other_fault_share") in (None, 1) for e in gone):
         out["lap1_retirement"] = True  # partly at fault stays rated: the incident judge (11) adds the deduction
     return out
+
+
+def _wins(plan, info, data) -> None:
+    """Section 1 win rows, race-wide: an inherited win (a faster car's trouble handed it over) and an expected win."""
+    pace = {d: ((p or {}).get("race") or {}).get("delta_to_field_s") for d, p in ((data.get("pace") or {}).get("drivers") or {}).items()}
+    for s in ("race", "sprint"):
+        rated = {d: p for (d, x), p in plan.items() if x == s and "inputs" in p}
+        ctl = {d: int(p["finish"]) + sum(x["adjust"] for x in p["neutralisations"]) for d, p in rated.items()}
+        for d, p in rated.items():
+            if ctl[d] != 1:
+                continue
+            robbed = [x for x in rated if x != d and ctl[x] == 1 and int(rated[x]["finish"]) > 1]
+            if robbed:
+                p["inherited_win"] = True
+                # shortcut: "matched the leaders' pace" = race pace no slower than theirs; unknown pace counts as not matched
+                p["matched_leaders_pace"] = pace.get(d) is not None and all(pace.get(x) is not None and pace[d] <= pace[x] for x in robbed)
+            mate = next((x for x in rated if x != d and info[x]["team"] == info[d]["team"]), None)
+            # shortcut: "teammate close behind" = teammate finished P2; upgrade to a time gap when the owner sets one
+            p["expected_win"] = p["expected"][0] == 1 and mate is not None and int(rated[mate]["finish"]) == 2
 
 
 def _score(n, b, d, sessions, plan, judged) -> dict:
@@ -174,11 +196,13 @@ def _score(n, b, d, sessions, plan, judged) -> dict:
         elif j["status"] != scoring.RATED:
             result = scoring.score_session(n, {"status": j["status"], "reason": j["status_reason"]})
         else:
-            # shortcut: a category marked relevant with a null value counts as 0; deductions arrive with ticket 11
+            # shortcut: a category marked relevant with a null value counts as 0
             adds = [{"name": k, "value": c["value"] or 0, "ref": "; ".join(c["cites"])} for k, c in j["categories"].items() if c["relevant"]]
+            if p.get("inherited_win") and not p.get("matched_leaders_pace"):
+                adds = []  # an inherited win earns additions only if it matched the leaders' pace
+            keys = ("neutralisations", "mechanical_dnf", "lap1_retirement", "deductions", "expected_win", "inherited_win", "matched_leaders_pace")
             result = scoring.score_session(n, {"session": s, "driver": d, "finish": p["finish"], "expected": p["expected"],
-                                               "season": b["season"], "round": b["round"], "additions": adds,
-                                               **{k: p[k] for k in ("neutralisations", "mechanical_dnf", "lap1_retirement") if k in p},
+                                               "season": b["season"], "round": b["round"], "additions": adds, **{k: p[k] for k in keys if k in p},
                                                "ceiling": p["ceiling"] and {"range": p["ceiling"], "exceptional": bool(j.get("exceptional_conditions"))}})
         notes = {} if j is None else {k: j[k] for k in ("categories", "read", "cites")}
         out[s] = {**result, "notes": {**notes, **{k: p[k] for k in ("flags", "events") if p.get(k)}}}

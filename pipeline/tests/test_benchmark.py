@@ -6,11 +6,12 @@ and reads the Benchmark calls' input slices, GET /runs/{id}/benchmark and the dr
 
 import pytest
 
-from tests.fakes.ai_cli import BENCHMARK, claude_result, judgment
+from tests.fakes.ai_cli import BENCHMARK, PASSES, claude_result, judgment
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_driver_ratings import agent_input, ai, by_driver, finish, judge_calls, judge_for  # noqa: F401 (ai is a fixture)
 from tests.test_events import event, events_reply
+from tests.test_incidents import overtakes
 from tests.test_runs_api import ok
 
 # Default race: finish = grid = verstappen, perez, leclerc, sainz, albon, sargeant. Expected: red bull P1-2, ferrari P3-4, williams P5-6.
@@ -139,3 +140,18 @@ def test_the_ceiling_caps_the_score_by_the_scale_and_feeds_the_driver_judge(env,
     assert seen["albon:race"]["ceiling"]["range"] == [1, 1]
     assert [d["ideal"] for d in seen["albon:race"]["divergences"]] == ["attack leclerc into turn 1 on lap 3"]
     assert seen["albon:qualifying"] is None
+
+
+def test_a_missed_opportunity_is_recorded_only_where_the_benchmark_could_clearly_have_made_the_move(env, ai):
+    missed = lambda lap, car, target: {"lap": lap, "driver": car, "target": target, "note": "sat in DRS range", "cites": ["position_changes"]}
+    ai.reply(PASSES, claude_result({"passes": [], "battles": [],
+                                    "missed": [missed(8, "C2", "C1"), missed(5, "C4", "C3")]}))  # perez on verstappen, sainz on leclerc
+    at(ai, 0, decisions=[decision("perez", 7, "attack", "attack verstappen into turn 1 with DRS", "stayed behind", positions=1),
+                         decision("sainz", 5, "yield", "hold station behind leclerc", "held station", diverged=False)])
+    finish(ai)
+    with ran(env, overtakes()) as (c, _):  # the classifier runs only when positions changed
+        inc = ok(c.get("/runs/1/incidents"))
+    [m] = inc["missed"]
+    assert (m["driver"], m["target"], m["status"], m["benchmark"]["cost_positions"]) == ("perez", "verstappen", "confirmed by the Benchmark", 1)
+    seen = {agent_input(x)["rated"]: agent_input(x) for x in judge_calls(ai)}
+    assert [x["target"] for x in seen["perez:race"]["missed"]] == ["verstappen"] and seen["sainz:race"]["missed"] == []

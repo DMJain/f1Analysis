@@ -163,6 +163,13 @@ function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
             <td><Value value={r.actual} /></td>
             <td><ul>{r.ideal.map((d, i) => <li key={i}>lap {d.lap ?? "?"} · {d.area}: {d.ideal}</li>)}</ul></td>
             <td><ul>{r.divergences.map((d, i) => <li key={i} title={d.expected_value}>lap {d.lap ?? "?"}: {d.real ?? "unknown"} instead of {d.ideal} ({cost(d)})</li>)}</ul></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Teams({ rows }: { rows: TeamRow[] }) {
   const cols = Object.keys(rows[0].categories);
   const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
