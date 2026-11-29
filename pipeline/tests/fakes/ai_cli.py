@@ -77,6 +77,7 @@ PASSES, INCIDENTS = "You are the Pass classifier", "You are the Incident judge"
 TEAM_JUDGE, TEAM_WRITER = "You are the Team judge", "You are the Team writer"
 STEWARDS = "You are the Steward reviewer"
 RACE_JUDGE, RACE_WRITER = "You are the Race judge", "You are the Race writer"
+AUDITOR = "You are the Auditor"
 RACE_CATEGORIES = ("fight_for_win", "battles", "unpredictability", "strategic_intrigue", "stakes", "significance")
 CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
 
@@ -145,3 +146,4 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(WRITER, claude_result(reasons()))
     ai.reply(RACE_JUDGE, claude_result(race_judgment()))
     ai.reply(RACE_WRITER, claude_result(race_writing()))
+    ai.reply(AUDITOR, claude_result({"issues": []}))
