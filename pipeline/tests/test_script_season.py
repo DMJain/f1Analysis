@@ -82,7 +82,7 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
     with TestClient(create_app(config)) as c:
         ok(c.get("/calendar/2018"))
         run_rounds(c, 1, 2, 3, 4, season=2018)
-        wait_until(c, idle, timeout=60)
+        wait_until(c, idle)
         for run_id, score in zip((1, 2, 3, 4), (5, 6, 7, 8)):
             assert ok(c.get(f"/runs/{run_id}"))["status"] == "needs_review", ok(c.get(f"/runs/{run_id}"))["error"]
             ok(c.post(f"/runs/{run_id}/actions", json={"kind": "driver", "subject": "perez", "session": "weekend", "action": "override",
