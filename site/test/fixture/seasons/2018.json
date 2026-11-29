@@ -34,5 +34,38 @@
    "country": "China",
    "published": null
   }
- ]
+ ],
+ "view": {
+  "season": 2018,
+  "published": 2,
+  "drivers": [
+   {
+    "driver": "perez",
+    "name": "Sergio Pérez",
+    "rounds": [
+     {"round": 1, "team": "force_india", "status": "rated", "score": 6.0},
+     {"round": 2, "team": "racing_point", "status": "rated", "score": 8.0}
+    ],
+    "median": 7.0,
+    "best": [{"round": 2, "score": 8.0}, {"round": 1, "score": 6.0}],
+    "consistency": null,
+    "nr": [],
+    "patterns": [{"mistake": "lock_up", "count": 3, "rounds": [1, 2]}]
+   },
+   {
+    "driver": "ocon",
+    "name": "Esteban Ocon",
+    "rounds": [
+     {"round": 1, "team": "force_india", "status": "rated", "score": 7.0},
+     {"round": 2, "team": "racing_point", "status": "NR", "score": null}
+    ],
+    "median": 7.0,
+    "best": [{"round": 1, "score": 7.0}],
+    "consistency": null,
+    "nr": [2],
+    "patterns": []
+   }
+  ],
+  "note": "few rounds: 2 published, no consistency figure below 4 rated weekends"
+ }
 }

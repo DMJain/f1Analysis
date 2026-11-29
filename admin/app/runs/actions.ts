@@ -79,6 +79,14 @@ export async function rerun(formData: FormData) {
   redirect(`/runs/${run_id}`);
 }
 
+// Export script: writes the round's Markdown video script from this run (draft or published) and shows where it went.
+export async function exportScript(formData: FormData) {
+  const id = Number(formData.get("run"));
+  if (!Number.isInteger(id)) throw new Error("bad run");
+  const { path } = await pipeline<{ path: string }>(`/runs/${id}/script`, json({}));
+  redirect(`/runs/${id}?${new URLSearchParams({ script: path })}`);
+}
+
 // Publish: a 409 (older version, open audit issues) comes back as a question; publishing again with confirm goes ahead.
 export async function publishRun(formData: FormData) {
   const id = Number(formData.get("run"));

@@ -1,5 +1,6 @@
 import { pipeline } from "../../lib/pipeline";
 import Link from "next/link";
+import { SeasonView, type SeasonViewData } from "@f1/ui";
 import { queueRounds, saveObservations } from "../runs/actions";
 
 type Round = {
@@ -22,6 +23,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const season = Number((await searchParams).season ?? thisYear);
   const seasons = Array.from({ length: thisYear - 2010 + 1 }, (_, i) => thisYear - i);
   const { rounds } = await pipeline<{ rounds: Round[] }>(`/calendar/${season}`);
+  const view = await pipeline<SeasonViewData>(`/seasons/${season}/view`);
   return (
     <main>
       <h1>Calendar</h1>
@@ -85,6 +87,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         <button type="submit">Run ticked</button>{" "}
         <button type="submit" name="all" value="1">Run all (select all)</button>
       </form>
+      <SeasonView view={view} />
     </main>
   );
 }

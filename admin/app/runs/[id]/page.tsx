@@ -1,5 +1,5 @@
 import { pipeline } from "../../../lib/pipeline";
-import { publishRun, rerun, reviewAction } from "../actions";
+import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { FeedbackForm } from "./feedback";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +65,7 @@ type RaceRow = {
 };
 
 // Publish: one published run per round; an older version or open audit issues ask first. There is no unpublish.
-function Publish({ run, confirm, published, backup }: { run: Run; confirm?: string; published?: string; backup?: string }) {
+function Publish({ run, confirm, published, backup, script }: { run: Run; confirm?: string; published?: string; backup?: string; script?: string }) {
   const form = (yes: boolean, label: string) => (
     <form action={publishRun}>
       <input type="hidden" name="run" value={run.id} />
@@ -79,6 +79,10 @@ function Publish({ run, confirm, published, backup }: { run: Run; confirm?: stri
       {backup && <p role="alert">{backup}</p>}
       {confirm && <><p role="alert">{confirm}</p>{form(true, "Publish anyway")}</>}
       {!confirm && ["needs_review", "superseded"].includes(run.status) && form(false, "Publish")}
+      {["needs_review", "published", "superseded"].includes(run.status) && (
+        <form action={exportScript}><input type="hidden" name="run" value={run.id} /><button>Export script</button></form>
+      )}
+      {script && <p role="status">Script written to <code>{script}</code>.</p>}
       <p><small>Unpublishing isn&apos;t supported: publishing a newer version of this round is the only way to replace a published one.</small></p>
     </section>
   );
@@ -88,10 +92,10 @@ type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json
 
 // Round review: the Race tab, the Drivers and Teams tabs, Stewarding, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ confirm?: string; published?: string; backup?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ confirm?: string; published?: string; backup?: string; script?: string }>;
 }) {
   const { id } = await params;
-  const { confirm, published, backup } = await searchParams;
+  const { confirm, published, backup, script } = await searchParams;
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
@@ -111,7 +115,7 @@ export default async function RoundReview({ params, searchParams }: {
       </h1>
       <p>Data confidence: {run.data_confidence ?? "unknown"} · {run.reason} run{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       {run.warning && <p><strong>Warning:</strong> {run.warning}</p>}
-      <Publish run={run} confirm={confirm} published={published} backup={backup} />
+      <Publish run={run} confirm={confirm} published={published} backup={backup} script={script} />
       {own.map((f) => <p key={f.id}><strong>Feedback</strong> on {f.kind} {f.subject} {f.session} ({f.field}{f.fact ? ", a fact: sent to research" : ""}): {f.text} · <a href={`/runs/compare?a=${f.on_run_id}&b=${run.id}`}>what changed</a></p>)}
       <p>Calibration notes used: {run.calibration_notes.length ? run.calibration_notes.map((n) => `#${n}`).join(", ") : "none"} · <a href="/settings">Settings</a></p>
       <form action={rerun}>

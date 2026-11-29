@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { SeasonView } from "@f1/ui";
 import { ids, params, read, type Season } from "../../../lib/data";
 
 export const dynamicParams = false;
@@ -24,6 +25,7 @@ export default async function SeasonPage({ params: p }: { params: Promise<{ seas
           ))}
         </tbody>
       </table>
+      <SeasonView view={season.view} />
     </main>
   );
 }

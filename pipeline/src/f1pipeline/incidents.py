@@ -44,11 +44,16 @@ is 100% on that driver; if one driver's error provoked another's, the first take
 a share), the impact band and a value inside it, any human allowance (for the driver it softens) with the evidence that verifies it (cite finding
 ids "F12" or input fields; set verified false if nothing confirms it), and the stakes multiplier (above 1 only when the
 mistake swung a title fight, with its reason). In a teammate collision give the cost to the team (team_cost).
+Tag each incident with the at-fault driver's mistake type from the fixed list (null for a racing incident with no
+mistake). Tag by what the driver did, not by its result, so the same mistake gets the same type in every round: the
+season view counts repeats of a type (§5.2 pattern rule).
 
 Framework rules:
 """
 
 CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}
+# §5.2 pattern rule: a fixed list so the same mistake is counted as one type across a season
+MISTAKES = ("lock_up", "spin", "off_track", "crash", "contact", "track_limits", "start", "pit_lane", "procedural", "other")
 
 
 def pass_schema() -> dict:
@@ -70,7 +75,7 @@ def incident_schema(n: dict) -> dict:
     kinds = [k for k in n["human_allowance"] if k != "combined_cap"]
     return {"type": "object", "required": ["incidents"], "properties": {"incidents": {"type": "array", "items": {
         "type": "object", **impact,
-        "required": ["session", "lap", "description", "parties", "band", "impact", "team_cost", "allowances", "stakes", "stakes_reason", "cites"],
+        "required": ["session", "lap", "description", "parties", "band", "impact", "team_cost", "allowances", "stakes", "stakes_reason", "mistake", "cites"],
         "properties": {
             "session": {"enum": ["qualifying", "sprint", "race"]}, "lap": {"type": ["integer", "null"]}, "description": {"type": "string"},
             "parties": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["driver", "fault_percent"], "properties": {
@@ -83,6 +88,7 @@ def incident_schema(n: dict) -> dict:
                 "verified": {"type": "boolean"}, "evidence": {"type": "array", "items": {"type": "string"}}}}},
             "stakes": {"type": "number", "minimum": n["stakes_multiplier"][0], "maximum": n["stakes_multiplier"][1]},
             "stakes_reason": {"enum": ["title", "double_points", "fastest_lap_point", None]},
+            "mistake": {"enum": [*MISTAKES, None]},
             "cites": CITES}}}}}
 
 

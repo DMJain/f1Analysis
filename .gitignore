@@ -9,4 +9,6 @@ next-env.d.ts
 
 # Pipeline data folder (database, caches). Root only: published site data (site/data) is committed.
 /data/
+# Export script output (the owner's video scripts).
+/video-scripts/
 .claude/

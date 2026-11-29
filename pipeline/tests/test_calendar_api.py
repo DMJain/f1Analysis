@@ -66,6 +66,7 @@ def env(tmp_path):
         numbers_path=REPO / "framework.yaml",
         data_dir=tmp_path / "data",
         export_dir=tmp_path / "export",
+        scripts_dir=tmp_path / "scripts",
         transport=transport,
         clock=clock,
         sleep=clock.sleep,

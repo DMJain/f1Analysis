@@ -27,6 +27,15 @@ test("home lists the seasons and the season page is its calendar", () => {
   assert.doesNotMatch(season, /href="\/rounds\/2018-3/);
 });
 
+test("the season page shows the season view: median, best 3, patterns, NR apart, team per round and the few-rounds note", () => {
+  const season = text("seasons/2018.html");
+  for (const want of ["Season view", "few rounds: 2 published", "R2 8, R1 6", "too few rounds", "lock_up ×3 (R1, R2)",
+    "R1 force_india, R2 racing_point", "Esteban Ocon"]) {
+    assert.ok(season.includes(want), `season page is missing ${want}`);
+  }
+  assert.match(season, /<td>R2<\/td>/); // ocon's NR weekend, listed apart
+});
+
 test("a round shows the story, scores, one-liners, breakdowns, confidence, the owner's override and eye test with reasons", () => {
   const r1 = text("rounds/2018-1.html");
   for (const want of ["The story of the Australian Grand Prix.", "7.5", "Lucky with the safety car.", "force_india had a tidy day.",

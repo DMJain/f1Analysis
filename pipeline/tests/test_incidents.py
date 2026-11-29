@@ -75,9 +75,9 @@ def party(driver, percent):
     return {"driver": driver, "fault_percent": percent}
 
 
-def incident(lap, parties, band, impact, team_cost=None, allowances=(), stakes=1.0, session="race"):
+def incident(lap, parties, band, impact, team_cost=None, allowances=(), stakes=1.0, session="race", mistake="contact"):
     return {"session": session, "lap": lap, "description": f"incident on lap {lap}", "parties": parties, "band": band, "impact": impact,
-            "team_cost": team_cost, "allowances": list(allowances), "stakes": stakes, "stakes_reason": None, "cites": ["position_changes"]}
+            "team_cost": team_cost, "allowances": list(allowances), "stakes": stakes, "stakes_reason": None, "mistake": mistake, "cites": ["position_changes"]}
 
 
 def allowance(driver, kind, verified, *evidence, value=None):

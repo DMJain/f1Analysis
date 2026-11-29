@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, runs, source_gate, stewards, storage, teams
+from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, runs, script, season, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -36,6 +36,7 @@ class Config:
     voice_path: Path = REPO_ROOT / "voice.md"  # the owner's voice reference, read by the Writer at run time
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("F1_DATA_DIR", REPO_ROOT / "data")))
     export_dir: Path = REPO_ROOT / "site" / "data"  # the published JSON the site builds from (committed)
+    scripts_dir: Path = REPO_ROOT / "video-scripts"  # the owner's Markdown video scripts (git-ignored)
     commands: dict[str, list[str]] = field(default_factory=lambda: {"uv": ["uv"], "claude": ["claude"], "opencode": ["opencode"]})
     transport: httpx.BaseTransport | None = None  # None: real network; tests pass a FakeTransport
     clock: Callable[[], float] = time.time
@@ -381,6 +382,22 @@ def create_app(config: Config) -> FastAPI:
             except runs.Refused as exc:
                 raise HTTPException(exc.status, str(exc))
         return {"run": run, "backup_warning": backups.backup(config), "build_command": publish.BUILD_COMMAND}
+
+    @app.post("/runs/{run_id}/script")
+    def export_script(run_id: int):
+        """Write the round's Markdown video script from this run (draft or published); the file names its version."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            try:
+                return script.write(config, conn, run_id)
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+
+    @app.get("/seasons/{season_}/view")
+    def season_view(season_: int):
+        """Per driver, from published runs: median, best 3, consistency (IQR), pattern flags, NR weekends apart."""
+        with storage.connect(config.db_path) as conn:
+            return season.view(conn, load_framework(config.doc_path, config.numbers_path).numbers, season_)
 
     @app.get("/runs/{run_id}/actions")
     def review_actions(run_id: int):

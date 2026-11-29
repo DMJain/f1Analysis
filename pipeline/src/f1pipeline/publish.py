@@ -10,7 +10,7 @@ import json
 import shutil
 import sqlite3
 
-from f1pipeline import benchmark, drivers, race, research, runs, stewards, teams
+from f1pipeline import benchmark, drivers, race, research, runs, season, stewards, teams
 from f1pipeline.framework import load_framework
 
 SCHEMA_VERSION = 1
@@ -95,13 +95,15 @@ def export(config, conn: sqlite3.Connection) -> None:
         for t in detail["teams"]:
             history.setdefault(("teams", t["team"]), {"team": t["team"], "entries": []})["entries"].append(
                 {**where, "status": t["status"], "score": t["score"], "one_liner": t["one_liner"]})
+    fw = load_framework(config.doc_path, config.numbers_path)
     seasons = sorted({s for s, _ in by_round})
     files["index.json"] = {"schema_version": SCHEMA_VERSION,
                            "seasons": [{"season": s, "published": sum(1 for k in by_round if k[0] == s)} for s in seasons]}
     for s in seasons:
         files[f"seasons/{s}.json"] = {"schema_version": SCHEMA_VERSION, "season": s, "rounds": [
             {"round": r["round"], "name": r["name"], "date": r["date"], "circuit": r["circuit_name"], "country": r["country"],
-             "published": by_round.get((s, r["round"]))} for (season, _), r in cal.items() if season == s]}
+             "published": by_round.get((s, r["round"]))} for (y, _), r in cal.items() if y == s],
+            "view": season.view(conn, fw.numbers, s)}
     links = [{"from": a, "to": b, "season": s} for a, b, s in LINEAGE]
     files["lineage.json"] = {"schema_version": SCHEMA_VERSION, "links": links}
     for (folder, key), h in history.items():
@@ -109,7 +111,6 @@ def export(config, conn: sqlite3.Connection) -> None:
             h["previous"] = [l for l in links if l["to"] == key]
             h["next"] = [l for l in links if l["from"] == key]
         files[f"{folder}/{key}.json"] = {"schema_version": SCHEMA_VERSION, **h}
-    fw = load_framework(config.doc_path, config.numbers_path)
     files["framework.json"] = {"schema_version": SCHEMA_VERSION, "doc_sha256": fw.doc_sha256, "numbers_sha256": fw.numbers_sha256,
                                "doc": fw.doc_text, "numbers": fw.numbers}
     for path, body in files.items():

@@ -1,7 +1,7 @@
 // The site's only input: the published JSON export (schema_version 1) the pipeline writes on publish.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Json } from "@f1/ui";
+import type { Json, SeasonViewData } from "@f1/ui";
 
 const DIR = process.env.SITE_DATA_DIR ?? join(process.cwd(), "data");
 
@@ -36,6 +36,6 @@ export type Round = {
   sources: { id: string; kind: string; statement: string; tier: number; sources: { url: string; outlet?: string }[] }[];
 };
 export type Season = { season: number; rounds: { round: number; name: string; date: string; circuit: string; country: string;
-  published: { version: number; race_score: number | null; data_confidence: string | null } | null }[] };
+  published: { version: number; race_score: number | null; data_confidence: string | null } | null }[]; view: SeasonViewData };
 export type Entry = { season: number; round: number; race: string; team?: string; status: string | null; score: number | null; one_liner: string | null };
 export type Link = { from: string; to: string; season: number };
