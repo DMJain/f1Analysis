@@ -120,7 +120,15 @@ def ask(ctx, batch: str, questions: list[str], notes: list[str] = ()) -> list[di
               "questions": [{"id": i, "question": q} for i, q in enumerate(questions, 1)]}
     out = ctx.agent(researcher(ctx), batch, inputs)
     return ctx.step("findings", batch, {"researcher": out, "notes": list(notes)},
-                    lambda: _store(ctx, batch, questions, out["findings"], notes, date.fromisoformat(race["date"])))
+                    lambda: _store(ctx, batch, questions, out["findings"], notes, date.fromisoformat(race["date"])),
+                    on_copy=lambda conn, src: _copy(conn, src, ctx.run_id, batch))
+
+
+def _copy(conn, src: int, run_id: int, batch: str) -> None:
+    """A partial re-run reuses a findings step: copy that batch's rows, keeping their F-numbers (judgments cite them)."""
+    cols = "batch, origin, question, kind, statement, subject, subject_country, tier, status, reasons, sources"
+    conn.execute(f"INSERT INTO findings (run_id, {cols}, ref) SELECT ?, {cols}, COALESCE(ref, id) FROM findings WHERE run_id = ? AND batch = ? ORDER BY id",
+                 (run_id, src, batch))
 
 
 REQUESTS_NOTE = """
@@ -178,7 +186,9 @@ def _store(ctx, batch, questions, found, notes, race_date) -> list[dict]:
 
 
 def _row(r) -> dict:
-    return {**dict(r), "id": f"F{r['id']}", "reasons": json.loads(r["reasons"]), "sources": json.loads(r["sources"])}
+    row = dict(r)
+    ref = row.pop("ref")  # a finding copied into a partial re-run keeps its F-number
+    return {**row, "id": f"F{ref or row['id']}", "reasons": json.loads(r["reasons"]), "sources": json.loads(r["sources"])}
 
 
 def verified(conn, run_id: int, batch: str | None = None) -> list[dict]:

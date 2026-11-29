@@ -76,6 +76,17 @@ MIGRATIONS = [
         run_id INTEGER NOT NULL REFERENCES runs(id), decision TEXT NOT NULL, driver TEXT NOT NULL, team TEXT, nationality TEXT,
         verdict TEXT NOT NULL, PRIMARY KEY (run_id, decision, driver)
     );""",
+    # Review actions (ticket 17). A partial re-run copies its parent's step outputs (copied_from = the parent run until the
+    # replay reuses one); findings copied with them keep their F-number in ref. overrides: every owner action (override,
+    # eye test, text edit), never deleted; old/new are JSON. A rating an action changed keeps the computed value in breakdown.review.
+    """ALTER TABLE runs ADD COLUMN warning TEXT;
+    ALTER TABLE step_outputs ADD COLUMN copied_from INTEGER REFERENCES runs(id);
+    ALTER TABLE findings ADD COLUMN ref INTEGER;
+    CREATE TABLE overrides (
+        id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id), kind TEXT NOT NULL, subject TEXT NOT NULL, session TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('override', 'eye_test', 'edit')), field TEXT NOT NULL,
+        old TEXT, new TEXT NOT NULL, reason TEXT, carried_from INTEGER REFERENCES overrides(id), check_note TEXT, created_at TEXT NOT NULL
+    );""",
 ]
 
 

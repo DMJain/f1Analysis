@@ -15,11 +15,12 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, stewards, storage, teams
+from f1pipeline import benchmark, bundle, calendar, compute, drivers, events, incidents, llm, race, research, review, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
 RESUMABLE = ("paused_offline", "paused_limit", "failed", "cancelled")
+RERUNNABLE = ("needs_review", "published", "superseded")  # a finished run a partial or feedback re-run starts from
 QUEUE_PAUSED_KEY = "queue_paused"
 LIMIT_KEY = "queue_paused_limit"  # set with the queue pause when a usage limit stopped it
 
@@ -52,6 +53,60 @@ def queue_rounds(config, conn: sqlite3.Connection, rounds: list[tuple[int, int]]
         )
         created.append(cur.lastrowid)
     return created
+
+
+class Refused(Exception):
+    """A review action or re-run the run can't take; status: the HTTP status the API answers with."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def affected(target: tuple[str, str] | None) -> tuple[str, list]:
+    """SQL condition on step_outputs: what re-running target redoes ("driver"|"team"|"step", name); None redoes nothing.
+
+    A driver's or team's judge, scoring and writer calls and their research batches, or every call of one step. What
+    depends on them re-runs on its own: its input hash no longer matches the copied output."""
+    if target is None:
+        return "0", []
+    kind, name = target
+    if kind == "driver":
+        return "(subject = ? OR subject LIKE ? OR subject LIKE ?)", [name, f"{name}:%", f"%:{name}:%"]
+    if kind == "team":
+        return "(subject = ? OR subject LIKE ?)", [f"team:{name}", f"%:team:{name}:%"]
+    return "(step = ? OR (step IN ('researcher', 'findings') AND subject LIKE ?))", [name, f"{name}:%"]
+
+
+def rerun(config, conn: sqlite3.Connection, run_id: int, target: tuple[str, str] | None, reason: str = "partial") -> dict:
+    """Queue a new version of run_id's round that copies every output except the target's (spec: Workflow, partial re-runs).
+
+    The worker replays the workflow on it: copied outputs are reused, the rest re-run. Returns the new run."""
+    parent = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+    if parent["status"] not in RERUNNABLE:
+        raise Refused(409, f"run {run_id} is {parent['status']}; only a finished run ({', '.join(RERUNNABLE)}) re-runs")
+    if conn.execute(f"SELECT 1 FROM runs WHERE season = ? AND round = ? AND status IN {ACTIVE}", (parent["season"], parent["round"])).fetchone():
+        raise Refused(409, f"round {parent['season']}/{parent['round']} already has a run in the queue")
+    where, args = affected(target)
+    if target and not conn.execute(f"SELECT 1 FROM step_outputs WHERE run_id = ? AND {where}", (run_id, *args)).fetchone():
+        raise Refused(422, f"run {run_id} has no {target[0]} {target[1]!r}")
+    fw = load_framework(config.doc_path, config.numbers_path)
+    mixed = (fw.doc_sha256, fw.numbers_sha256) != (parent["doc_sha256"], parent["numbers_sha256"])
+    warning = f"framework changed since v{parent['version']}: this run mixes two framework versions (copied outputs used the old one)" if mixed else None
+    version = conn.execute("SELECT MAX(version) FROM runs WHERE season = ? AND round = ?", (parent["season"], parent["round"])).fetchone()[0]
+    new = conn.execute(
+        "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, created_at, warning)"
+        " VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)",
+        (parent["season"], parent["round"], version + 1, run_id, reason, fw.doc_sha256, fw.numbers_sha256,
+         storage.get_setting(conn, "provider") or "claude", storage.get_setting(conn, "model"), _now(config), warning),
+    ).lastrowid
+    conn.execute("INSERT INTO step_outputs (run_id, step, subject, input_hash, status, output, attempts, updated_at, copied_from)"
+                 " SELECT ?, step, subject, input_hash, status, output, 0, updated_at, run_id FROM step_outputs"
+                 f" WHERE run_id = ? AND status = 'succeeded' AND NOT {where}", (new, run_id, *args))
+    conn.execute("INSERT INTO fetch_log (run_id, url, final_url, domain, status, reason, title, published, wire, fetched_at)"
+                 " SELECT ?, url, final_url, domain, status, reason, title, published, wire, fetched_at FROM fetch_log WHERE run_id = ? ORDER BY id",
+                 (new, run_id))
+    return get_run(conn, new)
 
 
 def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
@@ -121,12 +176,19 @@ class RunContext:
         self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
         self.framework = load_framework(config.doc_path, config.numbers_path)  # one snapshot for the whole run
 
-    def step(self, step: str, subject: str, inputs, call: Callable[[], object]):
+    def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None):
+        """on_copy(conn, source_run_id) runs when this output was copied from a parent run and is first reused, so rows the
+        step writes besides its output (findings) are copied at the same point of the workflow."""
         key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
         where = (self.run_id, step, subject, key)
         with storage.connect(self.config.db_path) as conn:
-            row = conn.execute("SELECT status, output FROM step_outputs WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?", where).fetchone()
+            row = conn.execute("SELECT status, output, copied_from FROM step_outputs WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?",
+                               where).fetchone()
             if row and row["status"] == "succeeded":
+                if row["copied_from"] is not None:
+                    if on_copy:
+                        on_copy(conn, row["copied_from"])
+                    conn.execute("UPDATE step_outputs SET copied_from = NULL WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?", where)
                 return json.loads(row["output"])
             run = conn.execute("SELECT cancel_requested FROM runs WHERE id = ?", (self.run_id,)).fetchone()
             if run["cancel_requested"] or storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1":
@@ -180,6 +242,7 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
         for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc, bench)]:
             f.result()
     race.rate(ctx, b, data, log, inc)  # step 9: the race judge, then its score and the story (it reads the driver and team ratings)
+    review.finish(ctx)  # keep last: drops copied outputs this version no longer uses, carries the owner's actions forward
 
 
 class Worker:

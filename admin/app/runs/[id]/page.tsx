@@ -1,9 +1,13 @@
 import { pipeline } from "../../../lib/pipeline";
+import { rerun, reviewAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-type Run = { id: number; season: number; round: number; version: number; status: string; data_confidence: string | null };
+type Run = {
+  id: number; season: number; round: number; version: number; status: string; data_confidence: string | null;
+  reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[];
+};
 
 const SECTIONS: [string, string][] = [
   ["context", "Context card"],
@@ -77,13 +81,25 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       <h1>
         {run.season} round {run.round} · v{run.version} · {run.status}
       </h1>
-      <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
+      <p>Data confidence: {run.data_confidence ?? "unknown"} · {run.reason} run{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""} · <a href={`/runs/${id}/sources`}>Sources</a></p>
+      {run.warning && <p><strong>Warning:</strong> {run.warning}</p>}
+      <form action={rerun}>
+        <input type="hidden" name="run" value={run.id} />
+        <input type="hidden" name="what" value="step" />
+        <label>Re-run one step <select name="name">{[...new Set(run.steps.map((s) => s.step))].map((s) => <option key={s}>{s}</option>)}</select></label>
+        <button>Re-run</button>
+      </form>
+      <form action="/runs/compare">
+        <input type="hidden" name="a" value={run.id} />
+        <label>Compare with run id <input name="b" type="number" defaultValue={run.parent_run_id ?? undefined} required /></label>
+        <button>Compare versions</button>
+      </form>
       <h2>Race</h2>
-      {race === null ? <p>No race rating yet.</p> : <Race row={race} />}
+      {race === null ? <p>No race rating yet.</p> : <Race row={race} run={run.id} />}
       <h2>Drivers</h2>
-      {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
+      {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} run={run.id} />}
       <h2>Teams</h2>
-      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} />}
+      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} run={run.id} />}
       <h2>Stewarding</h2>
       {stewarding === null ? <p>No stewarding review yet.</p> : <StewardingTab review={stewarding} />}
       <h2>Events</h2>
@@ -124,7 +140,39 @@ function score(r: Rating | undefined) {
   return r.confidence === "low" ? `${text} (low confidence)` : text; // still short of evidence after the research cap
 }
 
-function Drivers({ rows }: { rows: DriverRow[] }) {
+// Per rating: override (score + reason), eye test (±0.5 / ±1 + reason, rated scores only) or a text edit. Every action is kept.
+function ReviewForm({ run, kind, subject, session }: { run: number; kind: string; subject: string; session: string }) {
+  return (
+    <form action={reviewAction}>
+      <input type="hidden" name="run" value={run} />
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="subject" value={subject} />
+      <input type="hidden" name="session" value={session} />
+      <select name="action" aria-label="Review action">
+        <option value="override">Override score</option>
+        <option value="eye_test">Eye test (±0.5 or ±1)</option>
+        <option value="edit:one_liner">Edit one-liner</option>
+        <option value="edit:paragraph">Edit paragraph</option>
+      </select>
+      <input name="value" aria-label="New score, eye test or text" required />
+      <input name="reason" aria-label="Reason" placeholder="reason (override, eye test)" />
+      <button>Save</button>
+    </form>
+  );
+}
+
+function Rerun({ run, what, name }: { run: number; what: "driver" | "team"; name: string }) {
+  return (
+    <form action={rerun}>
+      <input type="hidden" name="run" value={run} />
+      <input type="hidden" name="what" value={what} />
+      <input type="hidden" name="name" value={name} />
+      <button>Re-run this {what}</button>
+    </form>
+  );
+}
+
+function Drivers({ rows, run }: { rows: DriverRow[]; run: number }) {
   const cols = SESSIONS.filter((s) => rows.some((r) => r.sessions[s]));
   return (
     <table>
@@ -152,9 +200,11 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
                   <section key={c}>
                     <h4>{c}: {score(r.sessions[c])}</h4>
                     <p>{r.sessions[c].one_liner ?? ""}</p>
+                    <ReviewForm run={run} kind="driver" subject={r.driver} session={c} />
                     <Value value={{ breakdown: r.sessions[c].breakdown, notes: r.sessions[c].notes }} />
                   </section>
                 ))}
+                <Rerun run={run} what="driver" name={r.driver} />
                 <p>{r.paragraph ?? ""}</p>
                 <p>Teammate strength (provisional):</p>
                 <Value value={r.teammate_strength} />
@@ -168,7 +218,7 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
 }
 
 // Category scores and their one-liners, the race score and the story; the stewarding review sits beside it and never changes it.
-function Race({ row }: { row: RaceRow }) {
+function Race({ row, run }: { row: RaceRow; run: number }) {
   const verdicts = (row.stewarding ?? []).map((d) => String(d.verdict));
   return (
     <>
@@ -186,6 +236,7 @@ function Race({ row }: { row: RaceRow }) {
       <p>Data confidence: {row.confidence ?? "unknown"} · Stewarding (beside the score, not in it): {verdicts.length ? verdicts.join(", ") : "no decisions"}</p>
       <h3>Story of the race</h3>
       <p>{row.story ?? ""}</p>
+      <ReviewForm run={run} kind="race" subject="race" session="race" />
       <details><summary>Breakdown</summary><Value value={{ breakdown: row.breakdown, notes: row.notes }} /></details>
     </>
   );
@@ -217,7 +268,7 @@ function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
   );
 }
 
-function Teams({ rows }: { rows: TeamRow[] }) {
+function Teams({ rows, run }: { rows: TeamRow[]; run: number }) {
   const cols = Object.keys(rows[0].categories);
   const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
   return (
@@ -243,6 +294,8 @@ function Teams({ rows }: { rows: TeamRow[] }) {
               <details>
                 <summary>Breakdown</summary>
                 <p>{r.paragraph ?? ""}</p>
+                <ReviewForm run={run} kind="team" subject={r.team} session="race" />
+                <Rerun run={run} what="team" name={r.team} />
                 <Value value={{ breakdown: r.breakdown, notes: r.notes }} />
               </details>
             </td>

@@ -13,9 +13,11 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from typing import Literal
+
 from pydantic import BaseModel
 
-from f1pipeline import benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, runs, source_gate, stewards, storage, teams
+from f1pipeline import benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, review, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -183,6 +185,15 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"no run {run_id}")
         return run
 
+    @app.get("/runs/compare")
+    def compare_runs(a: int, b: int):
+        """Two versions of one round side by side, with the fields that differ."""
+        with storage.connect(config.db_path) as conn:
+            ra, rb = existing(conn, a), existing(conn, b)
+            if (ra["season"], ra["round"]) != (rb["season"], rb["round"]):
+                raise HTTPException(422, "compare two versions of the same round")
+            return review.compare(conn, a, b)
+
     @app.get("/runs/{run_id}")
     def get_run(run_id: int):
         with storage.connect(config.db_path) as conn:
@@ -306,6 +317,39 @@ def create_app(config: Config) -> FastAPI:
         worker.wake.set()
         return get_run(run_id)
 
+    @app.post("/runs/{run_id}/rerun")
+    def rerun(run_id: int, body: Rerun):
+        """Re-run one driver, one team or one step as a new version that copies every other output."""
+        target = [(k, v) for k, v in body.model_dump().items() if v]
+        if len(target) != 1:
+            raise HTTPException(422, "name exactly one of driver, team or step")
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            try:
+                run = runs.rerun(config, conn, run_id, target[0])
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+        worker.wake.set()
+        return {"run_id": run["id"], "warning": run["warning"]}
+
+    @app.post("/runs/{run_id}/actions")
+    def review_action(run_id: int, body: Action):
+        """Override, eye test or edit one rating; on a published run it goes to a new version (returned run_id)."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            try:
+                target = review.act(config, conn, run_id, body.model_dump())
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+        worker.wake.set()
+        return {"run_id": target}
+
+    @app.get("/runs/{run_id}/actions")
+    def review_actions(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"actions": review.actions(conn, run_id)}
+
     @app.get("/events")
     async def events(request: Request):
         """Server-sent events: the full monitor snapshot on connect and on every change, so a reconnect shows the current state."""
@@ -343,3 +387,19 @@ class QueueRequest(BaseModel):
 
 class Observations(BaseModel):
     text: str
+
+
+class Action(BaseModel):
+    kind: Literal["driver", "team", "race"]
+    subject: str
+    session: str = "race"
+    action: Literal["override", "eye_test", "edit"]
+    field: str | None = None  # edit: one_liner | paragraph
+    value: float | str
+    reason: str | None = None
+
+
+class Rerun(BaseModel):
+    driver: str | None = None
+    team: str | None = None
+    step: str | None = None

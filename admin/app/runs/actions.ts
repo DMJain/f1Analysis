@@ -36,3 +36,31 @@ export async function runControl(id: number, action: "cancel" | "resume") {
   await pipeline(`/runs/${id}/${action}`, { method: "POST" });
   revalidatePath("/runs");
 }
+
+const KINDS = ["driver", "team", "race"];
+const ACTIONS = ["override", "eye_test", "edit:one_liner", "edit:paragraph"];
+const json = (body: object): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+// Round review: override, eye test or edit text on one rating. A published run answers with a new version, opened instead.
+export async function reviewAction(formData: FormData) {
+  const id = Number(formData.get("run"));
+  const kind = String(formData.get("kind"));
+  const choice = String(formData.get("action"));
+  if (!Number.isInteger(id) || !KINDS.includes(kind) || !ACTIONS.includes(choice)) throw new Error("bad review action");
+  const [action, field] = choice.split(":");
+  const raw = String(formData.get("value") ?? "");
+  const { run_id } = await pipeline<{ run_id: number }>(`/runs/${id}/actions`, json({
+    kind, subject: String(formData.get("subject")), session: String(formData.get("session")), action, field: field ?? null,
+    value: action === "edit" ? raw : Number(raw), reason: String(formData.get("reason") ?? "") || null }));
+  revalidatePath(`/runs/${run_id}`);
+  if (run_id !== id) redirect(`/runs/${run_id}`);
+}
+
+// Re-run one driver, one team or one step as a new version that copies every other output.
+export async function rerun(formData: FormData) {
+  const id = Number(formData.get("run"));
+  const what = String(formData.get("what"));
+  if (!Number.isInteger(id) || !["driver", "team", "step"].includes(what)) throw new Error("bad re-run");
+  const { run_id } = await pipeline<{ run_id: number }>(`/runs/${id}/rerun`, json({ [what]: String(formData.get("name")) }));
+  redirect(`/runs/${run_id}`);
+}
