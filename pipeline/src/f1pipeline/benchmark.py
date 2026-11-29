@@ -17,7 +17,10 @@ from f1pipeline import events, llm
 
 RUBRIC = ("§3", "§4.2")
 AREAS = ("tyres", "stop", "attack", "yield", "save_tyres", "operations", "other")
-POOL = 8  # threads waiting on agent calls; the real limit is llm's concurrency setting
+# context-card fields known before the start; team orders are decisions made during the race (limit 1, no hindsight)
+# shortcut: a pre-race field is trusted whatever date its findings carry; filter by source date if a post-race finding slips in
+PRE_RACE = {"drivers": ("seat_pressure", "team_status"), "teams": ("upgrades",)}
+POOL = 8 # threads waiting on agent calls; the real limit is llm's concurrency setting
 
 INSTRUCTIONS = """You are the Benchmark for a retrospective rating of one Formula 1 race: the best humanly possible
 driver and team in each exact car, with those tyres, that information and that grid slot (framework §3 below).
@@ -94,7 +97,9 @@ def slice_at(b, data, log, point) -> dict:
         "pre_race": {
             "grid": b["grid"], "qualifying": b["qualifying"], "era": card.get("era"), "points_system": (card.get("stakes") or {}).get("points_system"),
             "standings_before": {k: (card.get("stakes") or {}).get(k) for k in ("drivers", "constructors")},
-            "context": log["context"], "track_difficulty": data.get("track_difficulty"), "pre_race_expectation": data.get("pre_race_expectation"),
+            "context": {kind: {s: {f: v for f, v in fields.items() if f in PRE_RACE[kind]} for s, fields in subjects.items()}
+                        for kind, subjects in log["context"].items()},
+            "track_difficulty": data.get("track_difficulty"), "pre_race_expectation": data.get("pre_race_expectation"),
             "drivers": {d: {k: (p or {}).get(k) for k in ("team", "teammate", "qualifying", "practice")} for d, p in (pace.get("drivers") or {}).items()},
             "cars": {t: {k: c.get(k) for k in ("qualifying_rank", "season_form_avg_best_finish", "season_form_rank")} for t, c in (pace.get("cars") or {}).items()},
             "qualifying_expected": {d: e.get("qualifying") for d, e in (data.get("expected") or {}).items()},

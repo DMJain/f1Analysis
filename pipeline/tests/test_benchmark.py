@@ -6,11 +6,11 @@ and reads the Benchmark calls' input slices, GET /runs/{id}/benchmark and the dr
 
 import pytest
 
-from tests.fakes.ai_cli import BENCHMARK, PASSES, claude_result, judgment
+from tests.fakes.ai_cli import BENCHMARK, CONTEXT, PASSES, claude_result, judgment
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_driver_ratings import agent_input, ai, by_driver, finish, judge_calls, judge_for  # noqa: F401 (ai is a fixture)
-from tests.test_events import event, events_reply
+from tests.test_events import FIA, event, events_reply, researched
 from tests.test_incidents import overtakes
 from tests.test_runs_api import ok
 
@@ -76,6 +76,19 @@ def test_each_decision_point_sees_only_data_up_to_that_lap_and_the_prompt_holds_
     assert eight["laps"][6]["drivers"]["perez"]["compound"] == "HARD" and eight["neutralisations"]["safety_car"] == [8]
     assert [s["driver"] for s in agent_input(calls["lap 6"])["pit_stops"]] == ["perez"] and agent_input(calls["lap 4"])["pit_stops"] == []
     assert [e["type"] for e in agent_input(calls["lap 4"])["events"]] == ["hit_by_car"]
+
+
+def test_a_post_decision_outcome_in_the_context_card_never_reaches_a_benchmark_call(env, ai):
+    researched(ai, ("ferrari", "Ferrari brought a new floor."), ("ferrari", "Leclerc let Sainz past on lap 30 on team orders."))
+    field = lambda value, *cites: {"value": value, "cites": list(cites)}
+    ai.reply(CONTEXT, claude_result({"teams": {"ferrari": {"upgrades": field("new floor", "F1"), "team_orders": field("Leclerc let Sainz past on lap 30", "F2")}},
+                                     "drivers": {}}))
+    finish(ai)
+    with ran(env, Race(), pages=[FIA]):
+        pass
+    calls = bench_calls(ai)
+    assert calls and all("let Sainz past" not in c["stdin"] for c in calls.values())
+    assert agent_input(calls["lap 0"])["pre_race"]["context"]["teams"]["ferrari"]["upgrades"]["value"] == "new floor"  # pre-race facts still go in
 
 
 def test_the_tab_shows_each_ceiling_against_the_result_with_ideal_decisions_and_divergences_and_a_damaged_car_is_revised(env, ai):
