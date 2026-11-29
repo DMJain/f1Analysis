@@ -31,6 +31,7 @@ MIGRATIONS = [
         output TEXT, error TEXT, attempts INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
         PRIMARY KEY (run_id, step, subject, input_hash)
     );""",
+    "ALTER TABLE runs ADD COLUMN data_confidence TEXT CHECK (data_confidence IN ('full', 'partial', 'thin'));",
 ]
 
 

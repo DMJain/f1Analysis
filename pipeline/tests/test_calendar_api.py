@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from f1pipeline import storage
 from f1pipeline.app import Config, create_app
 from f1pipeline.fetch import FetchClient
-from tests.fakes import FakeTransport
+from tests.fakes import FakeFastF1, FakeTransport
 
 REPO = Path(__file__).resolve().parents[2]
 BASE = "https://api.jolpi.ca/ergast/f1"
@@ -58,6 +58,7 @@ def env(tmp_path):
         transport=transport,
         clock=clock,
         sleep=clock.sleep,
+        fastf1=FakeFastF1(),
     )
     return config, transport, clock
 

@@ -134,16 +134,16 @@ class RunContext:
             )
 
 
-def workflow(ctx: RunContext, fetcher) -> None:
+def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
-    bundle.fetch(ctx, fetcher)
+    bundle.fetch(ctx, fetcher, fastf1)
 
 
 class Worker:
     """One background thread draining the queue, one run at a time."""
 
-    def __init__(self, config, fetcher):
-        self.config, self.fetcher = config, fetcher
+    def __init__(self, config, fetcher, fastf1):
+        self.config, self.fetcher, self.fastf1 = config, fetcher, fastf1
         self.wake = threading.Event()
         self.stopping = False
         self.thread = threading.Thread(target=self._loop, daemon=True, name="run-queue")
@@ -179,7 +179,7 @@ class Worker:
     def _process(self, run: dict) -> None:
         error = None
         try:
-            workflow(RunContext(self.config, run), self.fetcher)
+            workflow(RunContext(self.config, run), self.fetcher, self.fastf1)
             status = "needs_review"
         except Stopped:
             status = None  # decided below: cancelled, or back to queued when the queue was paused

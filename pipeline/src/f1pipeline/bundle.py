@@ -1,53 +1,170 @@
-"""Workflow step 1, fetch: core Jolpica data normalised into the round bundle.
+"""Workflow step 1, fetch: every item of a round through its fallback chain, normalised into the round bundle.
 
-The round bundle is the only input later steps read.
+The round bundle is the only input later steps read. Chains (spec: Data layer):
+  results, qualifying, status, standings: Jolpica -> FastF1's Jolpica interface -> research
+  laps: Jolpica -> FastF1 (2018+);  pit stops: Jolpica (2011+) -> FastF1 (2018+) -> research
+  timing per session (laps with tyres, sectors, speed traps; track status, weather, race control): FastF1 (2018+) -> OpenF1 (2023+) -> research
+  team radio, intervals: OpenF1 (2023+) -> research
 """
 
-from f1pipeline.calendar import JOLPICA
+from datetime import UTC, datetime
+
+from f1pipeline import openf1, storage
+from f1pipeline.calendar import DAY, JOLPICA
 from f1pipeline.fetch import FetchClient
+from f1pipeline.sources import first_source
 
 PAGE = 100  # Jolpica's maximum page size
+SESSIONS = ("R", "FP1", "FP2", "FP3")
+RECENT = 14 * DAY  # rounds younger than this are read from the live API with a 1-day cache, as results may still change
+# Regulation changes that move overtaking (framework §1 era/regs: DRS 2011, hybrid 2014, wider cars 2017, ground effect 2022, 2026 rules)
+ERA_STARTS = (2010, 2011, 2014, 2017, 2022, 2026)
+CORE = ("results", "qualifying", "status", "laps", "pit_stops", "timing_R")  # a gap here lowers confidence
+KEY = ("results", "qualifying", "laps")  # unknown here: thin
 
 
-def fetch(ctx, fetcher: FetchClient) -> dict:
+def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
     """Each item is saved as its own step output (subject = item), so a resume restarts at the exact item."""
     season, rnd = ctx.season, ctx.round
-    base = f"{JOLPICA}/{season}/{rnd}"
-    prev = f"{JOLPICA}/{season}/{rnd - 1}"
+    with storage.connect(ctx.config.db_path) as conn:
+        info = dict(conn.execute("SELECT * FROM rounds WHERE season = ? AND round = ?", (season, rnd)).fetchone())
+    race_day = datetime.fromisoformat(info["date"]).replace(tzinfo=UTC).timestamp()
+    max_age = DAY if ctx.config.clock() - race_day < RECENT else None
+    tag = f"{season}/{rnd}"
+    log: dict[str, dict] = {}
 
-    def item(name, url, normalise):
-        return ctx.step("fetch", name, {"url": url}, lambda: normalise(_rows(fetcher, url)))
+    def item(name, chain):
+        out = ctx.step("fetch", name, {"chain": [n for n, _ in chain]}, lambda: first_source(chain))
+        log[name] = {"source": out["source"], "tried": out["tried"]}
+        return out["rows"]
 
-    results = item("results", f"{base}/results.json", lambda pages: [_result(r) for r in _race_rows(pages, "Results")])
+    def jolpica_or_fastf1(name, path, table, table_round, parse, wrap):
+        return item(name, [
+            ("jolpica", lambda: parse(_rows(fetcher, f"{JOLPICA}/{path}", max_age, tag))),
+            ("fastf1", lambda: (rows := fastf1.ergast(table, season, table_round)) and parse([wrap(rows)])),
+        ])
+
+    races = lambda rows: {"RaceTable": {"Races": rows}}
+    standings = lambda rows: {"StandingsTable": {"StandingsLists": rows}}
+    results = jolpica_or_fastf1("results", f"{season}/{rnd}/results.json", "results", rnd, _results, races)
     bundle = {
         "season": season,
         "round": rnd,
         "results": results,
-        "grid": sorted(({"driver_id": r["driver_id"], "grid": r["grid"]} for r in results), key=lambda g: (g["grid"] == 0, g["grid"])),
-        "qualifying": item("qualifying", f"{base}/qualifying.json", lambda pages: [_quali(r) for r in _race_rows(pages, "QualifyingResults")]),
-        "status": item("status", f"{base}/status.json", lambda pages: [
+        "grid": None if results is None else sorted(
+            ({"driver_id": r["driver_id"], "grid": r["grid"]} for r in results), key=lambda g: (g["grid"] == 0, g["grid"])),
+        "qualifying": jolpica_or_fastf1("qualifying", f"{season}/{rnd}/qualifying.json", "qualifying", rnd,
+                                        lambda pages: [_quali(r) for r in _race_rows(pages, "QualifyingResults")], races),
+        "status": jolpica_or_fastf1("status", f"{season}/{rnd}/status.json", "status", rnd, lambda pages: [
             {"status_id": int(s["statusId"]), "status": s["status"], "count": int(s["count"])}
-            for p in pages for s in p["StatusTable"]["Status"]]),
-        "laps": item("laps", f"{base}/laps.json", _laps),
-        "pit_stops": item("pit_stops", f"{base}/pitstops.json", lambda pages: [
-            {"driver_id": s["driverId"], "lap": int(s["lap"]), "stop": int(s["stop"]), "time": s["time"], "duration": s.get("duration")}
-            for s in _race_rows(pages, "PitStops")]),
-        # Standings before the race = standings after the previous round; none before round 1.
-        "standings_before": {
-            "drivers": [] if rnd == 1 else item("driver_standings_before", f"{prev}/driverstandings.json", lambda pages: [
-                _standing(s, s["Driver"]["driverId"]) for s in _standings(pages, "DriverStandings")]),
-            "constructors": [] if rnd == 1 else item("constructor_standings_before", f"{prev}/constructorstandings.json", lambda pages: [
-                _standing(s, s["Constructor"]["constructorId"]) for s in _standings(pages, "ConstructorStandings")]),
-        },
+            for p in pages for s in p["StatusTable"]["Status"]], lambda rows: {"StatusTable": {"Status": rows}}),
     }
-    return ctx.step("fetch", "bundle", {"season": season, "round": rnd}, lambda: bundle)
+    # Standings before the race = standings after the previous round; none before round 1.
+    bundle["standings_before"] = {"drivers": [], "constructors": []} if rnd == 1 else {
+        "drivers": jolpica_or_fastf1("driver_standings_before", f"{season}/{rnd - 1}/driverstandings.json", "driverstandings", rnd - 1,
+                                     lambda pages: [_standing(s, s["Driver"]["driverId"]) for s in _standings(pages, "DriverStandings")], standings),
+        "constructors": jolpica_or_fastf1("constructor_standings_before", f"{season}/{rnd - 1}/constructorstandings.json", "constructorstandings", rnd - 1,
+                                          lambda pages: [_standing(s, s["Constructor"]["constructorId"]) for s in _standings(pages, "ConstructorStandings")], standings),
+    }
+
+    timing = {}
+    for s in SESSIONS:
+        chain = []
+        if season >= 2018:
+            chain.append(("fastf1", lambda s=s: fastf1.session(season, rnd, s)))
+        if season >= 2023:
+            chain.append(("openf1", lambda s=s: openf1.session(fetcher, season, info["date"], s, max_age, tag)))
+        timing[s] = item(f"timing_{s}", chain)
+    bundle["timing"] = timing
+    race_from_fastf1 = timing["R"] if log["timing_R"]["source"] == "fastf1" else None
+
+    laps_chain = [("jolpica", lambda: _laps(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/laps.json", max_age, tag)))]
+    pit_chain = [("jolpica", lambda: _pit_stops(_rows(fetcher, f"{JOLPICA}/{season}/{rnd}/pitstops.json", max_age, tag)))] if season >= 2011 else []
+    if season >= 2018:
+        laps_chain.append(("fastf1", lambda: _laps_from_timing(race_from_fastf1, results)))
+        pit_chain.append(("fastf1", lambda: _pits_from_timing(race_from_fastf1, results)))
+    bundle["laps"] = item("laps", laps_chain)
+    bundle["pit_stops"] = item("pit_stops", pit_chain)
+    for name in ("team_radio", "intervals"):
+        bundle[name] = item(name, [("openf1", lambda name=name: openf1.race_table(fetcher, season, info["date"], name, max_age, tag))] if season >= 2023 else [])
+
+    bundle["history"] = _history(ctx, fetcher, info)
+    bundle["unknown"] = [name for name, entry in log.items() if entry["source"] == "research"]
+    bundle["fetch_log"] = log
+    bundle["data_confidence"] = confidence(season, bundle["unknown"], log["timing_R"]["source"])
+    out = ctx.step("fetch", "bundle", {"season": season, "round": rnd}, lambda: bundle)
+    if ctx.run_id is not None:
+        with storage.connect(ctx.config.db_path) as conn:
+            conn.execute("UPDATE runs SET data_confidence = ? WHERE id = ?", (out["data_confidence"], ctx.run_id))
+    return out
 
 
-def _rows(fetcher: FetchClient, url: str) -> list[dict]:
-    """Every page of a Jolpica table, as MRData dicts. Past round data is cached forever."""
+class _Direct:
+    """A fetch outside any run: nothing saved as steps."""
+
+    run_id = None
+
+    def __init__(self, config, season, rnd):
+        self.config, self.season, self.round = config, season, rnd
+
+    def step(self, step, subject, inputs, call):
+        return call()
+
+
+def refresh(config, fetcher: FetchClient, fastf1, season: int, rnd: int) -> dict:
+    """"Refresh data": drop only this round's cache entries (ours and FastF1's), then fetch them again."""
+    with storage.connect(config.db_path) as conn:
+        row = conn.execute("SELECT date FROM rounds WHERE season = ? AND round = ?", (season, rnd)).fetchone()
+    if row is None:
+        raise LookupError(f"no round {season}/{rnd} in the calendar")
+    fetcher.clear(f"{season}/{rnd}")
+    fastf1.clear(season, rnd, row["date"])
+    return fetch(_Direct(config, season, rnd), fetcher, fastf1)
+
+
+def confidence(season: int, unknown: list[str], race_timing_source: str) -> str:
+    """Spec: full = 2018+ with FastF1 loaded; partial = 2011-2017 or gaps; thin = 2010 or key items unknown."""
+    if season <= 2010 or set(unknown) & set(KEY):
+        return "thin"
+    if season >= 2018 and race_timing_source == "fastf1" and not set(unknown) & set(CORE):
+        return "full"
+    return "partial"
+
+
+def _history(ctx, fetcher: FetchClient, info: dict) -> dict:
+    """Only the history this round needs, each piece cached (and saved as a step, so resume skips it)."""
+    season, rnd = ctx.season, ctx.round
+    get = lambda path, s, r: _rows(fetcher, f"{JOLPICA}/{s}/{r}/{path}", None, f"{s}/{r}")
+
+    def piece(subject, call):
+        return ctx.step("fetch", f"history_{subject}", {"subject": subject}, call)
+
+    era = max(y for y in ERA_STARTS if y <= season)
+    circuit = []
+    for s in range(era, season):  # past races at this circuit in this era (track difficulty)
+        circuit += piece(f"circuit_{info['circuit_id']}_{s}", lambda s=s: [
+            {"season": s, "round": int(race["round"]), "results": [_result(r) for r in race["Results"]],
+             "laps": _laps(get("laps.json", s, int(race["round"])))}
+            for p in _rows(fetcher, f"{JOLPICA}/{s}/circuits/{info['circuit_id']}/results.json", None, None)
+            for race in p["RaceTable"]["Races"]])
+    # This season's earlier rounds (pit median). None = no pit data for that round (2010).
+    pits = [{"round": r, "pit_stops": piece(f"pit_stops_{season}_{r}", lambda r=r: _pit_stops(get("pitstops.json", season, r)) if season >= 2011 else []) or None}
+            for r in range(1, rnd)]
+    # The last 5 races (pre-race form), reaching into the previous season when needed.
+    before = [(season, r) for r in range(rnd - 1, 0, -1)][:5]
+    if len(before) < 5:
+        previous = fetcher.get_json(f"{JOLPICA}/{season - 1}.json?limit=100")["MRData"]["RaceTable"]["Races"]
+        before += [(season - 1, int(r["round"])) for r in reversed(previous)][: 5 - len(before)]
+    last_5 = [{"season": s, "round": r, "results": piece(f"results_{s}_{r}", lambda s=s, r=r: _results(get("results.json", s, r))) or None}
+              for s, r in before]
+    return {"circuit": circuit, "season_pit_stops": pits, "last_5": last_5}
+
+
+def _rows(fetcher: FetchClient, url: str, max_age, tag) -> list[dict]:
+    """Every page of a Jolpica table, as MRData dicts, joined in order."""
     pages, offset = [], 0
     while True:
-        data = fetcher.get_json(f"{url}?limit={PAGE}&offset={offset}")["MRData"]
+        data = fetcher.get_json(f"{url}?limit={PAGE}&offset={offset}", max_age, tag)["MRData"]
         pages.append(data)
         offset += PAGE
         if offset >= int(data["total"]):
@@ -62,6 +179,15 @@ def _standings(pages, key):
     return [row for p in pages for table in p["StandingsTable"]["StandingsLists"] for row in table[key]]
 
 
+def _results(pages):
+    return [_result(r) for r in _race_rows(pages, "Results")]
+
+
+def _pit_stops(pages):
+    return [{"driver_id": s["driverId"], "lap": int(s["lap"]), "stop": int(s["stop"]), "time": s["time"], "duration": s.get("duration")}
+            for s in _race_rows(pages, "PitStops")]
+
+
 def _laps(pages) -> list[dict]:
     # Pages split mid-lap, so merge timings by lap number.
     laps: dict[int, list] = {}
@@ -69,6 +195,40 @@ def _laps(pages) -> list[dict]:
         laps.setdefault(int(lap["number"]), []).extend(
             {"driver_id": t["driverId"], "position": int(t["position"]), "time": t["time"]} for t in lap["Timings"])
     return [{"lap": n, "timings": t} for n, t in sorted(laps.items())]
+
+
+def _driver_ids(results) -> dict:
+    return {r["number"]: r["driver_id"] for r in results or []}
+
+
+def _laps_from_timing(session, results) -> list[dict] | None:
+    """FastF1 race laps in the Jolpica laps shape (time as m:ss.sss)."""
+    if not session:
+        return None
+    ids, laps = _driver_ids(results), {}
+    for l in session["laps"]:
+        if l["position"] is not None:
+            t = l["lap_time"]
+            laps.setdefault(l["lap"], []).append({"driver_id": ids.get(l["driver_number"], l["driver_number"]), "position": l["position"],
+                                                  "time": None if t is None else f"{int(t // 60)}:{t % 60:06.3f}"})
+    return [{"lap": n, "timings": sorted(t, key=lambda x: x["position"])} for n, t in sorted(laps.items())]
+
+
+def _pits_from_timing(session, results) -> list[dict] | None:
+    """Pit-lane time from FastF1: pit-in on lap n to pit-out on lap n+1 (same meaning as Jolpica's duration)."""
+    if not session:
+        return None
+    ids, stops = _driver_ids(results), []
+    by_lap = {(l["driver_number"], l["lap"]): l for l in session["laps"]}
+    for (n, lap), l in sorted(by_lap.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        out = by_lap.get((n, lap + 1), {}).get("pit_out_time")
+        if l["pit_in_time"] is not None and out is not None:
+            count = sum(1 for s in stops if s["driver_number"] == n) + 1
+            stops.append({"driver_number": n, "driver_id": ids.get(n, n), "lap": lap, "stop": count, "time": None,
+                          "duration": f"{out - l['pit_in_time']:.3f}"})
+    for s in stops:
+        del s["driver_number"]
+    return stops
 
 
 def _result(r: dict) -> dict:
