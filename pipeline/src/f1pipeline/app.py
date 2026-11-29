@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import calendar, health, runs, storage
+from f1pipeline import calendar, health, llm, runs, storage
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
 
@@ -34,6 +34,7 @@ class Config:
     transport: httpx.BaseTransport | None = None  # None: real network; tests pass a FakeTransport
     clock: Callable[[], float] = time.time
     sleep: Callable[[float], None] = time.sleep
+    llm_timeout: float = 600.0  # seconds per AI CLI call before it is killed
 
     @property
     def db_path(self) -> Path:
@@ -81,6 +82,33 @@ def create_app(config: Config) -> FastAPI:
     def health_checks():
         return {"checks": health.run_checks(config.commands, PIPELINE_DIR)}
 
+    @app.get("/settings/llm")
+    def llm_settings():
+        with storage.connect(config.db_path) as conn:
+            return {**llm.get_settings(conn), "providers": llm.PROVIDERS}
+
+    @app.put("/settings/llm")
+    def save_llm_settings(body: LLMSettings):
+        with storage.connect(config.db_path) as conn:
+            try:
+                llm.save_settings(conn, body.provider, body.model, body.agent_models, body.concurrency)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc))
+        return llm_settings()
+
+    @app.post("/settings/llm/test")
+    def test_prompt():
+        """Check the chosen provider works: one tiny agent call, logged like any other."""
+        try:
+            return {"ok": True, "output": llm.call(config, llm.TEST_AGENT, "settings", {"say": "ok"})}
+        except Exception as exc:
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    @app.get("/llm/calls")
+    def llm_calls(run_id: int | None = None):
+        with storage.connect(config.db_path) as conn:
+            return {"calls": llm.calls_log(conn, run_id)}
+
     @app.get("/calendar/{season}")
     def season_calendar(season: int):
         now = datetime.fromtimestamp(config.clock(), UTC)
@@ -118,7 +146,7 @@ def create_app(config: Config) -> FastAPI:
     @app.post("/queue/resume")
     def resume_queue():
         with storage.connect(config.db_path) as conn:
-            storage.set_setting(conn, runs.QUEUE_PAUSED_KEY, "0")
+            runs.resume_queue(conn)
         worker.wake.set()
         return snapshot()
 
@@ -175,6 +203,13 @@ def create_app(config: Config) -> FastAPI:
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     return app
+
+
+class LLMSettings(BaseModel):
+    provider: str
+    model: str
+    agent_models: dict[str, str] = {}
+    concurrency: int = llm.DEFAULT_CONCURRENCY
 
 
 class RoundRef(BaseModel):

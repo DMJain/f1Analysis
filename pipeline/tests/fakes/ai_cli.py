@@ -23,17 +23,47 @@ class FakeAICli:
     def command(self) -> list[str]:
         return [sys.executable, str(SCRIPT), str(self.dir)]
 
-    def reply(self, match: str, stdout: str = "", *, exit_code: int = 0, stderr: str = "", once: bool = False) -> None:
-        """Record a reply. match="" matches every call. once=True: used for one call only."""
-        self._replies.append({"match": match, "stdout": stdout, "exit_code": exit_code, "stderr": stderr, "once": once})
+    def reply(self, match: str, stdout: str = "", *, exit_code: int = 0, stderr: str = "", once: bool = False, delay: float = 0) -> None:
+        """Record a reply. match="" matches every call. once=True: used for one call only. delay: seconds before replying."""
+        self._replies.append({"match": match, "stdout": stdout, "exit_code": exit_code, "stderr": stderr, "once": once, "delay": delay})
         self._save()
 
     @property
     def calls(self) -> list[dict]:
-        log = self.dir / "calls.jsonl"
-        if not log.exists():
-            return []
-        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        """[{"argv": [...], "stdin": "..."}] in call order."""
+        return [{"argv": c["argv"], "stdin": c["stdin"]} for c in self._log("calls.jsonl")]
+
+    def max_overlap(self) -> int:
+        """Most calls that were in flight at the same moment."""
+        starts = [(c["start"], 1) for c in self._log("calls.jsonl")]
+        events = sorted(starts + [(e["end"], -1) for e in self._log("ends.jsonl")])
+        live = peak = 0
+        for _, d in events:
+            live += d
+            peak = max(peak, live)
+        return peak
+
+    def _log(self, name: str) -> list[dict]:
+        log = self.dir / name
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
 
     def _save(self) -> None:
         (self.dir / "replies.json").write_text(json.dumps(self._replies), encoding="utf-8")
+
+
+# Recorded `claude -p --output-format json` envelopes (shape from the SDK result message; see notes/claude-cli.md).
+def claude_result(structured_output, cost: float = 0.0012) -> str:
+    return json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(structured_output),
+                       "structured_output": structured_output, "total_cost_usd": cost, "duration_ms": 900, "num_turns": 1})
+
+
+def claude_error(text: str, api_error_status=None) -> str:
+    return json.dumps({"type": "result", "subtype": "success", "is_error": True, "result": text,
+                       "api_error_status": api_error_status, "total_cost_usd": 0, "num_turns": 1})
+
+
+# shortcut: these error texts come from the docs (code.claude.com/docs/en/errors), not a captured real run; the pilot must capture
+# a real usage-limit / logged-out / offline envelope and replace them (and adjust f1pipeline.llm.classify if they differ).
+CLAUDE_USAGE_LIMIT = claude_error("You've hit your session limit · resets 3pm", 429)
+CLAUDE_NOT_LOGGED_IN = claude_error("Not logged in · Please run /login")
+CLAUDE_OFFLINE = claude_error("API Error: Connection error. (getaddrinfo ENOTFOUND api.anthropic.com)")

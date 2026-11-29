@@ -1,6 +1,7 @@
 import { StatusBadge } from "@f1/ui";
 import { revalidatePath } from "next/cache";
 import { pipeline } from "../../lib/pipeline";
+import { LLMSettingsForm } from "./llm";
 
 type Check = { name: string; status: "pass" | "warn" | "fail"; hint: string };
 type FrameworkStatus = { doc_sha256: string; numbers_sha256: string; confirmed_doc_sha256: string | null; warning: string | null };
@@ -11,7 +12,8 @@ async function confirmInSync() {
   revalidatePath("/settings");
 }
 
-export default async function Settings() {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
+  const { test } = await searchParams;
   const [{ checks }, framework] = await Promise.all([
     pipeline<{ checks: Check[] }>("/settings/health"),
     pipeline<FrameworkStatus>("/settings/framework"),
@@ -28,6 +30,8 @@ export default async function Settings() {
           </li>
         ))}
       </ul>
+
+      <LLMSettingsForm test={test} />
 
       <h2>Framework sync</h2>
       {framework.warning ? (
