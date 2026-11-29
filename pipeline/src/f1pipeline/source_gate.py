@@ -6,7 +6,7 @@
 - `serve` exposes `Gate.fetch` as the `fetch` tool of a stdio MCP server; `python -m f1pipeline.source_gate` runs it.
 - `validate` decides whether a finding is verified, from the fetch log only (never from what the AI says it read).
 
-The lists come from the numbers file: blocklist_domains, blocklist_paths, blocked_content_keywords, research.*.
+The lists come from the numbers file: source_tiers, blocklist_domains, blocklist_paths, blocked_content_keywords, research.*.
 """
 
 import argparse
@@ -66,6 +66,15 @@ def blocked_source(numbers: dict, url: str) -> str | None:
         if _under(host, domain) and path.startswith("/" + prefix):
             return f"{entry} is on the blocklist (§15.5)"
     return None
+
+
+def tier_of(numbers: dict, url: str) -> dict:
+    """{tier, country?} for a source by its domain (longest domain/path match), from the numbers file; never from the AI."""
+    host, path = _host(url), (urlsplit(url).path or "/").lower()
+    tiers = numbers["source_tiers"]
+    hits = [(len(e), v) for e, v in tiers["domains"].items()
+            if _under(host, (d := e.lower().partition("/"))[0]) and path.startswith("/" + d[2])]
+    return max(hits, key=lambda h: h[0])[1] if hits else {"tier": tiers["unknown"]}
 
 
 def refusal(numbers: dict, url: str, title: str | None = None) -> str | None:
@@ -236,7 +245,8 @@ def validate(numbers: dict, finding: dict, fetched: list[dict], race_date: date)
     limit = race_date + timedelta(days=numbers["research"]["retrospective_after_days"])
     reasons, sources, counted = [], [], []
     for s in finding.get("sources", []):
-        s, flags, why = {**s, "domain": outlet(s["url"])}, [], None
+        known = tier_of(numbers, s["url"])  # the AI's tier is ignored; its outlet country only stands where §14.1 names none
+        s, flags, why = {**s, "domain": outlet(s["url"]), "tier": known["tier"], "outlet_country": known.get("country", s.get("outlet_country"))}, [], None
         row = by_url.get(s["url"])
         if row is None:
             why = f"{s['url']} was not fetched through the source gate"
@@ -270,7 +280,7 @@ def validate(numbers: dict, finding: dict, fetched: list[dict], race_date: date)
     countries = {(s.get("outlet_country") or "").strip().lower() for s in counted}
     if home and home in countries and not tier1 and not countries - {home, ""}:
         fails.append(f"only outlets from the subject's own country ({finding['subject_country']}); needs Tier 1 or another country's outlet (§14.3)")
-    tiers = [s["tier"] for s in counted] or [s["tier"] for s in finding.get("sources", [])]
+    tiers = [s["tier"] for s in counted] or [s["tier"] for s in sources]
     return {**finding, "sources": sources, "tier": min(tiers) if tiers else None,
             "status": "unverified" if fails else "verified", "reasons": reasons + fails if fails else []}
 

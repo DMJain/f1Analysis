@@ -239,4 +239,19 @@ def test_a_page_with_no_detectable_date_is_flagged_unknown_date_and_not_treated_
 
 def test_a_claim_from_one_fetched_race_week_source_is_verified_as_a_claim():
     v = check(finding(src(A, tier=3), kind="claim"), fetched((A, RACE_WEEK, None)))
-    assert (v["status"], v["tier"]) == ("verified", 3)
+    assert (v["status"], v["tier"]) == ("verified", 2)  # the tier comes from the domain (racer.com, §14.1), not the AI
+
+
+def test_an_ai_claiming_tier_1_for_a_non_official_domain_is_still_held_to_every_rule():
+    # one source, no date, the subject's own country: each would be waived for a real Tier 1 source
+    v = check(finding(src(A, tier=1, country="Netherlands"), subject_country="USA"), fetched((A, None, None)))
+    assert v["status"] == "unverified" and v["tier"] == 2 and v["sources"][0]["outlet_country"] == "USA"  # racer.com: USA (§14.1)
+    assert any("no detectable date" in r for r in v["reasons"]) and any("two independent" in r for r in v["reasons"])
+    late = "https://www.racer.com/late"
+    v = check(finding(src(late, tier=1), src(B, tier=1), subject_country="USA"), fetched((late, "2022-03-01", None), (B, RACE_WEEK, None)))
+    assert v["status"] == "unverified" and any("retrospective" in r for r in v["reasons"])
+    team = "https://www.mercedesamgf1.com/news/report"  # not listed in the framework: the lowest tier
+    v = check(finding(src(team, tier=1), kind="claim"), fetched((team, RACE_WEEK, None)))
+    assert v["tier"] == 4
+    fia = "https://www.fia.com/sites/default/files/decision-document/x.pdf"
+    assert check(finding(src(fia, tier=3)), fetched((fia, None, None)))["status"] == "verified"  # a real Tier 1 source

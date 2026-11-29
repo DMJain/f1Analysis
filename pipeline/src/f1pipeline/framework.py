@@ -77,6 +77,8 @@ SCHEMA = {
     "track_difficulty_min_races": ("§4.2", "number"),
     "research.max_extra_rounds": ("§15.4", "number"),
     "research.retrospective_after_days": ("§15.4", "number"),
+    "source_tiers.unknown": ("§10.2", "number"),
+    "source_tiers.domains": ("§14.1", "tiers"),
     "blocklist_domains": ("§15.5", "strings"),
     "blocklist_paths": ("§15.5", "strings"),
     "blocked_content_keywords": ("§15.4", "strings"),
@@ -118,6 +120,8 @@ def _check(path: str, sect: str, kind: str, value, keys=()) -> None:
         bad("must be a non-empty list of strings")
     if kind == "numbers" and not (isinstance(value, list) and value and all(map(_is_number, value))):
         bad("must be a non-empty list of numbers")
+    if kind == "tiers" and not (isinstance(value, dict) and value and all(isinstance(v, dict) and _is_number(v.get("tier")) for v in value.values())):
+        bad("must map each domain to {tier, country?}")
     if kind == "weights":
         if not isinstance(value, dict):
             bad("must be a mapping of weights")

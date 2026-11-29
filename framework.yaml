@@ -121,6 +121,27 @@ research:                    # §15.4
   max_extra_rounds: 2        # extra research rounds an agent can ask for
   retrospective_after_days: 30
 
+source_tiers:                # §10.2, §14.1, §15.1, §15.2: the gate sets each source's tier (and country) by domain, never the AI
+  unknown: 4                 # §10.2: a domain not listed here gets the lowest tier
+  domains:                   # domain (or domain/path prefix: the longest match wins) -> tier, outlet country where §14.1 names one
+    fia.com: {tier: 1}                          # §14.1, §15.1, §15.2: FIA documents, decisions, archived event pages
+    formula1.com/en/results: {tier: 1}          # §15.1: official results archive (§10.2: results are Tier 1)
+    formula1.com: {tier: 2}                     # §15.2: other F1 news, news only
+    pirelli.com: {tier: 2, country: Italy}      # §14.1, §15.2
+    reuters.com: {tier: 2}                      # §15.2: news wires
+    apnews.com: {tier: 2}
+    afp.com: {tier: 2}
+    motorsport.com: {tier: 2, country: International}  # §14.1
+    auto-motor-und-sport.de: {tier: 2, country: Germany}
+    motorsport-total.com: {tier: 2, country: Germany}
+    formu1a.uno: {tier: 2, country: Italy}
+    soymotor.com: {tier: 2, country: Spain}
+    racer.com: {tier: 2, country: USA}
+    speedcafe.com: {tier: 2, country: Australia}
+    autosport.com: {tier: 2, country: UK}
+    racefans.net: {tier: 2, country: UK}
+    wikipedia.org: {tier: 2}                    # §14.1: only via its cited sources (the gate rejects it as a source)
+
 blocklist_domains:           # §15.5
   - the-race.com
   - skysports.com
