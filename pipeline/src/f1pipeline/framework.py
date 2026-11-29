@@ -37,6 +37,8 @@ SCHEMA = {
     "additions.tyre_energy": ("§1", "range"),
     "additions.adaptability": ("§1", "range"),
     "additions.racing_iq": ("§1", "range"),
+    "ceiling_caps.at": ("§9", "number"),
+    "ceiling_caps.below": ("§9", "number"),
     "eye_test.max_abs": ("§1", "number"),
     "eye_test.may_exceed_cap": ("§1", "bool"),
     "impact_bands.minor": ("§5.2", "range"),

@@ -13,7 +13,7 @@ Rows land in `ratings` (kind 'driver'); `tab` is the Drivers tab.
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import events, llm, research, scoring, storage
+from f1pipeline import benchmark, events, llm, research, scoring, storage
 
 JUDGE_RUBRIC = ("§1", "§4", "§9", "§10.1", "§11")
 WRITER_RUBRIC = ("§10.1",)
@@ -29,7 +29,9 @@ range from how the session actually went. Write a short note, and cite the input
 "pace.race.delta_to_field_s") or finding ids ("F12") you used. Give your read of how the session went (a fighting drive
 or a lucky one), and estimate the teammate's strength from this round only. Use status "rated" unless too little was
 seen to judge (NR) or the session is not relevant (N/A); then give the cause in status_reason. Judge as if the
-driver's name were swapped (name-swap test): data first, no reputation.
+driver's name were swapped (name-swap test): data first, no reputation. In the race, `benchmark` is what the best
+humanly possible driver would have reached (the Ceiling) and done: set `exceptional_conditions` true only if the driver
+hit the Ceiling in exceptionally hard conditions (for a win: clean and contested).
 
 Framework rules:
 """
@@ -57,6 +59,7 @@ def judge_schema(n: dict, statuses: list[str]) -> dict:
             "read": {"type": "string"},
             "teammate_strength": {"type": "object", "required": ["estimate", "note"],
                                   "properties": {"estimate": {"enum": ["stronger", "similar", "weaker", "unknown"]}, "note": {"type": "string"}}},
+            "exceptional_conditions": {"type": "boolean"},
             "cites": cites,
         },
     }
@@ -68,7 +71,7 @@ def writer_schema(sessions: list[str]) -> dict:
         "type": "object", "required": keys, "properties": {k: {"type": "string"} for k in keys}}}}
 
 
-def rate(ctx, b: dict, data: dict, log: dict) -> None:
+def rate(ctx, b: dict, data: dict, log: dict, bench: dict) -> None:
     """Judge, score and write every driver of the round, then store their ratings."""
     n, fw = ctx.framework.numbers, ctx.framework
     sessions = ["qualifying", "race"] + (["sprint"] if b.get("sprint", []) != [] else [])  # [] = no sprint this weekend
@@ -79,7 +82,7 @@ def rate(ctx, b: dict, data: dict, log: dict) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         findings = [{k: f[k] for k in ("id", "kind", "statement", "subject")} for f in research.verified(conn, ctx.run_id)]
 
-    plan = {(d, s): _plan(n, b, data, log, d, s, tables[s], info) for d in drivers for s in sessions}
+    plan = {(d, s): _plan(n, b, data, log, bench, d, s, tables[s], info) for d in drivers for s in sessions}
     calls = [(key, p) for key, p in plan.items() if "inputs" in p]
     with ThreadPoolExecutor(POOL) as pool:
         judged = dict(zip([k for k, _ in calls], pool.map(lambda kp: research.judge(ctx,
@@ -106,7 +109,7 @@ def _info(d, tables) -> dict:
     return {"name": next((r["name"] for r in rows if r.get("name")), d), "team": next((r["constructor_id"] for r in rows if r.get("constructor_id")), None)}
 
 
-def _plan(n, b, data, log, d, s, table, info) -> dict:
+def _plan(n, b, data, log, bench, d, s, table, info) -> dict:
     """What a session needs: an unrated status decided by data, or the judge's input slice plus the scoring facts."""
     if table is None:
         return {"status": scoring.NR, "reason": f"{s} results unknown"}
@@ -140,9 +143,11 @@ def _plan(n, b, data, log, d, s, table, info) -> dict:
     if s == "race":
         inputs["position_changes"] = [p for p in data.get("position_changes") or [] if p["driver"] == d]
         inputs["pit_stops"] = [p for p in (data.get("pit_stops") or {}).get("stops") or [] if p["driver"] == d]
+        inputs["benchmark"] = benchmark.for_driver(bench, d)
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
-    return {"inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
+    ceiling = (inputs.get("benchmark") or {}).get("ceiling")  # shortcut: race only; qualifying and sprint have no Benchmark yet
+    return {"ceiling": ceiling and ceiling["range"], "inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
             "finish": row["position"], "expected": exp[kind], **_neutralised(evs, row, b)}
 
 
@@ -173,7 +178,8 @@ def _score(n, b, d, sessions, plan, judged) -> dict:
             adds = [{"name": k, "value": c["value"] or 0, "ref": "; ".join(c["cites"])} for k, c in j["categories"].items() if c["relevant"]]
             result = scoring.score_session(n, {"session": s, "driver": d, "finish": p["finish"], "expected": p["expected"],
                                                "season": b["season"], "round": b["round"], "additions": adds,
-                                               **{k: p[k] for k in ("neutralisations", "mechanical_dnf", "lap1_retirement") if k in p}})
+                                               **{k: p[k] for k in ("neutralisations", "mechanical_dnf", "lap1_retirement") if k in p},
+                                               "ceiling": p["ceiling"] and {"range": p["ceiling"], "exceptional": bool(j.get("exceptional_conditions"))}})
         notes = {} if j is None else {k: j[k] for k in ("categories", "read", "cites")}
         out[s] = {**result, "notes": {**notes, **{k: p[k] for k in ("flags", "events") if p.get(k)}}}
     weekend = scoring.weekend_score(n, {s: out[s] for s in sessions})

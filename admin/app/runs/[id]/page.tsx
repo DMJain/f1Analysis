@@ -27,8 +27,11 @@ type DriverRow = {
   sessions: Record<string, Rating>;
 };
 const SESSIONS = ["qualifying", "sprint", "race", "weekend"];
+type Decision = { lap: number | null; area: string; ideal: string; real: string | null; cost_positions: number | null; cost_s: number | null; expected_value: string };
+type BenchRow = { subject: string; ceiling: { range: [number, number]; lap: number; basis: string } | null; actual: Json; ideal: Decision[]; divergences: Decision[] };
+type Bench = { decision_points: Json; drivers: BenchRow[]; teams: BenchRow[] };
 
-// Round review: the Drivers tab, then the Data panel (every number the compute step produced).
+// Round review: the Drivers tab, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const run = await pipeline<Run>(`/runs/${id}`);
@@ -36,6 +39,7 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
+  const bench = await pipeline<Bench>(`/runs/${id}/benchmark`).catch(() => null);
   return (
     <main>
       <h1>
@@ -50,6 +54,14 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
           <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
           <details><summary>Checked claims</summary><Value value={events.claims} /></details>
           <details><summary>Context from research</summary><Value value={events.context} /></details>
+        </>
+      )}
+      <h2>Benchmark</h2>
+      {bench === null ? <p>No Benchmark yet.</p> : (
+        <>
+          <Benchmark rows={bench.drivers} who="Driver" />
+          <Benchmark rows={bench.teams} who="Team" />
+          <details><summary>Decision points</summary><Value value={bench.decision_points} /></details>
         </>
       )}
       <details><summary>Research requests ({requests.length})</summary><Value value={requests} /></details>
@@ -109,6 +121,32 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
                 <Value value={r.teammate_strength} />
               </details>
             </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function cost(d: Decision) {
+  return [d.cost_positions !== null && `${d.cost_positions} positions`, d.cost_s !== null && `${d.cost_s} s`].filter(Boolean).join(", ") || "cost unknown";
+}
+
+// Ceiling against the actual result, the ideal decisions, and where the real driver or team diverged and what it cost.
+function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
+  return (
+    <table>
+      <thead>
+        <tr><th>{who}</th><th>Ceiling</th><th>Actual</th><th>Ideal decisions</th><th>Divergences</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.subject}>
+            <td>{r.subject}</td>
+            <td>{r.ceiling ? <span title={r.ceiling.basis}>P{r.ceiling.range[0]}–P{r.ceiling.range[1]} (from lap {r.ceiling.lap})</span> : <em>unknown</em>}</td>
+            <td><Value value={r.actual} /></td>
+            <td><ul>{r.ideal.map((d, i) => <li key={i}>lap {d.lap ?? "?"} · {d.area}: {d.ideal}</li>)}</ul></td>
+            <td><ul>{r.divergences.map((d, i) => <li key={i} title={d.expected_value}>lap {d.lap ?? "?"}: {d.real ?? "unknown"} instead of {d.ideal} ({cost(d)})</li>)}</ul></td>
           </tr>
         ))}
       </tbody>

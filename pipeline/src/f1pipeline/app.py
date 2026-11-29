@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import bundle, calendar, drivers, health, llm, research, runs, source_gate, storage
+from f1pipeline import benchmark, bundle, calendar, drivers, health, llm, research, runs, source_gate, storage
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -234,6 +234,16 @@ def create_app(config: Config) -> FastAPI:
             found = event_log.log_of(conn, run_id)
         if found is None:
             raise HTTPException(404, f"run {run_id} has no event log yet")
+        return found
+
+    @app.get("/runs/{run_id}/benchmark")
+    def get_benchmark(run_id: int):
+        """The Benchmark tab: decision points, and per driver and team the Ceiling, actual result, ideal decisions and divergences."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = benchmark.output_of(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no Benchmark yet")
         return found
 
     @app.get("/runs/{run_id}/drivers")
