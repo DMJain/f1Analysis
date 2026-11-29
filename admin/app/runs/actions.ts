@@ -15,6 +15,15 @@ export async function queueRounds(formData: FormData) {
   redirect("/runs");
 }
 
+export async function saveObservations(formData: FormData) {
+  const key = String(formData.get("obs_round"));
+  const [season, round] = key.split("-").map(Number);
+  if (!Number.isInteger(season) || !Number.isInteger(round)) throw new Error("bad round");
+  const text = String(formData.get(`obs-${season}-${round}`) ?? "");
+  await pipeline(`/calendar/${season}/${round}/observations`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+  revalidatePath("/calendar");
+}
+
 // Server actions are callable from the browser, so only these fixed pipeline paths are reachable.
 export async function queueControl(action: "pause" | "resume") {
   if (action !== "pause" && action !== "resume") throw new Error("bad queue action");

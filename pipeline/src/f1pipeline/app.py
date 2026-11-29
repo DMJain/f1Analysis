@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import bundle, calendar, health, llm, runs, storage
+from f1pipeline import bundle, calendar, health, llm, research, runs, source_gate, storage
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -120,7 +120,19 @@ def create_app(config: Config) -> FastAPI:
         with storage.connect(config.db_path) as conn:
             rounds = calendar.load_season(fetch, conn, season, now)
             latest = runs.latest_by_round(conn, season)
-        return {"season": season, "rounds": [{**r, "run": latest.get(r["round"])} for r in rounds]}
+            notes = {r["round"]: r["text"] for r in conn.execute("SELECT round, text FROM observations WHERE season = ?", (season,))}
+        return {"season": season, "rounds": [{**r, "run": latest.get(r["round"]), "observations": notes.get(r["round"], "")} for r in rounds]}
+
+    @app.put("/calendar/{season}/{rnd}/observations")
+    def save_observations(season: int, rnd: int, body: Observations):
+        """The owner's notes for a round: research hints, stored as Tier 3 claims until verified. Read when a run starts."""
+        with storage.connect(config.db_path) as conn:
+            if not conn.execute("SELECT 1 FROM rounds WHERE season = ? AND round = ?", (season, rnd)).fetchone():
+                raise HTTPException(404, f"no round {season}/{rnd}")
+            conn.execute("INSERT INTO observations (season, round, text, updated_at) VALUES (?, ?, ?, ?)"
+                         " ON CONFLICT DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at",
+                         (season, rnd, body.text, datetime.fromtimestamp(config.clock(), UTC).isoformat()))
+        return {"season": season, "round": rnd, "observations": body.text}
 
     @app.post("/rounds/{season}/{rnd}/refresh")
     def refresh_round(season: int, rnd: int):
@@ -173,6 +185,19 @@ def create_app(config: Config) -> FastAPI:
     def get_run(run_id: int):
         with storage.connect(config.db_path) as conn:
             return existing(conn, run_id)
+
+    @app.get("/runs/{run_id}/findings")
+    def get_findings(run_id: int):
+        """The Sources tab: every finding with tier, kind, status, sources and the judgments that cite it."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"findings": research.sources_tab(conn, run_id)}
+
+    @app.get("/runs/{run_id}/fetch-log")
+    def get_fetch_log(run_id: int):
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            return {"fetches": source_gate.fetch_log(conn, run_id)}
 
     @app.get("/runs/{run_id}/bundle")
     def get_bundle(run_id: int):
@@ -232,3 +257,7 @@ class RoundRef(BaseModel):
 
 class QueueRequest(BaseModel):
     rounds: list[RoundRef]
+
+
+class Observations(BaseModel):
+    text: str

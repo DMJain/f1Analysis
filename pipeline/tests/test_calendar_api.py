@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from f1pipeline import storage
 from f1pipeline.app import Config, create_app
 from f1pipeline.fetch import FetchClient
-from tests.fakes import FakeFastF1, FakeTransport
+from tests.fakes import FakeAICli, FakeFastF1, FakeTransport
+from tests.fakes.ai_cli import claude_result
 
 REPO = Path(__file__).resolve().parents[2]
 BASE = "https://api.jolpi.ca/ergast/f1"
@@ -47,6 +48,13 @@ class Clock:
         self.t += seconds
 
 
+def research_cli(tmp_path):
+    """Default fake AI CLI: every run's initial research finds nothing. Tests re-create FakeAICli(tmp_path / "ai") to record others."""
+    ai = FakeAICli(tmp_path / "ai")
+    ai.reply("", claude_result({"findings": []}))
+    return ai.command
+
+
 @pytest.fixture
 def env(tmp_path):
     transport = FakeTransport()
@@ -59,6 +67,7 @@ def env(tmp_path):
         clock=clock,
         sleep=clock.sleep,
         fastf1=FakeFastF1(),
+        commands={"uv": ["uv"], "claude": research_cli(tmp_path), "opencode": ["opencode"]},
     )
     return config, transport, clock
 

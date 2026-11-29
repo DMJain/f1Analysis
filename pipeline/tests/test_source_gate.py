@@ -2,6 +2,8 @@
 
 import io
 import json
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -128,6 +130,17 @@ def test_the_mcp_server_lists_the_fetch_tool_and_serves_calls_through_the_gate(g
     allowed, refused = replies[2]["result"], replies[3]["result"]
     assert not allowed["isError"] and "Hamilton led from pole." in allowed["content"][0]["text"]
     assert refused["isError"] and "x.com" in refused["content"][0]["text"]
+
+
+def test_the_mcp_server_runs_as_the_module_the_researcher_is_configured_with(gate, tmp_path):
+    _, _, db = gate
+    lines = [{"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+             {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "fetch", "arguments": {"url": "https://reddit.com/r/f1"}}}]
+    done = subprocess.run([sys.executable, "-m", "f1pipeline.source_gate", "--db", str(db), "--numbers", str(REPO / "framework.yaml")],
+                          input="".join(json.dumps(m) + "\n" for m in lines), capture_output=True, text=True, timeout=30)
+    replies = [json.loads(line) for line in done.stdout.splitlines()]
+    assert replies[0]["result"]["tools"][0]["name"] == "fetch" and replies[1]["result"]["isError"]
+    assert log(db)[0]["status"] == "refused"
 
 
 # --- finding post-validation ------------------------------------------------------------------------------------

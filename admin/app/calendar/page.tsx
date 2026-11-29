@@ -1,5 +1,6 @@
 import { pipeline } from "../../lib/pipeline";
-import { queueRounds } from "../runs/actions";
+import Link from "next/link";
+import { queueRounds, saveObservations } from "../runs/actions";
 
 type Round = {
   season: number;
@@ -11,6 +12,7 @@ type Round = {
   sprint: "sprint_qualifying" | "sprint_shootout" | null;
   selectable: boolean;
   run: { id: number; version: number; status: string } | null;
+  observations: string;
 };
 
 const SPRINT = { sprint_qualifying: "Sprint (sprint qualifying)", sprint_shootout: "Sprint (shootout)" };
@@ -45,6 +47,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <th>Circuit</th>
             <th>Sprint</th>
             <th>Last run</th>
+            <th>Observations</th>
           </tr>
         </thead>
         <tbody>
@@ -63,11 +66,16 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               <td>{r.sprint ? SPRINT[r.sprint] : ""}</td>
               <td>
                 {r.run && (
-                  <span style={{ border: "1px solid", borderRadius: 8, padding: "0 6px" }}>
+                  <Link href={`/runs/${r.run.id}/sources`} style={{ border: "1px solid", borderRadius: 8, padding: "0 6px" }}>
                     v{r.run.version} {r.run.status}
-                  </span>
+                  </Link>
                 )}
                 {r.selectable && <input type="hidden" name="selectable" value={`${r.season}-${r.round}`} />}
+              </td>
+              <td>
+                <textarea name={`obs-${r.season}-${r.round}`} defaultValue={r.observations} rows={2} aria-label={`Observations for ${r.name}`}
+                  placeholder="Optional notes: hints for research" />{" "}
+                <button type="submit" formAction={saveObservations} name="obs_round" value={`${r.season}-${r.round}`}>Save notes</button>
               </td>
             </tr>
           ))}
