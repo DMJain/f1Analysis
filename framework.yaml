@@ -1,0 +1,134 @@
+# Numbers the code needs from the framework doc. Each key names its § section.
+# The doc is the source of truth: if they disagree, fix this file and press
+# "Confirmed in sync" in admin Settings.
+
+scale:                       # §9
+  min: 1
+  max: 10
+  step: 0.5
+
+starting_points:             # §1
+  win: { start: 8, cap: 10 }
+  expected_win: { start: 7.5, cap: 10 }
+  beat_expected: { start: 7.5, cap: 10 }
+  matched_expected: { start: 6.5, cap: 8 }
+  below_expected:
+    cap: 6.5
+    by_gap:                  # positions below the bottom of the Expected range
+      - { max_gap: 2, start: 5 }
+      - { max_gap: 4, start: 4.5 }
+      - { max_gap: 6, start: 4 }
+      - { max_gap: 999, start: 3.5 }
+
+additions:                   # §1
+  beat_expected_per_position: 0.5
+  beat_expected_max: 1.5
+  racecraft: [0, 1]
+  damage_management: [0, 1]
+  tyre_energy: [0, 0.5]
+  adaptability: [0, 0.5]
+  racing_iq: [0, 0.5]
+
+eye_test:                    # §1 step 7, §10.1
+  max_abs: 1
+  may_exceed_cap: true
+
+impact_bands:                # §5.2, deduction at 100% fault
+  minor: [0.25, 0.5]
+  moderate: [0.5, 1.5]
+  major: [1.5, 3]
+  severe: [3, 5]
+
+fault_step: 0.1              # §5
+stakes_multiplier: [1.0, 1.25]   # §5.2
+
+human_allowance:             # §5.2, starting values
+  changing_grip: 0.25
+  damage_or_car_problem: [0.25, 0.5]
+  illness_or_heat: [0.25, 0.5]
+  combined_cap: 0.5
+
+pattern_rule_min_repeats: 3  # §5.2
+
+mechanical_dnf_min_distance: 0.25   # §11
+
+pace:                        # §2.3
+  clean_air_gap_s: 2.0
+  fuel_effect_s_per_kg: 0.03
+
+weekend_weights:             # §11
+  normal: { race: 0.7, qualifying: 0.3 }
+  sprint: { race: 0.6, qualifying: 0.25, sprint: 0.15 }
+
+team_weights:                # §6
+  strategy: 1
+  pit_stops: 1
+  race_operations: 1
+  reliability: 1
+  car_fit_upgrades: 0.5
+  driver_management: 1
+customer_pu_failure_share: 0.5   # §6
+
+race_weights:                # §7
+  fight_for_win: 1
+  battles: 1
+  unpredictability: 1
+  strategic_intrigue: 1
+  stakes: 1
+  significance: 1
+
+pre_race_expectation:        # §7
+  grid: 0.5
+  practice_long_run: 0.25
+  last5_avg_finish: 0.25
+
+track_difficulty_min_races: 5    # §4.2: below this, marked provisional
+
+research:                    # §15.4
+  max_extra_rounds: 2        # extra research rounds an agent can ask for
+  retrospective_after_days: 30
+
+blocklist_domains:           # §15.5
+  - the-race.com
+  - skysports.com
+  - sky.it
+  - sky.de
+  - ziggosport.nl
+  - viaplay.com
+  - canalplus.com
+  - dazn.com
+  - espn.com
+  - channel4.com
+  - planetf1.com
+  - gpfans.com
+  - gpblog.com
+  - sportskeeda.com
+  - essentiallysports.com
+  - thesportsrush.com
+  - f1oversteer.com
+  - totalmotorsport.com
+  - grandprix247.com
+  - express.co.uk
+  - dailymail.co.uk
+  - thesun.co.uk
+  - mirror.co.uk
+  - reddit.com
+  - x.com
+  - twitter.com
+  - instagram.com
+  - tiktok.com
+  - facebook.com
+blocklist_paths:             # §15.5: blocked inside an otherwise allowed domain
+  - aws.amazon.com/f1
+  - formula1.com/en/latest/article/power-rankings
+blocked_content_keywords:    # §15.4 rule 2: URL path or title
+  - opinion
+  - column
+  - analysis
+  - podcast
+  - ranking
+  - ratings
+  - verdict
+  - winners-and-losers
+  - talking-points
+  - driver-of-the-day
