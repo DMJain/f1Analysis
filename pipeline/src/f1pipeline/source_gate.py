@@ -76,7 +76,7 @@ def tier_of(numbers: dict, url: str) -> dict:
     tiers = numbers["source_tiers"]
     hits = [(len(e), v) for e, v in tiers["domains"].items()
             if _under(host, (d := e.lower().partition("/"))[0]) and path.startswith("/" + d[2])]
-    return max(hits, key=lambda h: h[0])[1] if hits else {"tier": tiers["unknown"]}
+    return max(hits, key=lambda h: h[0])[1] if hits else {"tier": tiers["unknown"], "unlisted": True}
 
 
 def refusal(numbers: dict, url: str, title: str | None = None) -> str | None:
@@ -256,8 +256,10 @@ def validate(numbers: dict, finding: dict, fetched: list[dict], race_date: date)
     limit = race_date + timedelta(days=numbers["research"]["retrospective_after_days"])
     reasons, sources, counted = [], [], []
     for s in finding.get("sources", []):
-        known = tier_of(numbers, s["url"])  # the AI's tier is ignored; its outlet country only stands where §14.1 names none
-        s, flags, why = {**s, "domain": outlet(s["url"]), "tier": known["tier"], "outlet_country": known.get("country", s.get("outlet_country"))}, [], None
+        known = tier_of(numbers, s["url"])  # the AI's outlet country only stands where §14.1 names none
+        # listed domain: the AI's tier is ignored; unlisted: the AI may only lower it (e.g. team PR is Tier 3, §15.2), never raise it
+        tier = max(known["tier"], int(s.get("tier") or 0)) if known.get("unlisted") else known["tier"]
+        s, flags, why = {**s, "domain": outlet(s["url"]), "tier": tier,"outlet_country": known.get("country", s.get("outlet_country"))}, [], None
         row = by_url.get(s["url"])
         if row is None:
             why = f"{s['url']} was not fetched through the source gate"

@@ -276,8 +276,10 @@ def test_an_ai_claiming_tier_1_for_a_non_official_domain_is_still_held_to_every_
     late = "https://www.racer.com/late"
     v = check(finding(src(late, tier=1), src(B, tier=1), subject_country="USA"), fetched((late, "2022-03-01", None), (B, RACE_WEEK, None)))
     assert v["status"] == "unverified" and any("retrospective" in r for r in v["reasons"])
-    team = "https://www.mercedesamgf1.com/news/report"  # not listed in the framework: the lowest tier
+    team = "https://www.mercedesamgf1.com/news/report"  # not listed: Tier 2 (§15.2); the AI's Tier 1 can't raise it
     v = check(finding(src(team, tier=1), kind="claim"), fetched((team, RACE_WEEK, None)))
-    assert v["tier"] == 4
+    assert v["tier"] == 2
+    v = check(finding(src(team, tier=3), kind="claim"), fetched((team, RACE_WEEK, None)))
+    assert v["tier"] == 3  # team PR (§15.2): the AI may lower an unlisted domain's tier
     fia = "https://www.fia.com/sites/default/files/decision-document/x.pdf"
     assert check(finding(src(fia, tier=3)), fetched((fia, None, None)))["status"] == "verified"  # a real Tier 1 source
