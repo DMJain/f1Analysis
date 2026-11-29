@@ -12,7 +12,7 @@ See the spec: Agents (Steward reviewer); framework §8.
 
 **Blocked by:** 11
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Decisions come from race-control messages, FIA documents and research findings.
 - [ ] The incident is always rated (ticket 11) before the verdict is read. This order is enforced by the workflow.
@@ -31,3 +31,7 @@ See the spec: Agents (Steward reviewer); framework §8.
 - [ ] Edge: a decision later overturned on appeal or review uses the final official outcome. The original is noted.
 - [ ] Edge: a "missed" decision has no stewards' document, so it comes from the incident judge's rating plus findings.
 - [ ] Edge: a precedent from the owner's database that has since been re-rated uses its published version.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

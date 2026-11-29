@@ -6,7 +6,7 @@ See the spec: Scoring (edge cases), Data layer; framework §11.
 
 **Blocked by:** 18, 20
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 2010 thin-data race (no pit data, Bridgestone tyres, no FastF1): runs to completion with confidence thin, and research fills the gaps.
 - [ ] 2021–22 sprint weekend: Friday qualifying is the qualifying rating, the sprint is rated, the sprint sets the grand prix grid, and Expected for the race comes from pace.
@@ -22,3 +22,7 @@ See the spec: Scoring (edge cases), Data layer; framework §11.
 - [ ] Offline mid-run: the fake transport drops the network partway through fetching, the run pauses, and resume finishes it with zero repeated fetches.
 - [ ] Usage limit mid-run: the fake CLI returns the limit signal, the queue pauses, and resume finishes it.
 - [ ] Every fixture run's export contains only published data.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

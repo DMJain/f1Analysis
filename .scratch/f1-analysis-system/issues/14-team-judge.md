@@ -11,7 +11,7 @@ See the spec: Scoring (team), Agents (Team judge); framework §6.
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Pit stops are scored against that era's median, from the season's earlier rounds and history. Slow stops are logged with the time lost.
 - [ ] Reliability is scored from failures the team controls. A customer power-unit failure counts half.
@@ -23,3 +23,7 @@ See the spec: Scoring (team), Agents (Team judge); framework §6.
 - [ ] Edge: in 2010 there's no pit data, so the pit-stop category is N/A or researched and the mean is reweighted.
 - [ ] Edge: a team running one car in a session (substitute or DNS) is still rated, and the one-car context is noted.
 - [ ] Edge: unequal parts between teammates are noted under driver management.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

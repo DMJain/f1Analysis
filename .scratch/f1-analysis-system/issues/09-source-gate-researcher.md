@@ -11,7 +11,7 @@ See the spec: Source gate, Workflow (initial research); framework §10, §14.3, 
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The MCP fetch tool refuses, using the lists in the numbers file: blocklisted domains, their subdomains and blocked paths, plus any URL or title containing a blocked content keyword. It returns allowed pages as text and logs every fetch.
 - [ ] The Researcher gets web search and this fetch tool only; the built-in web fetch is disallowed. Each finding records: fact or claim, tier, URL, domain, outlet country, quote, date.
@@ -31,3 +31,7 @@ See the spec: Source gate, Workflow (initial research); framework §10, §14.3, 
 - [ ] Edge: wire copy syndicated on several sites counts as one source.
 - [ ] Edge: Wikipedia is only a pointer. A fact sourced only to Wikipedia stays unverified.
 - [ ] Seam-3 tests cover every rule above.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

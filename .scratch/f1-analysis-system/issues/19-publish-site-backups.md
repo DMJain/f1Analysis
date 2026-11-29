@@ -6,7 +6,7 @@ See the spec: Publish contract, Admin screens, Storage (backups); ADR 0002.
 
 **Blocked by:** 16, 17
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Publish marks the run published and any earlier published run of that round superseded. One published run per round.
 - [ ] The export holds published runs only, with a schema version: the season list, per-season index, per-round detail, per-driver and per-team histories, the team lineage map, and a copy of the framework.
@@ -27,3 +27,7 @@ See the spec: Publish contract, Admin screens, Storage (backups); ADR 0002.
 - [ ] Edge: a team renamed mid-season links both entries through the lineage map.
 - [ ] Edge: unpublishing isn't supported. Publishing a newer version is the only way to replace one (stated in the UI).
 - [ ] Edge: a round with open audit issues asks for confirmation before publishing.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

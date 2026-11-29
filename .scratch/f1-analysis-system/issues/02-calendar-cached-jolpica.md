@@ -6,7 +6,7 @@ See the spec: Data layer, Admin screens (Calendar).
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] A season picker from 2010 to the current year. The round grid shows name, date, circuit and sprint flag.
 - [ ] Every fetch goes through the shared fetch client:
@@ -20,3 +20,7 @@ See the spec: Data layer, Admin screens (Calendar).
 - [ ] Edge: the sprint format type is recorded: 2021–22 sprint qualifying, or 2023+ sprint shootout.
 - [ ] Edge: rounds are keyed by season and round number, so two races at one circuit in the same season stay distinct (2020 Austria/Styria, Bahrain/Sakhir).
 - [ ] Rounds are stored in the database.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

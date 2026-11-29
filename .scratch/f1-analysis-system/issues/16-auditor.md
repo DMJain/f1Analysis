@@ -15,7 +15,7 @@ See the spec: Agents (Auditor), Workflow (fix pass); framework §10.1.
 
 **Blocked by:** 15
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The Auditor returns issues, each tied to an agent, a subject and a field.
 - [ ] Each issue re-runs the flagged agent once with the issue attached. The outputs that depend on it (score, writing) are redone.
@@ -23,3 +23,7 @@ See the spec: Agents (Auditor), Workflow (fix pass); framework §10.1.
 - [ ] The run reaches `needs_review` with its audit status visible on the calendar chip (e.g. "2 open").
 - [ ] Edge: the fix pass creates a new issue. It isn't looped again, and is shown as open.
 - [ ] Edge: the Auditor finds no issues, and the fix pass is skipped.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

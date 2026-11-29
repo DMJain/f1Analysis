@@ -6,7 +6,7 @@ See the spec: Computed by code; framework §2.1, §2.3, §4.2, §6, §7.
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The context card base:
   - era and regulations, from the season
@@ -37,3 +37,7 @@ See the spec: Computed by code; framework §2.1, §2.3, §4.2, §6, §7.
 - [ ] Edge: position-change detection handles lapped cars (unlapping isn't a pass) and pit-lane starts (Expected comes from pace, not the grid slot).
 - [ ] Edge: on a new circuit (e.g. Las Vegas 2023), track difficulty is provisional and the era fallback is stated.
 - [ ] Edge: a red-flag restart splits the race into segments for the pace calculation.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

@@ -13,7 +13,7 @@ See the spec: Agents (Race judge, Writer), Voice; framework §7.
 
 **Blocked by:** 12, 13, 14
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The race categories are fight for the win, battles through the field (merit passes, normalised by era, since DRS from 2011 inflates counts), unpredictability, strategic intrigue, stakes and significance.
 - [ ] Chaos counts only when it produced genuine racing.
@@ -24,3 +24,7 @@ See the spec: Agents (Race judge, Writer), Voice; framework §7.
 - [ ] Edge: a red-flagged or shortened race (e.g. Spa 2021). What was run is rated and the reduced points are noted.
 - [ ] Edge: a race run almost entirely behind the safety car scores low on battles, and the story says why.
 - [ ] Edge: a season decider (e.g. Abu Dhabi 2021) gets its stakes and significance from computed standings.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

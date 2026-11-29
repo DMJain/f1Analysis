@@ -11,7 +11,7 @@ See the spec: Data layer.
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Retries: network errors, 5xx and 429 responses are retried 5 times with waits of 2, 4, 8, 16 and 32 s, honouring Retry-After. Tested with the fake transport and a fake clock.
 - [ ] The fallback chains per item match the spec: Jolpica → FastF1 → OpenF1 → a placeholder that research fills later. The fetch log records which source was actually used.
@@ -34,3 +34,7 @@ See the spec: Data layer.
 - [ ] Edge: if FastF1 has no session data for a round, the run continues with partial confidence.
 - [ ] Edge: a round under 14 days old works through the live API.
 - [ ] Edge: Jolpica lap data comes in pages, and all pages are fetched and joined in order.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

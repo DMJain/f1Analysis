@@ -10,7 +10,7 @@ See the spec: Agents; framework §4.2, §5.
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Pass classes:
   - merit pass: full credit
@@ -31,3 +31,7 @@ See the spec: Agents; framework §4.2, §5.
 - [ ] Edge: a position swap from team orders earns no credit. An ignored order is flagged.
 - [ ] Edge: a solo spin is 100% on the driver.
 - [ ] Edge: an allowance that is claimed but not verified is not applied.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

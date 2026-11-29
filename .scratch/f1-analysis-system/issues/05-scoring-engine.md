@@ -6,7 +6,7 @@ See the spec: Scoring; framework §1, §5, §6, §7, §9, §11.
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Starting points:
   - win: 8, cap 10
@@ -51,3 +51,7 @@ See the spec: Scoring; framework §1, §5, §6, §7, §9, §11.
   - the eye test
   - overrides
 - [ ] Unit tests cover every point above, including the boundaries: a gap of exactly 2 or 3, an allowance of exactly 0.5, a score of exactly 10 before the eye test.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

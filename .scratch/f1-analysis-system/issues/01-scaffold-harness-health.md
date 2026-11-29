@@ -10,7 +10,7 @@ See the spec: Architecture, Framework as source of truth, Testing Decisions (sea
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] A JS workspace (admin, site, shared UI package) and a Python 3.14 pipeline project managed with uv exist. One command starts the admin and the pipeline together.
 - [ ] The pipeline binds to localhost only.
@@ -33,3 +33,7 @@ See the spec: Architecture, Framework as source of truth, Testing Decisions (sea
 - [ ] The fake transport and fake AI CLI exist and a smoke test uses them. Any attempt by a test to reach the real network or the real CLI fails the test.
 - [ ] Edge: the framework doc's file name contains an en dash and spaces, and it still loads on Windows.
 - [ ] Edge: if the doc is edited while a run is in progress, that run keeps the fingerprints it started with. The next run picks up the change.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

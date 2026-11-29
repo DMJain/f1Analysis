@@ -11,7 +11,7 @@ See the spec: Agents (Driver judge, Writer), Scoring, Voice.
 
 **Blocked by:** 05, 06, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The agent framework: each agent has its own prompt, input slice, output schema and tool access, and pulls the framework sections it needs by § heading at run time.
 - [ ] The voice reference (the owner's Las Vegas 2026 sample plus the voice rules) is stored and used by the Writer.
@@ -25,3 +25,7 @@ See the spec: Agents (Driver judge, Writer), Scoring, Voice.
 - [ ] Edge: on a sprint weekend the sprint is rated separately. In 2021–22, Friday qualifying is the weekend's qualifying rating.
 - [ ] Edge: a driver who set no qualifying time (crash or failure) gets N/A or NR for qualifying, depending on the cause.
 - [ ] Seam-1 test: recorded agent responses give stable scores.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

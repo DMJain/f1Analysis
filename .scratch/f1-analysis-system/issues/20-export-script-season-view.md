@@ -8,7 +8,7 @@ See the spec: Admin screens (Export script, Season view), Publish contract; fram
 
 **Blocked by:** 19
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Export script writes one Markdown file per round, named by season and round, containing the sections above in that order.
 - [ ] The export script works on draft and published runs. The file states which version it came from.
@@ -17,3 +17,7 @@ See the spec: Admin screens (Export script, Season view), Publish contract; fram
 - [ ] Edge: a season with only 1–2 published rounds shows the view with a "few rounds" note and no consistency figure below 4 rounds.
 - [ ] Edge: a driver who changed team mid-season is counted across both teams, with the team per round shown.
 - [ ] Edge: NR weekends are left out of the median and consistency, and listed separately.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

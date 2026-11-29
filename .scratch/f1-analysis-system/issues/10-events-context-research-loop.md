@@ -10,7 +10,7 @@ See the spec: Agents, Workflow (research requests); framework §2.1, §2.2.
 
 **Blocked by:** 08, 09
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The Context agent fills only the fields data can't, each with finding ids. Fields it can't fill stay unknown.
 - [ ] The Events agent logs every §2.2 event type: hit by another car, mechanical failure, team error, safety car / VSC / red-flag timing, debris, blocked in qualifying, weather timing, team orders. Each has its effect in positions or time, and its treatment for the driver and the team.
@@ -23,3 +23,7 @@ See the spec: Agents, Workflow (research requests); framework §2.1, §2.2.
 - [ ] Edge: a driver who ignores team orders is rated on merit. The disobedience is flagged in their notes and under the team's driver management.
 - [ ] Edge: a free tyre change under a red flag is neutralised as timing luck.
 - [ ] Edge: a judge asks a question the Researcher can't answer, and the loop ends cleanly at the cap.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

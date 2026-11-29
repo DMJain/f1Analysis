@@ -6,7 +6,7 @@ See the spec: LLM runner.
 
 **Blocked by:** 01, 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The claude driver:
   - runs in print mode with the model from Settings (default haiku)
@@ -26,3 +26,7 @@ See the spec: LLM runner.
 - [ ] Edge: if the CLI hangs, a per-call timeout kills it and the step fails in a way that can be retried.
 - [ ] Edge: if `claude` isn't logged in, the run fails fast with a clear "log in" message instead of retrying in a loop.
 - [ ] Tests run both drivers against the fake CLI.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

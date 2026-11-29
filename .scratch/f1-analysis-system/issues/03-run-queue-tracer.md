@@ -8,7 +8,7 @@ See the spec: Workflow, Storage (runs), Admin screens (Run monitor).
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Ticking rounds and pressing Run creates queued runs in calendar order. One round runs at a time.
 - [ ] A workflow runner that saves each step's output, keyed by run, step, subject and input hash. A step that already succeeded is not redone on resume.
@@ -22,3 +22,7 @@ See the spec: Workflow, Storage (runs), Admin screens (Run monitor).
 - [ ] Edge: cancelling a queued round removes it from the queue. Cancelling a running round stops it after the current call and leaves the run resumable.
 - [ ] Edge: if the server-sent events connection drops, the monitor reconnects and shows the current state.
 - [ ] Seam-1 test: queue two rounds through the pipeline API with the fake transport. Both reach the end of the current pipeline, in order.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.

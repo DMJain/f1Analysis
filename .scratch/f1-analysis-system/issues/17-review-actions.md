@@ -12,7 +12,7 @@ See the spec: Admin screens (Round review), Storage (overrides), Workflow (parti
 
 **Blocked by:** 15
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Override: a new value and a required reason. The original is kept, the breakdown shows both, and the weekend, team and season figures that depend on it are recomputed.
 - [ ] Eye test: owner only, ±1 max, may pass the cap, reason required, clamped to 1–10.
@@ -23,3 +23,7 @@ See the spec: Admin screens (Round review), Storage (overrides), Workflow (parti
 - [ ] Edge: re-running after the framework fingerprint changed records the new fingerprint and warns that the run now mixes two framework versions.
 - [ ] Edge: an override on a score that a later re-run changes. The override carries forward, marked "check: underlying value changed".
 - [ ] Edge: the eye test on an NR or N/A score is not allowed.
+
+## Comments
+
+- 2026-11-30: Implemented on integration branch `f1-analysis-system`; all tests pass (`pnpm test`). Remaining owner decisions are listed in the final report.
