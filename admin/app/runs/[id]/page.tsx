@@ -27,13 +27,26 @@ type DriverRow = {
   sessions: Record<string, Rating>;
 };
 const SESSIONS = ["qualifying", "sprint", "race", "weekend"];
+type Category = { status: string; score: number | null; note?: string };
+type TeamRow = {
+  team: string;
+  status: string;
+  score: number | null;
+  confidence: string | null;
+  one_liner: string | null;
+  paragraph: string | null;
+  categories: Record<string, Category>;
+  breakdown: Json;
+  notes: Json;
+};
 
-// Round review: the Drivers tab, then the Data panel (every number the compute step produced).
+// Round review: the Drivers and Teams tabs, then the Data panel (every number the compute step produced).
 export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
+  const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   return (
@@ -44,6 +57,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       <h2>Drivers</h2>
       {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} />}
+      <h2>Teams</h2>
+      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} />}
       <h2>Events</h2>
       {events === null ? <p>No event log yet.</p> : (
         <>
@@ -107,6 +122,42 @@ function Drivers({ rows }: { rows: DriverRow[] }) {
                 ))}
                 <p>Teammate strength (provisional):</p>
                 <Value value={r.teammate_strength} />
+              </details>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Teams({ rows }: { rows: TeamRow[] }) {
+  const cols = Object.keys(rows[0].categories);
+  const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Team</th>
+          {cols.map((c) => <th key={c}>{c}</th>)}
+          <th>Team score</th>
+          <th>Data confidence</th>
+          <th>One-liner</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.team}>
+            <td>{r.team}</td>
+            {cols.map((c) => <td key={c}>{cell(r.categories[c])}</td>)}
+            <td>{score(r)}</td>
+            <td>{r.confidence ?? "unknown"}</td>
+            <td>
+              {r.one_liner ?? ""}
+              <details>
+                <summary>Breakdown</summary>
+                <p>{r.paragraph ?? ""}</p>
+                <Value value={{ breakdown: r.breakdown, notes: r.notes }} />
               </details>
             </td>
           </tr>

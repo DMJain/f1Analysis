@@ -224,8 +224,13 @@ def _mean(n, weights, scores, what):
 
 
 def team_score(n, categories):
-    """§6: categories is {name: 1–10}; pit_stops and reliability come from the functions below."""
-    return _mean(n, n["team_weights"], categories, "team")
+    """§6: categories is {name: 1–10 | None}; pit_stops and reliability come from the functions below.
+
+    None is N/A (e.g. no pit data in 2010): it drops out and the rest are reweighted."""
+    if set(categories) != set(n["team_weights"]):
+        raise ScoringError(f"team categories must be exactly {sorted(n['team_weights'])}")
+    rated = {k: v for k, v in categories.items() if v is not None}
+    return _mean(n, {k: w for k, w in n["team_weights"].items() if k in rated}, rated, "team")
 
 
 def race_score(n, categories):

@@ -73,6 +73,7 @@ CLAUDE_OFFLINE = claude_error("API Error: Connection error. (getaddrinfo ENOTFOU
 JUDGE, WRITER = "You are the Driver judge", "You are the Writer"
 CONTEXT, EVENTS = "You are the Context agent", "You are the Events agent"
 PASSES, INCIDENTS = "You are the Pass classifier", "You are the Incident judge"
+TEAM_JUDGE, TEAM_WRITER = "You are the Team judge", "You are the Team writer"
 CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
 
 
@@ -87,16 +88,26 @@ def judgment(status="rated", reason=None, **values) -> dict:
     }
 
 
+def team_judgment(failures=(), notes=None, **scores) -> dict:
+    """A Team judge reply: each judged category scored (default 6) with a note; failures assess events for team control."""
+    notes = notes or {}
+    return {"categories": {c: {"score": scores.get(c, 6), "note": notes.get(c, f"{c}: judged from the data"), "cites": ["pit_stops"]}
+                           for c in ("strategy", "race_operations", "car_fit_upgrades", "driver_management")},
+            "failures": list(failures), "read": "a tidy team weekend", "cites": ["results"]}
+
+
 def reasons(**text) -> dict:
     """A Writer reply: one line per session plus the weekend."""
     return {"reasons": {s: text.get(s, f"Solid {s}, kudos to him.") for s in ("qualifying", "sprint", "race", "weekend")}}
 
 
 def default_agents(ai: FakeAICli) -> None:
-    """Every Context, Events, Pass classifier, Incident judge, Driver judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
+    """Every Context, Events, Pass classifier, Incident judge, Driver judge, Team judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
     ai.reply(CONTEXT, claude_result({"drivers": {}, "teams": {}}))
     ai.reply(EVENTS, claude_result({"events": [], "claims": []}))
     ai.reply(PASSES, claude_result({"passes": [], "battles": [], "missed": []}))
     ai.reply(INCIDENTS, claude_result({"incidents": []}))
     ai.reply(JUDGE, claude_result(judgment()))
+    ai.reply(TEAM_JUDGE, claude_result(team_judgment()))
+    ai.reply(TEAM_WRITER, claude_result({"one_liner": "Tidy job from the team.", "paragraph": "The team did the basics right."}))
     ai.reply(WRITER, claude_result(reasons()))
