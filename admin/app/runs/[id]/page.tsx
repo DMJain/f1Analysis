@@ -1,13 +1,15 @@
 import { pipeline } from "../../../lib/pipeline";
 import { rerun, reviewAction } from "../actions";
+import { FeedbackForm } from "./feedback";
 
 export const dynamic = "force-dynamic";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Run = {
   id: number; season: number; round: number; version: number; status: string; data_confidence: string | null;
-  reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[];
+  reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[]; calibration_notes: number[];
 };
+type Feedback = { id: number; run_id: number; on_run_id: number; kind: string; subject: string; session: string; field: string; text: string; fact: boolean; calibration_note_id: number | null };
 
 const SECTIONS: [string, string][] = [
   ["context", "Context card"],
@@ -77,6 +79,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
   const { requests } = await pipeline<{ requests: Json[] }>(`/runs/${id}/research-requests`);
   const bench = await pipeline<Bench>(`/runs/${id}/benchmark`).catch(() => null);
   const audit = await pipeline<Audit>(`/runs/${id}/audit`);
+  const { feedback } = await pipeline<{ feedback: Feedback[] }>(`/runs/${id}/feedback`);
+  const own = feedback.filter((f) => f.run_id === run.id);
   return (
     <main>
       <h1>
@@ -84,6 +88,8 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       </h1>
       <p>Data confidence: {run.data_confidence ?? "unknown"} · {run.reason} run{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       {run.warning && <p><strong>Warning:</strong> {run.warning}</p>}
+      {own.map((f) => <p key={f.id}><strong>Feedback</strong> on {f.kind} {f.subject} {f.session} ({f.field}{f.fact ? ", a fact: sent to research" : ""}): {f.text} · <a href={`/runs/compare?a=${f.on_run_id}&b=${run.id}`}>what changed</a></p>)}
+      <p>Calibration notes used: {run.calibration_notes.length ? run.calibration_notes.map((n) => `#${n}`).join(", ") : "none"} · <a href="/settings">Settings</a></p>
       <form action={rerun}>
         <input type="hidden" name="run" value={run.id} />
         <input type="hidden" name="what" value="step" />
@@ -96,11 +102,11 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
         <button>Compare versions</button>
       </form>
       <h2>Race</h2>
-      {race === null ? <p>No race rating yet.</p> : <Race row={race} run={run.id} />}
+      {race === null ? <p>No race rating yet.</p> : <Race row={race} run={run.id} fb={feedback} />}
       <h2>Drivers</h2>
-      {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} run={run.id} />}
+      {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} run={run.id} fb={feedback} />}
       <h2>Teams</h2>
-      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} run={run.id} />}
+      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} run={run.id} fb={feedback} />}
       <h2>Stewarding</h2>
       {stewarding === null ? <p>No stewarding review yet.</p> : <StewardingTab review={stewarding} />}
       <h2>Events</h2>
@@ -144,8 +150,16 @@ function score(r: Rating | undefined) {
 }
 
 // Per rating: override (score + reason), eye test (±0.5 / ±1 + reason, rated scores only) or a text edit. Every action is kept.
-function ReviewForm({ run, kind, subject, session }: { run: number; kind: string; subject: string; session: string }) {
+function ReviewForm({ run, kind, subject, session, fb }: { run: number; kind: string; subject: string; session: string; fb: Feedback[] }) {
+  const history = fb.filter((f) => f.kind === kind && f.subject === subject && f.session === session);
   return (
+    <>
+    {history.length > 0 && (
+      <ul aria-label="Feedback history">
+        {history.map((f) => <li key={f.id}>run {f.run_id}:{f.field}{f.fact ? " (fact)" : ""}: {f.text}{f.calibration_note_id ? ` · note #${f.calibration_note_id}` : ""}</li>)}
+      </ul>
+    )}
+    <FeedbackForm run={run} kind={kind} subject={subject} session={session} />
     <form action={reviewAction}>
       <input type="hidden" name="run" value={run} />
       <input type="hidden" name="kind" value={kind} />
@@ -161,6 +175,7 @@ function ReviewForm({ run, kind, subject, session }: { run: number; kind: string
       <input name="reason" aria-label="Reason" placeholder="reason (override, eye test)" />
       <button>Save</button>
     </form>
+    </>
   );
 }
 
@@ -175,7 +190,7 @@ function Rerun({ run, what, name }: { run: number; what: "driver" | "team"; name
   );
 }
 
-function Drivers({ rows, run }: { rows: DriverRow[]; run: number }) {
+function Drivers({ rows, run, fb }: { rows: DriverRow[]; run: number; fb: Feedback[] }) {
   const cols = SESSIONS.filter((s) => rows.some((r) => r.sessions[s]));
   return (
     <table>
@@ -203,7 +218,7 @@ function Drivers({ rows, run }: { rows: DriverRow[]; run: number }) {
                   <section key={c}>
                     <h4>{c}: {score(r.sessions[c])}</h4>
                     <p>{r.sessions[c].one_liner ?? ""}</p>
-                    <ReviewForm run={run} kind="driver" subject={r.driver} session={c} />
+                    <ReviewForm run={run} kind="driver" subject={r.driver} session={c} fb={fb} />
                     <Value value={{ breakdown: r.sessions[c].breakdown, notes: r.sessions[c].notes }} />
                   </section>
                 ))}
@@ -221,7 +236,7 @@ function Drivers({ rows, run }: { rows: DriverRow[]; run: number }) {
 }
 
 // Category scores and their one-liners, the race score and the story; the stewarding review sits beside it and never changes it.
-function Race({ row, run }: { row: RaceRow; run: number }) {
+function Race({ row, run, fb }: { row: RaceRow; run: number; fb: Feedback[] }) {
   const verdicts = (row.stewarding ?? []).map((d) => String(d.verdict));
   return (
     <>
@@ -239,7 +254,7 @@ function Race({ row, run }: { row: RaceRow; run: number }) {
       <p>Data confidence: {row.confidence ?? "unknown"} · Stewarding (beside the score, not in it): {verdicts.length ? verdicts.join(", ") : "no decisions"}</p>
       <h3>Story of the race</h3>
       <p>{row.story ?? ""}</p>
-      <ReviewForm run={run} kind="race" subject="race" session="race" />
+      <ReviewForm run={run} kind="race" subject="race" session="race" fb={fb} />
       <details><summary>Breakdown</summary><Value value={{ breakdown: row.breakdown, notes: row.notes }} /></details>
     </>
   );
@@ -271,7 +286,7 @@ function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
   );
 }
 
-function Teams({ rows, run }: { rows: TeamRow[]; run: number }) {
+function Teams({ rows, run, fb }: { rows: TeamRow[]; run: number; fb: Feedback[] }) {
   const cols = Object.keys(rows[0].categories);
   const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
   return (
@@ -297,7 +312,7 @@ function Teams({ rows, run }: { rows: TeamRow[]; run: number }) {
               <details>
                 <summary>Breakdown</summary>
                 <p>{r.paragraph ?? ""}</p>
-                <ReviewForm run={run} kind="team" subject={r.team} session="race" />
+                <ReviewForm run={run} kind="team" subject={r.team} session="race" fb={fb} />
                 <Rerun run={run} what="team" name={r.team} />
                 <Value value={{ breakdown: r.breakdown, notes: r.notes }} />
               </details>

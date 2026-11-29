@@ -93,6 +93,18 @@ MIGRATIONS = [
         action TEXT NOT NULL CHECK (action IN ('override', 'eye_test', 'edit')), field TEXT NOT NULL,
         old TEXT, new TEXT NOT NULL, reason TEXT, carried_from INTEGER REFERENCES overrides(id), check_note TEXT, created_at TEXT NOT NULL
     );""",
+    # Feedback and calibration notes (ticket 18), admin-only: never exported. feedback.run_id = the feedback re-run it made,
+    # on_run_id = the run it was given on. A calibration note applies to runs after from_run_id; runs.calibration_notes = ids used (JSON).
+    """ALTER TABLE runs ADD COLUMN calibration_notes TEXT;
+    CREATE TABLE calibration_notes (
+        id INTEGER PRIMARY KEY, text TEXT NOT NULL, agent TEXT NOT NULL, circuit TEXT, team TEXT, driver TEXT,
+        active INTEGER NOT NULL DEFAULT 1, from_run_id INTEGER NOT NULL REFERENCES runs(id), created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE feedback (
+        id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id), on_run_id INTEGER NOT NULL REFERENCES runs(id),
+        kind TEXT NOT NULL, subject TEXT NOT NULL, session TEXT NOT NULL, field TEXT NOT NULL, text TEXT NOT NULL, fact INTEGER NOT NULL,
+        calibration_note_id INTEGER REFERENCES calibration_notes(id), created_at TEXT NOT NULL
+    );""",
 ]
 
 
