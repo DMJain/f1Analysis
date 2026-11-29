@@ -1,0 +1,66 @@
+import { pipeline } from "../../lib/pipeline";
+
+type Round = {
+  season: number;
+  round: number;
+  name: string;
+  date: string;
+  circuit_name: string;
+  country: string | null;
+  sprint: "sprint_qualifying" | "sprint_shootout" | null;
+  selectable: boolean;
+};
+
+const SPRINT = { sprint_qualifying: "Sprint (sprint qualifying)", sprint_shootout: "Sprint (shootout)" };
+
+export default async function Calendar({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
+  const thisYear = new Date().getUTCFullYear();
+  const season = Number((await searchParams).season ?? thisYear);
+  const seasons = Array.from({ length: thisYear - 2010 + 1 }, (_, i) => thisYear - i);
+  const { rounds } = await pipeline<{ rounds: Round[] }>(`/calendar/${season}`);
+  return (
+    <main>
+      <h1>Calendar</h1>
+      <form>
+        <label>
+          Season{" "}
+          <select name="season" defaultValue={season}>
+            {seasons.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>{" "}
+        <button type="submit">Show</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Round</th>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Circuit</th>
+            <th>Sprint</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rounds.map((r) => (
+            <tr key={r.round} style={r.selectable ? undefined : { opacity: 0.5 }}>
+              <td>
+                <input type="checkbox" name="round" value={`${r.season}-${r.round}`} disabled={!r.selectable} aria-label={`Select ${r.name}`} />
+              </td>
+              <td>{r.round}</td>
+              <td>{r.name}</td>
+              <td>{r.date}</td>
+              <td>
+                {r.circuit_name}
+                {r.country && `, ${r.country}`}
+              </td>
+              <td>{r.sprint ? SPRINT[r.sprint] : ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </main>
+  );
+}

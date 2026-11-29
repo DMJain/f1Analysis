@@ -7,7 +7,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body style={{ fontFamily: "system-ui, sans-serif", margin: "0 auto", maxWidth: 960, padding: 16 }}>
         <nav>
-          <Link href="/settings">Settings</Link>
+          <Link href="/calendar">Calendar</Link> · <Link href="/settings">Settings</Link>
         </nav>
         {children}
       </body>

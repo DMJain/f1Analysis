@@ -8,6 +8,12 @@ from pathlib import Path
 # Append new migrations; never edit or reorder applied ones. Index + 1 is the schema version.
 MIGRATIONS = [
     "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+    """CREATE TABLE rounds (
+        season INTEGER NOT NULL, round INTEGER NOT NULL, name TEXT NOT NULL, date TEXT NOT NULL, time TEXT,
+        circuit_id TEXT NOT NULL, circuit_name TEXT NOT NULL, locality TEXT, country TEXT,
+        sprint TEXT CHECK (sprint IN ('sprint_qualifying', 'sprint_shootout')),
+        PRIMARY KEY (season, round)
+    );""",
 ]
 
 
