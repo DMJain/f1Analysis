@@ -117,7 +117,7 @@ def _plan(n, b, data, log, inc, remaining) -> dict:
         "pre_race_expectation": None if pre is None else {k: pre[k] for k in ("order", "top3")},
         "leaders": _leaders(b),
         "neutralised": {"laps": laps, "of": total, "share": round(len(laps) / total, 2) if total else None, "by_kind": neutral},
-        "passes": passes, "pass_counts": {c: sum(1 for p in passes if p["class"] == c) for c in dict.fromkeys(p["class"] for p in passes)},
+        "passes": passes, "pass_counts": {c or "unclassified": sum(1 for p in passes if p["class"] == c) for c in dict.fromkeys(p["class"] for p in passes)},
         "battles": (inc or {}).get("battles", []),
         "track_difficulty": data.get("track_difficulty"), "era": {**(card.get("era") or {}), "drs": b["season"] >= 2011},
         "weather": card.get("weather"),
