@@ -56,6 +56,15 @@ def _start(n, inp, position):
     return {"row": row, "value": sp[row]["start"], "cap": sp[row]["cap"]}
 
 
+def _ceiling(n, start, ceiling, position):
+    """§9 against the Benchmark's Ceiling: 10 needs beating it, or hitting it in exceptionally hard conditions;
+    flawless at it is 9.5; below it leaves a margin (at most 9)."""
+    top, bottom = ceiling["range"]
+    vs = "beat" if position < top else "below" if position > bottom else "at"
+    cap = start["cap"] if vs == "beat" or (vs == "at" and ceiling.get("exceptional")) else min(start["cap"], n["ceiling_caps"][vs])
+    return {**start, "cap": cap, "ceiling": {**ceiling, "vs": vs}}
+
+
 def _additions(n, inp, position):
     add = n["additions"]
     out = []
@@ -172,6 +181,8 @@ def score_session(n, inp):
         raise ScoringError(f"controlled position {position} is above P1")
 
     start = {**_start(n, inp, position), "controlled_position": position, "expected": inp["expected"]}
+    if inp.get("ceiling") is not None:
+        start = _ceiling(n, start, inp["ceiling"], position)
     additions = _additions(n, inp, position)
     capped = min(start["value"] + sum(a["value"] for a in additions), start["cap"])
     raw = capped - sum(d["value"] for d in deductions)

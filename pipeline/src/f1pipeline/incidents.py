@@ -3,7 +3,8 @@
 - `pass_classifier`: classifies every computed position change (§4.2), names the battles and the missed opportunities.
   It sees car codes ("C1" = first on the grid), never driver ids or names: the name-swap test by construction.
   Code then forces the classes the data decides (lap 1, pit cycle, an obeyed team order), sets the credit, measures each
-  battle's time lost per lap and marks missed opportunities pending until the Benchmark (ticket 13) can confirm them.
+  battle's time lost per lap. Missed opportunities stay pending until `confirm_missed` keeps only those the Benchmark
+  (step 7) could clearly have made: an "attack" divergence for that driver near that lap.
 - `incident_judge`: rates every incident (parties and fault shares, impact band and value, allowances with their
   evidence, stakes). Its input never holds the stewards' verdict or penalty. Code applies only verified allowances.
 `run` returns `{passes, battles, missed, incidents}` (step `incidents`, GET /runs/{id}/incidents); `deductions` and
@@ -177,9 +178,27 @@ def for_driver(inc: dict | None, d: str, session: str) -> dict:
     if session == "race":
         out["passes"] = [p for p in inc.get("passes", []) if d in (p["driver"], p["passed"])]
         out["battles"] = [x for x in inc.get("battles", []) if d in (x["driver"], x["opponent"])]
+        out["missed"] = [x for x in inc.get("missed", []) if x["driver"] == d]
     return out
 
 
+MISSED_WINDOW = 2  # shortcut: laps between the classifier's missed lap and the Benchmark's attack lap; Benchmark decisions name no target
+
+
+def confirm_missed(inc: dict, bench: dict) -> dict:
+    """§4.2 missed opportunities: recorded only where the Benchmark could clearly have made the move."""
+    attacks = {}
+    for row in bench["drivers"]:
+        attacks[row["subject"]] = [d for d in row["divergences"] if d["area"] == "attack"]
+    missed = []
+    for x in inc["missed"]:
+        by = next((d for d in attacks.get(x["driver"], []) if d["lap"] is not None and abs(d["lap"] - x["lap"]) <= MISSED_WINDOW), None)
+        if by:
+            missed.append({**x, "status": "confirmed by the Benchmark", "benchmark": {k: by[k] for k in ("lap", "ideal", "cost_positions", "cost_s")}})
+    return {**inc, "missed": missed}
+
+
 def of(conn, run_id: int) -> dict | None:
-    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'incidents' AND status = 'succeeded'", (run_id,)).fetchone()
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step IN ('missed_opportunities', 'incidents') AND status = 'succeeded'"
+                       " ORDER BY step = 'incidents'", (run_id,)).fetchone()  # the Benchmark-confirmed version once it exists
     return json.loads(row["output"]) if row else None

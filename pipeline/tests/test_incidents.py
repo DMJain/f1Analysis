@@ -46,8 +46,7 @@ def test_passes_are_classified_without_driver_names_and_the_credit_reaches_the_d
                       (3, "sainz", "leclerc"): ("merit", "full"), (3, "sainz", "albon"): ("tyre_or_pace_offset", "partial")}
     [battle] = inc["battles"]
     assert (battle["driver"], battle["opponent"], battle["time_lost_per_lap_s"]) == ("leclerc", "albon", 1.0)  # 91.3 vs 90.3 before and after
-    [missed] = inc["missed"]
-    assert (missed["driver"], missed["target"], missed["status"]) == ("perez", "verstappen", "pending: needs the Benchmark")
+    assert inc["missed"] == []  # the Benchmark (no reply here) didn't confirm it: see test_benchmark for a confirmed one
     [judge] = [agent_input(x) for x in ai.calls if x["stdin"].startswith("You are the Driver judge") and agent_input(x)["rated"] == "sainz:race"]
     assert sorted((p["passed"], p["credit"]) for p in judge["passes"] if p["driver"] == "sainz") == [("albon", "partial"), ("leclerc", "full")]
 

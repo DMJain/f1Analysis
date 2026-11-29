@@ -29,6 +29,10 @@ additions:                   # §1
   adaptability: [0, 0.5]
   racing_iq: [0, 0.5]
 
+ceiling_caps:                # §9 against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
+  at: 9.5                    # flawless at the Ceiling
+  below: 9                   # near-flawless, a margin left
+
 eye_test:                    # §1 step 7, §10.1
   max_abs: 1
   may_exceed_cap: true
