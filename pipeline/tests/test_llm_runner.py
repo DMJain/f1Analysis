@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
-from f1pipeline import llm, runs
+from f1pipeline import bundle, llm, runs
 from f1pipeline.app import create_app
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import CLAUDE_NOT_LOGGED_IN, CLAUDE_OFFLINE, CLAUDE_USAGE_LIMIT, claude_result
@@ -28,11 +28,11 @@ def ai(env, tmp_path):
 
 
 def with_workflow(monkeypatch, steps):
-    """Run the real fetch step, then the given agent steps: steps(ctx). Stands in for the agents ticket 07 adds."""
-    real = runs.workflow
+    """Run the real fetch step (without research), then the given agent steps: steps(ctx). Stands in for the agents ticket 07 adds."""
+
 
     def workflow(ctx, fetcher, fastf1):
-        real(ctx, fetcher, fastf1)
+        bundle.fetch(ctx, fetcher, fastf1)
         steps(ctx)
 
     monkeypatch.setattr(runs, "workflow", workflow)

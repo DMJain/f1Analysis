@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, llm, storage
+from f1pipeline import bundle, calendar, compute, llm, research, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -118,6 +118,7 @@ class RunContext:
     def __init__(self, config, run: dict):
         self.config = config
         self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
+        self.framework = load_framework(config.doc_path, config.numbers_path)  # one snapshot for the whole run
 
     def step(self, step: str, subject: str, inputs, call: Callable[[], object]):
         key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
@@ -166,9 +167,9 @@ class RunContext:
 
 def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
-    numbers = load_framework(ctx.config.doc_path, ctx.config.numbers_path).numbers
     b = bundle.fetch(ctx, fetcher, fastf1)
-    compute.compute(ctx, b, numbers)
+    compute.compute(ctx, b, ctx.framework.numbers)
+    research.initial(ctx, b)
 
 
 class Worker:

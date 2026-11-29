@@ -37,6 +37,22 @@ MIGRATIONS = [
         duration_ms INTEGER NOT NULL, cost_usd REAL, raw_output TEXT NOT NULL, error TEXT
     );""",
     "ALTER TABLE runs ADD COLUMN data_confidence TEXT CHECK (data_confidence IN ('full', 'partial', 'thin'));",
+    # Source gate (ticket 09). No FK to rounds on observations: the calendar may drop a round that has notes.
+    """CREATE TABLE observations (
+        season INTEGER NOT NULL, round INTEGER NOT NULL, text TEXT NOT NULL, updated_at TEXT NOT NULL,
+        PRIMARY KEY (season, round)
+    );
+    CREATE TABLE fetch_log (
+        id INTEGER PRIMARY KEY, run_id INTEGER REFERENCES runs(id), url TEXT NOT NULL, final_url TEXT NOT NULL,
+        domain TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('allowed', 'refused', 'error')), reason TEXT,
+        title TEXT, published TEXT, wire TEXT, fetched_at TEXT NOT NULL
+    );
+    CREATE TABLE findings (
+        id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id), batch TEXT NOT NULL,
+        origin TEXT NOT NULL CHECK (origin IN ('research', 'owner')), question TEXT, kind TEXT NOT NULL CHECK (kind IN ('fact', 'claim')),
+        statement TEXT NOT NULL, subject TEXT, subject_country TEXT, tier INTEGER,
+        status TEXT NOT NULL CHECK (status IN ('verified', 'unverified')), reasons TEXT NOT NULL, sources TEXT NOT NULL
+    );""",
 ]
 
 

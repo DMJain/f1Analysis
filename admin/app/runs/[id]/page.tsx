@@ -26,7 +26,7 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       <h1>
         {run.season} round {run.round} · v{run.version} · {run.status}
       </h1>
-      <p>Data confidence: {run.data_confidence ?? "unknown"}</p>
+      <p>Data confidence: {run.data_confidence ?? "unknown"} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       <h2>Data</h2>
       {data === null ? (
         <p>No computed data yet.</p>
