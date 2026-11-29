@@ -115,6 +115,16 @@ def test_incidents_are_judged_without_the_verdict_and_their_deductions_feed_driv
     assert i3["fault"] == {"perez": 0.7, "albon": 0.3}
 
 
+def test_a_fault_split_not_adding_up_to_100_is_sent_back_and_retried_like_a_schema_error(env, ai):
+    ai.reply(INCIDENTS, claude_result({"incidents": [incident(4, [party("perez", 60), party("albon", 30)], "moderate", 1.0)]}), once=True)
+    ai.reply(INCIDENTS, claude_result({"incidents": [incident(4, [party("perez", 70), party("albon", 30)], "moderate", 1.0)]}))
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        assert ok(c.get("/runs/1/incidents"))["incidents"][0]["fault"] == {"perez": 0.7, "albon": 0.3}
+    first, second = calls(ai, INCIDENTS)
+    assert "rejected" not in first["stdin"] and "add up to 100 per incident: incident 1 (90%)" in second["stdin"]
+
+
 def test_an_inherited_win_earns_no_additions_and_a_neutralisation_past_p1_is_clamped(env, ai):
     r = Race()
     r.times["verstappen"] = r.times["verstappen"][:8]  # out on lap 8 from the lead

@@ -46,7 +46,8 @@ ids "F12" or input fields; set verified false if nothing confirms it), and the s
 mistake swung a title fight, with its reason). In a teammate collision give the cost to the team (team_cost).
 Tag each incident with the at-fault driver's mistake type from the fixed list (null for a racing incident with no
 mistake). Tag by what the driver did, not by its result, so the same mistake gets the same type in every round: the
-season view counts repeats of a type (§5.2 pattern rule).
+season view counts repeats of a type (§5.2 pattern rule). When an at-fault party's own mistake cost them positions
+(or the race), give `on_course_for`: the position they were on course for before it (§1 on-course result rule).
 
 Framework rules:
 """
@@ -79,7 +80,8 @@ def incident_schema(n: dict) -> dict:
         "properties": {
             "session": {"enum": ["qualifying", "sprint", "race"]}, "lap": {"type": ["integer", "null"]}, "description": {"type": "string"},
             "parties": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["driver", "fault_percent"], "properties": {
-                "driver": {"type": "string"}, "fault_percent": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 10}}}},
+                "driver": {"type": "string"}, "fault_percent": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 10},
+                "on_course_for": {"type": ["integer", "null"], "minimum": 1}}}},
             "band": {"enum": list(bands)}, "impact": {"type": "number"},
             "team_cost": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["band", "impact"], "properties": {
                 "band": {"enum": list(bands)}, "impact": {"type": "number"}}}]},
@@ -90,6 +92,12 @@ def incident_schema(n: dict) -> dict:
             "stakes_reason": {"enum": ["title", "double_points", "fastest_lap_point", None]},
             "mistake": {"enum": [*MISTAKES, None]},
             "cites": CITES}}}}}
+
+
+def fault_check(output) -> str | None:
+    """Fault shares must add up to 100% (the schema can't say it): otherwise the reply is sent back, like a schema error."""
+    bad = [f"incident {i} ({total}%)" for i, x in enumerate(output["incidents"], 1) if (total := sum(p["fault_percent"] for p in x["parties"])) != 100]
+    return bad and f"fault_percent must add up to 100 per incident: {', '.join(bad)}"
 
 
 def run(ctx, b: dict, data: dict, log: dict) -> dict:
@@ -123,7 +131,7 @@ def run(ctx, b: dict, data: dict, log: dict) -> dict:
               "events": [{k: e[k] for k in ("id", "type", "session", "driver", "lap", "positions", "supported_by_data", "note")} for e in log["events"]],
               "findings": facts}
     # not research.judge: findings it fetches on request would bypass the verdict filter
-    agent = llm.Agent("incident_judge", INCIDENT_INSTRUCTIONS + llm.rubric(fw, ("§5",)), incident_schema(n))
+    agent = llm.Agent("incident_judge", INCIDENT_INSTRUCTIONS + llm.rubric(fw, ("§1", "§5")), incident_schema(n), check=fault_check)
     judged = ctx.agent(agent, "round", inputs)
     ids = {f["id"] for f in found} | {e["id"] for e in log["events"] if e["supported_by_data"]}
     return ctx.step("incidents", "round", {"passes": out, "judged": judged, "ids": sorted(ids)}, lambda: {
@@ -170,7 +178,10 @@ def deductions(inc: dict | None, d: str, session: str) -> list[dict]:
     for x in (inc or {}).get("incidents", []):
         if x["session"] != session or not x["fault"].get(d):
             continue
+        # §1 on-course rule: the first self-inflicted loss sets the starting result and takes its deduction once
+        on = None if any(o.get("caused_loss") for o in out) else next((p.get("on_course_for") for p in x["parties"] if p["driver"] == d), None)
         out.append({"id": x["id"], "band": x["band"], "impact": x["impact"], "fault": x["fault"], "stakes": x["stakes"],
+                    **({"caused_loss": True, "on_course": on} if on else {}),
                     "stakes_reason": x["stakes_reason"], "team_cost": x["team_cost"] if x["teammates"] else None,
                     "allowances": [{k: a[k] for k in ("kind", "value") if a[k] is not None} for a in x["allowances"] if a["applied"] and a["driver"] == d],
                     "ref": "; ".join(x["cites"])})

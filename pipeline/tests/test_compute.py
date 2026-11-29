@@ -107,10 +107,11 @@ class Race:
 
 
 @contextmanager
-def ran(env, race: Race, before=None, pages=()):
+def ran(env, race: Race, before=None, pages=(), stopped=None):
     """Record the season, override the race round with `race`, run it and yield (client, data).
 
-    pages: URLs the researcher reads through the source gate (logged for run 1), so findings citing them can verify."""
+    pages: URLs the researcher reads through the source gate (logged for run 1), so findings citing them can verify.
+    stopped(client, run): called once the queue first goes idle (a paused run), to check it and resume it."""
     config, transport, _ = env
     record_season(transport, race.season)
     record_circuit(transport, race.season - 1, 1)
@@ -131,6 +132,9 @@ def ran(env, race: Race, before=None, pages=()):
                 gate.fetch(url)
             ok(c.post("/queue/resume"))
         wait_until(c, idle)
+        if stopped:
+            stopped(c, ok(c.get("/runs/1")))
+            wait_until(c, idle)
         run = ok(c.get("/runs/1"))
         assert run["status"] == "needs_review", run["error"]
         yield c, ok(c.get("/runs/1/data"))

@@ -154,8 +154,11 @@ def _plan(n, b, data, log, inc, bench, d, s, table, info, rev=None) -> dict:
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
     ceiling = (inputs.get("benchmark") or {}).get("ceiling")  # shortcut: race only; qualifying and sprint have no Benchmark yet
+    deds = incidents.deductions(inc, d, s)
+    on_course = next((x["on_course"] for x in deds if x.get("caused_loss")), None)
     return {"ceiling": ceiling and ceiling["range"], "inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
-            "finish": row["position"], "expected": exp[kind], "deductions": incidents.deductions(inc, d, s), **_neutralised(evs, row, b, stewards.neutralisations(rev, d, s))}
+            "finish": row["position"], "expected": exp[kind], "deductions": deds, **({"on_course": on_course} if on_course else {}),
+            **_neutralised(evs, row, b, stewards.neutralisations(rev, d, s))}
 
 
 def _neutralised(evs, row, b, steward) -> dict:
@@ -207,7 +210,7 @@ def _score(n, b, d, sessions, plan, judged) -> dict:
             adds = [{"name": k, "value": c["value"] or 0, "ref": "; ".join(c["cites"])} for k, c in j["categories"].items() if c["relevant"]]
             if p.get("inherited_win") and not p.get("matched_leaders_pace"):
                 adds = []  # an inherited win earns additions only if it matched the leaders' pace
-            keys = ("neutralisations", "mechanical_dnf", "lap1_retirement", "deductions", "expected_win", "inherited_win", "matched_leaders_pace")
+            keys = ("neutralisations", "on_course", "mechanical_dnf", "lap1_retirement", "deductions", "expected_win", "inherited_win", "matched_leaders_pace")
             result = scoring.score_session(n, {"session": s, "driver": d, "finish": p["finish"], "expected": p["expected"],
                                                "season": b["season"], "round": b["round"], "additions": adds, **{k: p[k] for k in keys if k in p},
                                                "ceiling": p["ceiling"] and {"range": p["ceiling"], "exceptional": bool(j.get("exceptional_conditions"))}})

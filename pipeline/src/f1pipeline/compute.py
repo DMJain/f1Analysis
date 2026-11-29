@@ -397,6 +397,8 @@ def _expected(drivers, team, pace):
             row[kind] = [min(2 * min(ranks) - 1, field), min(2 * max(ranks), field)] if ranks else None
             row[f"{kind}_basis"] = ("pace and season form" if rank and car["season_form_rank"] else "pace only" if rank else "season form only" if ranks else "unknown")
         row["pit_lane_start"] = drivers[d]["grid"] == 0
+        if row["pit_lane_start"]:  # §11: the range is pace-based already; say why it ignores the grid slot
+            row["race_basis"] += "; pit-lane start (e.g. a parc fermé change): from pace, not the grid slot"
         out[d] = row
     return out
 
@@ -496,7 +498,8 @@ def _context(n, b, drivers, race, unknown):
     prev_season |= {r["driver_id"] for x in b["history"]["circuit"] for r in x["results"] or []}
     this_season = [x["results"] for x in b["history"]["last_5"] if x["season"] == season and x["results"]]
     per = {}
-    for d, r in drivers.items():
+    quali_only = {q["driver_id"]: {"constructor_id": q.get("constructor_id"), "grid": None} for q in b["qualifying"] or []}
+    for d, r in {**quali_only, **drivers}.items():  # a substitute who only qualified still gets his context card
         q = quali_pos.get(d)
         team_raced = [res for res in this_season if any(x["constructor_id"] == r["constructor_id"] for x in res)]
         per[d] = {
@@ -505,7 +508,7 @@ def _context(n, b, drivers, race, unknown):
             "rookie": False if d in prev_season else None,
             "substitute": None if not team_raced else not any(x["driver_id"] == d for res in team_raced for x in res),
             "grid": r["grid"], "qualifying_position": q, "pit_lane_start": r["grid"] == 0,
-            "grid_penalty": None if q is None or r["grid"] == 0 else max(r["grid"] - q, 0),
+            "grid_penalty": None if q is None or not r["grid"] else max(r["grid"] - q, 0),
         }
     timing = (b.get("timing") or {}).get("R")
     weather = None
