@@ -1,0 +1,48 @@
+import { StatusBadge } from "@f1/ui";
+import { revalidatePath } from "next/cache";
+import { pipeline } from "../../lib/pipeline";
+
+type Check = { name: string; status: "pass" | "warn" | "fail"; hint: string };
+type FrameworkStatus = { doc_sha256: string; numbers_sha256: string; confirmed_doc_sha256: string | null; warning: string | null };
+
+async function confirmInSync() {
+  "use server";
+  await pipeline("/settings/framework/confirm", { method: "POST" });
+  revalidatePath("/settings");
+}
+
+export default async function Settings() {
+  const [{ checks }, framework] = await Promise.all([
+    pipeline<{ checks: Check[] }>("/settings/health"),
+    pipeline<FrameworkStatus>("/settings/framework"),
+  ]);
+  return (
+    <main>
+      <h1>Settings</h1>
+
+      <h2>Health checks</h2>
+      <ul>
+        {checks.map((c) => (
+          <li key={c.name}>
+            {c.name}: <StatusBadge status={c.status} /> {c.hint && <span>— {c.hint}</span>}
+          </li>
+        ))}
+      </ul>
+
+      <h2>Framework sync</h2>
+      {framework.warning ? (
+        <form action={confirmInSync}>
+          <p role="alert">{framework.warning}</p>
+          <button type="submit">Confirmed in sync</button>
+        </form>
+      ) : (
+        <p>Framework doc and numbers file confirmed in sync.</p>
+      )}
+      <p>
+        <small>
+          doc {framework.doc_sha256.slice(0, 12)} · numbers {framework.numbers_sha256.slice(0, 12)}
+        </small>
+      </p>
+    </main>
+  );
+}

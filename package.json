@@ -1,0 +1,13 @@
+{
+  "name": "f1-analysis",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:admin": "pnpm --filter admin dev",
+    "dev:pipeline": "uv run --directory pipeline f1pipeline",
+    "test": "pnpm test:py && pnpm test:js",
+    "test:py": "uv run --directory pipeline pytest",
+    "test:js": "pnpm -r --if-present test",
+    "build:site": "pnpm --filter site build"
+  }
+}

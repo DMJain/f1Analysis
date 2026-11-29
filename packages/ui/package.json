@@ -1,0 +1,10 @@
+{
+  "name": "@f1/ui",
+  "private": true,
+  "version": "0.0.0",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "peerDependencies": {
+    "react": "*"
+  }
+}
