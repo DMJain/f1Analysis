@@ -1,0 +1,232 @@
+{
+ "schema_version": 1,
+ "season": 2018,
+ "round": 2,
+ "name": "Bahrain Grand Prix",
+ "date": "2018-04-25",
+ "circuit": "Circuit 2",
+ "locality": "Town",
+ "country": "Country",
+ "version": 2,
+ "data_confidence": "partial",
+ "framework": {
+  "doc_sha256": "abc123",
+  "numbers_sha256": "def456"
+ },
+ "race": {
+  "status": "rated",
+  "score": 7.5,
+  "confidence": "full",
+  "one_liner": "Bahrain Grand Prix one-liner.",
+  "story": "The story of the Bahrain Grand Prix.",
+  "categories": {
+   "battles": {
+    "score": 8,
+    "note": "close fights",
+    "one_liner": "Close all race."
+   }
+  },
+  "breakdown": {
+   "mean": 7.5
+  }
+ },
+ "drivers": [
+  {
+   "driver": "perez",
+   "name": "Sergio Pérez",
+   "team": "racing_point",
+   "confidence": "full",
+   "one_liner": "Brave at turn 1.",
+   "paragraph": "Sergio Pérez paragraph.",
+   "teammate_strength": null,
+   "sessions": {
+    "qualifying": {
+     "status": "rated",
+     "score": 8.0,
+     "confidence": "full",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 7.0
+     },
+     "one_liner": null
+    },
+    "race": {
+     "status": "rated",
+     "score": 8.0,
+     "confidence": "full",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 8.0,
+      "review": {
+       "computed": {
+        "status": "rated",
+        "score": 7.0
+       },
+       "eye_test": {
+        "value": 1,
+        "reason": "the move round the outside at turn 1",
+        "check": null
+       }
+      }
+     },
+     "one_liner": "Brave at turn 1."
+    },
+    "weekend": {
+     "status": "rated",
+     "score": 8.0,
+     "confidence": "full",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 8.0
+     },
+     "one_liner": "Brave at turn 1."
+    }
+   }
+  },
+  {
+   "driver": "ocon",
+   "name": "Esteban Ocon",
+   "team": "racing_point",
+   "confidence": "thin",
+   "one_liner": "Thin data weekend.",
+   "paragraph": "Esteban Ocon paragraph.",
+   "teammate_strength": null,
+   "sessions": {
+    "qualifying": {
+     "status": "rated",
+     "score": 6.5,
+     "confidence": "thin",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 7.0
+     },
+     "one_liner": null
+    },
+    "race": {
+     "status": "rated",
+     "score": 6.5,
+     "confidence": "thin",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 6.5
+     },
+     "one_liner": "Thin data weekend."
+    },
+    "weekend": {
+     "status": "rated",
+     "score": 6.5,
+     "confidence": "thin",
+     "breakdown": {
+      "start": 6.5,
+      "additions": [
+       {
+        "what": "racecraft",
+        "value": 0.5
+       }
+      ],
+      "deductions": [],
+      "rounded": 6.5
+     },
+     "one_liner": "Thin data weekend."
+    }
+   }
+  }
+ ],
+ "teams": [
+  {
+   "team": "racing_point",
+   "status": "rated",
+   "score": 6.5,
+   "confidence": "full",
+   "one_liner": "racing_point had a tidy day.",
+   "paragraph": "racing_point paragraph.",
+   "categories": {
+    "strategy": {
+     "status": "rated",
+     "score": 6.5
+    }
+   },
+   "breakdown": {
+    "mean": 6.5
+   }
+  }
+ ],
+ "stewarding": [
+  {
+   "decision": "5 s time penalty",
+   "verdict": "too_harsh",
+   "lap": 12,
+   "drivers": [
+    "perez"
+   ],
+   "rules": "Art. 33"
+  }
+ ],
+ "benchmark": {
+  "decision_points": [],
+  "drivers": [
+   {
+    "subject": "perez",
+    "ceiling": {
+     "range": [
+      2,
+      4
+     ],
+     "lap": 1,
+     "basis": "pace"
+    }
+   }
+  ],
+  "teams": []
+ },
+ "sources": [
+  {
+   "id": "F1",
+   "kind": "fact",
+   "statement": "Perez pitted under the safety car.",
+   "subject": "perez",
+   "tier": 1,
+   "sources": [
+    {
+     "url": "https://www.fia.com/doc",
+     "outlet": "FIA"
+    }
+   ]
+  }
+ ]
+}

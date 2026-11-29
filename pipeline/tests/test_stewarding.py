@@ -131,8 +131,8 @@ def test_own_analysed_decisions_come_first_as_precedents_in_their_published_vers
     collision(ai)
     finish(ai)
     with season(env, Race()) as c:
+        ok(c.post("/runs/1/publish", json={"confirm": True}))  # v1 published (an older version); the re-rated v2 awaits review
         with storage.connect(env[0].db_path) as conn:
-            conn.execute("UPDATE runs SET status = 'published' WHERE id = 1")  # v1 published; the re-rated v2 awaits review
             conn.execute("UPDATE stewarding SET record = replace(record, 'Panel A', 'Panel B') WHERE run_id = 2")
         run_rounds(c, 2, season=2018)
         wait_until(c, idle)

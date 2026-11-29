@@ -1,0 +1,15 @@
+{
+ "schema_version": 1,
+ "links": [
+  {
+   "from": "force_india",
+   "to": "racing_point",
+   "season": 2018
+  },
+  {
+   "from": "racing_point",
+   "to": "aston_martin",
+   "season": 2021
+  }
+ ]
+}

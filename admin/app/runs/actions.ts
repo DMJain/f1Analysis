@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { pipeline } from "../../lib/pipeline";
+import { PIPELINE_URL, pipeline } from "../../lib/pipeline";
 
 export async function queueRounds(formData: FormData) {
   const all = formData.get("all") === "1";
@@ -63,4 +63,16 @@ export async function rerun(formData: FormData) {
   if (!Number.isInteger(id) || !["driver", "team", "step"].includes(what)) throw new Error("bad re-run");
   const { run_id } = await pipeline<{ run_id: number }>(`/runs/${id}/rerun`, json({ [what]: String(formData.get("name")) }));
   redirect(`/runs/${run_id}`);
+}
+
+// Publish: a 409 (older version, open audit issues) comes back as a question; publishing again with confirm goes ahead.
+export async function publishRun(formData: FormData) {
+  const id = Number(formData.get("run"));
+  if (!Number.isInteger(id)) throw new Error("bad run");
+  const res = await fetch(`${PIPELINE_URL}/runs/${id}/publish`, { cache: "no-store", ...json({ confirm: formData.get("confirm") === "1" }) });
+  const body = await res.json();
+  if (res.status === 409) redirect(`/runs/${id}?${new URLSearchParams({ confirm: body.detail })}`);
+  if (!res.ok) throw new Error(`publish: ${res.status} ${JSON.stringify(body)}`);
+  revalidatePath(`/runs/${id}`);
+  redirect(`/runs/${id}?${new URLSearchParams({ published: body.build_command, backup: body.backup_warning ?? "" })}`);
 }

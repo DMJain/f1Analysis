@@ -3,8 +3,6 @@
 Each test records a race (test_compute.Race), runs it as run 1, acts on it through the API and reads the tabs back.
 """
 
-from f1pipeline import storage
-
 from tests.fakes.ai_cli import RACE_JUDGE, claude_result, judgment, race_judgment, reasons, team_judgment
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
@@ -115,10 +113,8 @@ def test_actions_carry_forward_into_a_rerun_and_an_override_whose_underlying_val
 
 def test_an_action_on_a_published_run_goes_to_a_new_version_and_compare_shows_the_two_side_by_side(env, ai):
     finish(ai)
-    config = env[0]
     with ran(env, Race()) as (c, _):
-        with storage.connect(config.db_path) as conn:
-            conn.execute("UPDATE runs SET status = 'published' WHERE id = 1")  # publishing is ticket 19
+        ok(c.post("/runs/1/publish", json={}))
         seen = len(ai.calls)
         new = ok(act(c, **VER_RACE, action="override", value=6, reason="lucky safety car"))["run_id"]
         wait_until(c, idle)

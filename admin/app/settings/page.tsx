@@ -12,11 +12,21 @@ async function confirmInSync() {
   revalidatePath("/settings");
 }
 
+async function saveBackupFolder(formData: FormData) {
+  "use server";
+  const folder = String(formData.get("folder") ?? "");
+  await pipeline("/settings/backup", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ folder }) });
+  revalidatePath("/settings");
+}
+
+type Backup = { folder: string; last: string | null; error: string | null };
+
 export default async function Settings({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
   const { test } = await searchParams;
-  const [{ checks }, framework] = await Promise.all([
+  const [{ checks }, framework, backup] = await Promise.all([
     pipeline<{ checks: Check[] }>("/settings/health"),
     pipeline<FrameworkStatus>("/settings/framework"),
+    pipeline<Backup>("/settings/backup"),
   ]);
   return (
     <main>
@@ -32,6 +42,19 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </ul>
 
       <LLMSettingsForm test={test} />
+
+      <h2>Backups</h2>
+      <form action={saveBackupFolder}>
+        <label>
+          Backup folder <input name="folder" defaultValue={backup.folder} size={60} />
+        </label>{" "}
+        <button type="submit">Save</button>
+      </form>
+      <p>
+        The database is backed up here on every publish and once a day while the admin runs; the last 30 copies are kept.
+        Last backup: {backup.last ?? "never"}.
+      </p>
+      {backup.error && <p role="alert">{backup.error}</p>}
 
       <h2>Framework sync</h2>
       {framework.warning ? (

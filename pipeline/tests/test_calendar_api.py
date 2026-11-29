@@ -65,6 +65,7 @@ def env(tmp_path):
         doc_path=REPO / "F1 Retrospective Rating Framework (2010–).md",
         numbers_path=REPO / "framework.yaml",
         data_dir=tmp_path / "data",
+        export_dir=tmp_path / "export",
         transport=transport,
         clock=clock,
         sleep=clock.sleep,

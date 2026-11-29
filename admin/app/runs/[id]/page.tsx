@@ -1,5 +1,5 @@
 import { pipeline } from "../../../lib/pipeline";
-import { rerun, reviewAction } from "../actions";
+import { publishRun, rerun, reviewAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -62,11 +62,34 @@ type RaceRow = {
   stewarding: { [key: string]: Json }[] | null;
 };
 
+// Publish: one published run per round; an older version or open audit issues ask first. There is no unpublish.
+function Publish({ run, confirm, published, backup }: { run: Run; confirm?: string; published?: string; backup?: string }) {
+  const form = (yes: boolean, label: string) => (
+    <form action={publishRun}>
+      <input type="hidden" name="run" value={run.id} />
+      {yes && <input type="hidden" name="confirm" value="1" />}
+      <button>{label}</button>
+    </form>
+  );
+  return (
+    <section>
+      {published && <p role="status">Published. Rebuild the site with <code>{published}</code>, then deploy the <code>site/out</code> folder.</p>}
+      {backup && <p role="alert">{backup}</p>}
+      {confirm && <><p role="alert">{confirm}</p>{form(true, "Publish anyway")}</>}
+      {!confirm && ["needs_review", "superseded"].includes(run.status) && form(false, "Publish")}
+      <p><small>Unpublishing isn&apos;t supported: publishing a newer version of this round is the only way to replace a published one.</small></p>
+    </section>
+  );
+}
+
 type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json; counts: Record<string, Json>; note: string } };
 
 // Round review: the Race tab, the Drivers and Teams tabs, Stewarding, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
-export default async function RoundReview({ params }: { params: Promise<{ id: string }> }) {
+export default async function RoundReview({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ confirm?: string; published?: string; backup?: string }>;
+}) {
   const { id } = await params;
+  const { confirm, published, backup } = await searchParams;
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
@@ -84,6 +107,7 @@ export default async function RoundReview({ params }: { params: Promise<{ id: st
       </h1>
       <p>Data confidence: {run.data_confidence ?? "unknown"} · {run.reason} run{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""} · <a href={`/runs/${id}/sources`}>Sources</a></p>
       {run.warning && <p><strong>Warning:</strong> {run.warning}</p>}
+      <Publish run={run} confirm={confirm} published={published} backup={backup} />
       <form action={rerun}>
         <input type="hidden" name="run" value={run.id} />
         <input type="hidden" name="what" value="step" />

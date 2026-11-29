@@ -1,0 +1,22 @@
+{
+ "schema_version": 1,
+ "team": "force_india",
+ "entries": [
+  {
+   "season": 2018,
+   "round": 1,
+   "race": "Australian Grand Prix",
+   "status": "rated",
+   "score": 6.5,
+   "one_liner": "force_india had a tidy day."
+  }
+ ],
+ "previous": [],
+ "next": [
+  {
+   "from": "force_india",
+   "to": "racing_point",
+   "season": 2018
+  }
+ ]
+}

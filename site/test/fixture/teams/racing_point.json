@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "team": "racing_point",
+ "entries": [
+  {
+   "season": 2018,
+   "round": 2,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 6.5,
+   "one_liner": "racing_point had a tidy day."
+  }
+ ],
+ "previous": [
+  {
+   "from": "force_india",
+   "to": "racing_point",
+   "season": 2018
+  }
+ ],
+ "next": [
+  {
+   "from": "racing_point",
+   "to": "aston_martin",
+   "season": 2021
+  }
+ ]
+}

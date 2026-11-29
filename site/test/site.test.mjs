@@ -1,0 +1,73 @@
+// Seam 4: build the static site from the fixed fixture export and read the pages it wrote.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
+const OUT = join(SITE, "out");
+const page = (path) => readFileSync(join(OUT, path), "utf-8");
+const text = (path) => page(path).replace(/<!-- -->/g, "");
+
+before(() => {
+  execFileSync(process.execPath, [join(SITE, "node_modules", "next", "dist", "bin", "next"), "build"], {
+    cwd: SITE, env: { ...process.env, SITE_DATA_DIR: join(SITE, "test", "fixture") }, stdio: "inherit",
+  });
+});
+
+test("home lists the seasons and the season page is its calendar", () => {
+  assert.match(text("index.html"), /href="\/seasons\/2018\/?"/);
+  const season = text("seasons/2018.html");
+  assert.match(season, /Australian Grand Prix/);
+  assert.match(season, /href="\/rounds\/2018-1\/?"/);
+  assert.match(season, /Chinese Grand Prix/); // in the calendar, not analysed yet
+  assert.doesNotMatch(season, /href="\/rounds\/2018-3/);
+});
+
+test("a round shows the story, scores, one-liners, breakdowns, confidence, the owner's override and eye test with reasons", () => {
+  const r1 = text("rounds/2018-1.html");
+  for (const want of ["The story of the Australian Grand Prix.", "7.5", "Lucky with the safety car.", "force_india had a tidy day.",
+    "he was lucky the safety car came", "computed 8.5", "Data confidence: partial", "too_harsh", "Perez pitted under the safety car.",
+    "https://www.fia.com/doc", "Close all race."]) {
+    assert.ok(r1.includes(want), `round 1 is missing ${want}`);
+  }
+  assert.match(r1, /<details/); // each score expands to its breakdown
+  const r2 = text("rounds/2018-2.html");
+  assert.ok(r2.includes("the move round the outside at turn 1") && r2.includes("Eye test"));
+  assert.ok(r2.includes("thin"));
+});
+
+test("driver and team pages show scores across seasons and renamed teams link through the lineage", () => {
+  const perez = text("drivers/perez.html");
+  assert.ok(perez.includes("Australian Grand Prix") && perez.includes("Bahrain Grand Prix"));
+  assert.match(perez, /href="\/teams\/force_india\/?"/);
+  const fi = text("teams/force_india.html");
+  assert.match(fi, /href="\/teams\/racing_point\/?"/);
+  assert.match(text("teams/racing_point.html"), /href="\/teams\/force_india\/?"/);
+});
+
+test("the methodology page shows the framework", () => {
+  assert.ok(text("methodology.html").includes("Every driver starts from Expected."));
+});
+
+test("nothing outside the export appears", () => {
+  for (const path of ["index.html", "rounds/2018-1.html", "drivers/perez.html"]) {
+    assert.doesNotMatch(page(path), /needs_review|127\.0\.0\.1|PIPELINE_URL/);
+  }
+});
+
+test("the boundary check fails a site that imports the admin or the pipeline", () => {
+  const check = (dir) => spawnSync(process.execPath, [join(SITE, "scripts", "check-boundary.mjs"), dir], { encoding: "utf-8" });
+  assert.equal(check(SITE).status, 0, check(SITE).stderr);
+  for (const bad of ['import { pipeline } from "../../admin/lib/pipeline";', 'const x = require("../pipeline/src/f1pipeline/app.py");']) {
+    const dir = mkdtempSync(join(tmpdir(), "site-boundary-"));
+    mkdirSync(join(dir, "app"));
+    writeFileSync(join(dir, "app", "page.tsx"), bad);
+    const res = check(dir);
+    assert.notEqual(res.status, 0, bad);
+    assert.match(res.stderr, /admin|pipeline/);
+  }
+});

@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "season": 2018,
+ "rounds": [
+  {
+   "round": 1,
+   "name": "Australian Grand Prix",
+   "date": "2018-03-25",
+   "circuit": "Circuit 1",
+   "country": "Country",
+   "published": {
+    "version": 2,
+    "race_score": 7.5,
+    "data_confidence": "partial"
+   }
+  },
+  {
+   "round": 2,
+   "name": "Bahrain Grand Prix",
+   "date": "2018-04-25",
+   "circuit": "Circuit 2",
+   "country": "Country",
+   "published": {
+    "version": 2,
+    "race_score": 7.5,
+    "data_confidence": "partial"
+   }
+  },
+  {
+   "round": 3,
+   "name": "Chinese Grand Prix",
+   "date": "2018-04-15",
+   "circuit": "Circuit 3",
+   "country": "China",
+   "published": null
+  }
+ ]
+}

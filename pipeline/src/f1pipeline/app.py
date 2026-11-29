@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import audit, benchmark, bundle, calendar, drivers, health, incidents, llm, race, research, review, runs, source_gate, stewards, storage, teams
+from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, health, incidents, llm, publish, race, research, review, runs, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -35,6 +35,7 @@ class Config:
     numbers_path: Path = REPO_ROOT / "framework.yaml"
     voice_path: Path = REPO_ROOT / "voice.md"  # the owner's voice reference, read by the Writer at run time
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("F1_DATA_DIR", REPO_ROOT / "data")))
+    export_dir: Path = REPO_ROOT / "site" / "data"  # the published JSON the site builds from (committed)
     commands: dict[str, list[str]] = field(default_factory=lambda: {"uv": ["uv"], "claude": ["claude"], "opencode": ["opencode"]})
     transport: httpx.BaseTransport | None = None  # None: real network; tests pass a FakeTransport
     clock: Callable[[], float] = time.time
@@ -54,10 +55,18 @@ def create_app(config: Config) -> FastAPI:
     fastf1 = config.fastf1 or FastF1(config.data_dir / "fastf1")
     worker = runs.Worker(config, fetch, fastf1)
 
+    async def daily_backups():  # the first check ran at startup
+        while True:
+            await asyncio.sleep(3600)
+            await asyncio.to_thread(backups.daily, config)
+
     @asynccontextmanager
     async def lifespan(app):
         worker.start()
+        await asyncio.to_thread(backups.daily, config)
+        task = asyncio.create_task(daily_backups())
         yield
+        task.cancel()
         worker.stop()
 
     app = FastAPI(title="f1pipeline", lifespan=lifespan)
@@ -110,6 +119,17 @@ def create_app(config: Config) -> FastAPI:
             return {"ok": True, "output": llm.call(config, llm.TEST_AGENT, "settings", {"say": "ok"})}
         except Exception as exc:
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    @app.get("/settings/backup")
+    def backup_settings():
+        with storage.connect(config.db_path) as conn:
+            return backups.status(conn)
+
+    @app.put("/settings/backup")
+    def save_backup_settings(body: BackupSettings):
+        with storage.connect(config.db_path) as conn:
+            storage.set_setting(conn, backups.FOLDER_KEY, body.folder.strip())
+        return backup_settings()
 
     @app.get("/llm/calls")
     def llm_calls(run_id: int | None = None):
@@ -351,6 +371,17 @@ def create_app(config: Config) -> FastAPI:
         worker.wake.set()
         return {"run_id": target}
 
+    @app.post("/runs/{run_id}/publish")
+    def publish_run(run_id: int, body: Publish):
+        """Publish a reviewed run: the round's old published run is superseded, the site export rewritten, the database backed up."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            try:
+                run = publish.publish(config, conn, run_id, body.confirm)
+            except runs.Refused as exc:
+                raise HTTPException(exc.status, str(exc))
+        return {"run": run, "backup_warning": backups.backup(config), "build_command": publish.BUILD_COMMAND}
+
     @app.get("/runs/{run_id}/actions")
     def review_actions(run_id: int):
         with storage.connect(config.db_path) as conn:
@@ -404,6 +435,14 @@ class Action(BaseModel):
     field: str | None = None  # edit: one_liner | paragraph
     value: float | str
     reason: str | None = None
+
+
+class Publish(BaseModel):
+    confirm: bool = False  # needed for an older version or open audit issues
+
+
+class BackupSettings(BaseModel):
+    folder: str
 
 
 class Rerun(BaseModel):
