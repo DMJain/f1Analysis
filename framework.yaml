@@ -52,6 +52,10 @@ pattern_rule_min_repeats: 3  # §5.2
 
 mechanical_dnf_min_distance: 0.25   # §11
 
+points_system:               # §11 points-system changes, feed the stakes factor
+  double_points_rounds: ["2014-19"]      # "season-round": Abu Dhabi 2014
+  fastest_lap_point_seasons: [2019, 2024]
+
 pace:                        # §2.3
   clean_air_gap_s: 2.0
   fuel_effect_s_per_kg: 0.03
@@ -68,6 +72,14 @@ team_weights:                # §6
   car_fit_upgrades: 0.5
   driver_management: 1
 customer_pu_failure_share: 0.5   # §6
+# §6 says pit stops and reliability are computed but gives no mapping to 1–10.
+# Starting values (not in the doc yet), to tune in the pilot:
+pit_stop_scoring:            # §6: score = at_median + (era median − mean stop s) × per_second
+  at_median: 6.5
+  per_second: 2
+reliability_scoring:         # §6: score = no_failures − counted failures × per_failure
+  no_failures: 10
+  per_failure: 4
 
 race_weights:                # §7
   fight_for_win: 1
