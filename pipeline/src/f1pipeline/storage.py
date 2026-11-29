@@ -36,6 +36,7 @@ MIGRATIONS = [
         provider TEXT NOT NULL, model TEXT NOT NULL, prompt_sha256 TEXT NOT NULL, started_at TEXT NOT NULL,
         duration_ms INTEGER NOT NULL, cost_usd REAL, raw_output TEXT NOT NULL, error TEXT
     );""",
+    "ALTER TABLE runs ADD COLUMN data_confidence TEXT CHECK (data_confidence IN ('full', 'partial', 'thin'));",
     # Source gate (ticket 09). No FK to rounds on observations: the calendar may drop a round that has notes.
     """CREATE TABLE observations (
         season INTEGER NOT NULL, round INTEGER NOT NULL, text TEXT NOT NULL, updated_at TEXT NOT NULL,

@@ -31,8 +31,8 @@ def with_workflow(monkeypatch, steps):
     """Run the real fetch step, then the given agent steps: steps(ctx). Stands in for the agents ticket 07 adds."""
     real = runs.workflow
 
-    def workflow(ctx, fetcher):
-        real(ctx, fetcher)
+    def workflow(ctx, fetcher, fastf1):
+        real(ctx, fetcher, fastf1)
         steps(ctx)
 
     monkeypatch.setattr(runs, "workflow", workflow)

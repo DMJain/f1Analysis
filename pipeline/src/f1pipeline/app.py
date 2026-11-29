@@ -15,7 +15,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from f1pipeline import calendar, health, llm, runs, storage
+from f1pipeline import bundle, calendar, health, llm, runs, storage
+from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
 
@@ -34,6 +35,7 @@ class Config:
     transport: httpx.BaseTransport | None = None  # None: real network; tests pass a FakeTransport
     clock: Callable[[], float] = time.time
     sleep: Callable[[float], None] = time.sleep
+    fastf1: object | None = None  # None: the real FastF1 adapter (cache in <data_dir>/fastf1); tests pass a FakeFastF1
     llm_timeout: float = 600.0  # seconds per AI CLI call before it is killed
 
     @property
@@ -45,7 +47,8 @@ def create_app(config: Config) -> FastAPI:
     load_framework(config.doc_path, config.numbers_path)  # invalid numbers stop startup
     storage.migrate(config.db_path)
     fetch = FetchClient(config.data_dir / "cache", config.transport, config.clock, config.sleep)
-    worker = runs.Worker(config, fetch)
+    fastf1 = config.fastf1 or FastF1(config.data_dir / "fastf1")
+    worker = runs.Worker(config, fetch, fastf1)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -118,6 +121,16 @@ def create_app(config: Config) -> FastAPI:
             rounds = calendar.load_season(fetch, conn, season, now)
             latest = runs.latest_by_round(conn, season)
         return {"season": season, "rounds": [{**r, "run": latest.get(r["round"])} for r in rounds]}
+
+    @app.post("/rounds/{season}/{rnd}/refresh")
+    def refresh_round(season: int, rnd: int):
+        try:
+            b = bundle.refresh(config, fetch, fastf1, season, rnd)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc))
+        except httpx.TransportError as exc:
+            raise HTTPException(503, f"offline: {exc}")
+        return {"season": season, "round": rnd, "data_confidence": b["data_confidence"], "unknown": b["unknown"], "fetch_log": b["fetch_log"]}
 
     @app.post("/runs")
     def queue_runs(body: QueueRequest):
