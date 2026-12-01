@@ -41,6 +41,13 @@ def sentences(bounds=PARAGRAPH) -> dict:
     return {"type": "array", "minItems": bounds[0], "maxItems": bounds[1], "items": SENTENCE}
 
 
+def uncited(x):
+    """The writer's input without the judges' `cites`/`ref`: they point into the judges' input, so the writer can't cite them."""
+    if isinstance(x, dict):
+        return {k: uncited(v) for k, v in x.items() if k not in ("cites", "ref")}
+    return [uncited(v) for v in x] if isinstance(x, list) else x
+
+
 def check(inputs):
     """The writer's extra validation: every sentence's cites resolve in `inputs`."""
     known = set(citable(inputs))

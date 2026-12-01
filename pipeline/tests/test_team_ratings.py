@@ -71,6 +71,8 @@ def test_team_judges_run_beside_driver_judges_with_their_rubric_and_no_scores_in
         assert '"score"' not in json.dumps(agent_input(x))
     writes = [c for c in ai.calls if TEAM_WRITER in c["stdin"]]
     assert sorted(agent_input(x)["rated"] for x in writes) == ["writer:team:ferrari", "writer:team:red_bull", "writer:team:williams"]
+    # the judges' cites point into the judges' input; a writer that copied them would fail its cite check
+    assert all('"cites"' not in json.dumps(agent_input(x)) and '"ref"' not in json.dumps(agent_input(x)) for x in writes)
 
 
 def test_a_double_dnf_assesses_each_failure_for_team_control_and_a_customer_pu_failure_counts_half(env, ai):

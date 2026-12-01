@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from f1pipeline import llm
 from f1pipeline.framework import load_framework
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import JUDGE, WRITER, claude_result, default_agents, judgment, reasons
@@ -100,13 +101,14 @@ def test_one_judge_call_per_driver_per_session_in_parallel_with_rubric_from_the_
         ok(c.get("/runs/1/drivers"))
     calls = judge_calls(ai)
     assert sorted(agent_input(x)["rated"] for x in calls) == sorted(f"{d}:{s}" for d in TEAMS for s in ("qualifying", "race"))
-    assert ai.max_overlap() == 3  # the concurrency limit
+    assert 1 < ai.max_overlap() <= llm.DEFAULT_CONCURRENCY  # parallel, within the limit (the exact limit: test_llm_runner)
     fw = load_framework(env[0].doc_path, env[0].numbers_path)
     first = calls[0]
     for ref in ("§1", "§4", "§11"):
         assert fw.section(ref).rstrip() in first["stdin"]
     argv = first["argv"]
     assert argv[argv.index("--tools") + 1] == "" and "--allowedTools" not in argv  # no tools for judges
+    assert argv[argv.index("--effort") + 1] == "low"
     for x in calls:
         inp = agent_input(x)
         assert '"score"' not in json.dumps(inp)  # no driver's scores in any judge's input
@@ -135,6 +137,7 @@ def test_the_writer_gets_the_voice_reference_and_the_framework_rules(env, ai):
     assert "# Voice reference" in voice and voice.rstrip() in writes[0]["stdin"]
     inp = agent_input(writes[0])
     assert {s["session"] for s in inp["sessions"]} == {"qualifying", "race", "weekend"}
+    assert all('"cites"' not in json.dumps(agent_input(x)) and '"ref"' not in json.dumps(agent_input(x)) for x in writes)
 
 
 def rename(transport, url, old, new):

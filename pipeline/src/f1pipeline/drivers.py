@@ -99,7 +99,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: di
 
     voice = ctx.config.voice_path.read_text(encoding="utf-8")
     prompt = WRITER_INSTRUCTIONS + voice + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC)
-    win = {d: _writer_input(d, info[d], rows[d]) for d in drivers}
+    win = {d: writing.uncited(_writer_input(d, info[d], rows[d])) for d in drivers}
     with ThreadPoolExecutor(POOL) as pool:
         written = list(pool.map(lambda d: ctx.agent(llm.Agent("writer", prompt, writer_schema(sessions), check=writing.check(win[d])), d, win[d]), drivers))
     with storage.connect(ctx.config.db_path) as conn:

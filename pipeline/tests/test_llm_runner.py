@@ -117,7 +117,7 @@ def test_opencode_reply_failing_the_schema_is_rejected_by_our_validator(ai, api,
 
 def test_settings_mark_opencode_unverified_and_hold_provider_model_override_concurrency(api):
     s = ok(api.get("/settings/llm"))
-    assert (s["provider"], s["model"], s["agent_models"], s["concurrency"]) == ("claude", "haiku", {}, 3)
+    assert (s["provider"], s["model"], s["agent_models"], s["concurrency"]) == ("claude", "haiku", {}, 8)
     assert s["providers"]["opencode"]["note"] == "unverified until installed"
     s = ok(api.put("/settings/llm", json={"provider": "claude", "model": "sonnet", "agent_models": {"writer": "opus"}, "concurrency": 5}))
     assert (s["model"], s["agent_models"], s["concurrency"]) == ("sonnet", {"writer": "opus"}, 5)
@@ -205,6 +205,7 @@ def test_not_logged_in_fails_fast_with_a_log_in_message(ai, api, monkeypatch):
 def test_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypatch):
     _, claude, _ = ai
     claude.reply("", claude_result({"verdict": "x"}), delay=0.4)
+    ok(api.put("/settings/llm", json={"provider": "claude", "model": "haiku", "concurrency": 3}))
 
     def parallel(ctx):
         with ThreadPoolExecutor(8) as pool:

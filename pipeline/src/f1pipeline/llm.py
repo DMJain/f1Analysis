@@ -22,7 +22,7 @@ from f1pipeline import storage
 
 DEFAULT_PROVIDER = "claude"
 DEFAULT_MODEL = "haiku"
-DEFAULT_CONCURRENCY = 3
+DEFAULT_CONCURRENCY = 8
 PROVIDERS = {
     "claude": {"label": "Claude Code CLI", "note": ""},
     "opencode": {"label": "opencode", "note": "unverified until installed"},
@@ -170,7 +170,7 @@ def _mcp(agent: Agent) -> dict:
 
 def _claude(cmd, agent: Agent, model: str):
     builtin = [t for t in agent.tools if not t.startswith("mcp__")]
-    argv = [*cmd, "-p", "--model", model, "--output-format", "json", "--json-schema", json.dumps(agent.schema),
+    argv = [*cmd, "-p", "--model", model, "--effort", "low", "--output-format", "json", "--json-schema", json.dumps(agent.schema),
             "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": _mcp(agent)}),
             "--tools", ",".join(builtin)]
     if agent.tools:
