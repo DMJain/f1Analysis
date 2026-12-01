@@ -12,11 +12,11 @@ from f1pipeline import server
 from f1pipeline.app import Config, create_app
 from f1pipeline.framework import FrameworkError
 from tests.fakes import FakeAICli
+from tests.test_calendar_api import EMPTY_VOICE
 
 REPO = Path(__file__).resolve().parents[2]
 DOC = REPO / "F1 Retrospective Rating Framework (2010–).md"
 NUMBERS = REPO / "framework.yaml"
-VOICE = REPO / "voice.md"
 CHANGED = "framework changed: check numbers file"
 
 
@@ -33,7 +33,7 @@ def setup(tmp_path):
     opencode = FakeAICli(tmp_path / "opencode")
     opencode.reply("--version", "1.0.0")
     voice = tmp_path / "voice.md"
-    voice.write_text(VOICE.read_text(encoding="utf-8").replace("<!-- The owner's", "So that was Vegas. <!-- The owner's"), encoding="utf-8")
+    voice.write_text(EMPTY_VOICE.replace("<!-- The owner's", "So that was Vegas. <!-- The owner's"), encoding="utf-8")
     config = Config(
         doc_path=doc,
         numbers_path=NUMBERS,
@@ -111,7 +111,7 @@ def test_health_checks_all_pass(setup):
 
 def test_an_empty_voice_sample_slot_warns_that_the_writer_works_from_the_rules_alone(setup):
     config, _ = setup
-    config.voice_path.write_text(VOICE.read_text(encoding="utf-8"), encoding="utf-8")  # the repo's voice.md: the slot is still empty
+    config.voice_path.write_text(EMPTY_VOICE, encoding="utf-8")  # the sample slot empty
     result = checks(config)["voice_sample"]
     assert result["status"] == "warn" and "voice.md" in result["hint"]
 

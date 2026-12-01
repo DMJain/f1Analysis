@@ -8,7 +8,6 @@ import json
 
 import pytest
 
-from f1pipeline.app import REPO_ROOT
 from f1pipeline.framework import load_framework
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import JUDGE, WRITER, claude_result, default_agents, judgment, reasons
@@ -110,8 +109,8 @@ def test_the_writer_gets_the_voice_reference_and_the_framework_rules(env, ai):
         ok(c.get("/runs/1/drivers"))
     writes = [x for x in ai.calls if WRITER in x["stdin"]]
     assert len(writes) == len(TEAMS)
-    voice = (REPO_ROOT / "voice.md").read_text(encoding="utf-8")
-    assert "Las Vegas 2026" in voice and voice.rstrip() in writes[0]["stdin"]
+    voice = env[0].voice_path.read_text(encoding="utf-8")
+    assert "# Voice reference" in voice and voice.rstrip() in writes[0]["stdin"]
     inp = agent_input(writes[0])
     assert {s["session"] for s in inp["sessions"]} == {"qualifying", "race", "weekend"}
 

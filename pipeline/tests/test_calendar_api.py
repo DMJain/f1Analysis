@@ -14,6 +14,8 @@ from tests.fakes.ai_cli import claude_result, default_agents
 
 REPO = Path(__file__).resolve().parents[2]
 BASE = "https://api.jolpi.ca/ergast/f1"
+# the repo's voice.md with the sample slot emptied: tests run on the default story length unless they paste a sample
+EMPTY_VOICE = (REPO / "voice.md").read_text(encoding="utf-8").split("## Sample", 1)[0] + "## Sample\n\n<!-- The owner's sample goes here. -->\n"
 
 
 def season_url(season):
@@ -61,8 +63,11 @@ def research_cli(tmp_path):
 def env(tmp_path):
     transport = FakeTransport()
     clock = Clock(datetime(2026, 11, 29, 12, tzinfo=UTC))
+    voice = tmp_path / "voice.md"
+    voice.write_text(EMPTY_VOICE, encoding="utf-8")
     config = Config(
         doc_path=REPO / "F1 Retrospective Rating Framework (2010–).md",
+        voice_path=voice,
         numbers_path=REPO / "framework.yaml",
         data_dir=tmp_path / "data",
         export_dir=tmp_path / "export",

@@ -6,10 +6,9 @@ GET /runs/{id}/race.
 
 import json
 
-from f1pipeline.app import REPO_ROOT
 
 from tests.fakes.ai_cli import RACE_JUDGE, RACE_WRITER, TEAM_WRITER, WRITER, claude_result, race_judgment, race_writing, sentence
-from tests.test_calendar_api import BASE, env  # noqa: F401 (env is a fixture)
+from tests.test_calendar_api import BASE, EMPTY_VOICE, env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_driver_ratings import agent_input, ai, finish  # noqa: F401 (ai is a fixture)
 from tests.test_events import FIA, researched
@@ -17,7 +16,6 @@ from tests.test_runs_api import ok, page
 from tests.test_stewarding import PENALTY, collision, decision, precedent, stewards_reply
 
 
-VOICE = REPO_ROOT / "voice.md"
 
 
 def calls(ai, prefix):
@@ -151,7 +149,7 @@ def test_with_the_owners_sample_pasted_the_writer_reads_it_and_the_story_is_abou
     config, _, _ = env
     spoken = "So, Vegas. Max took pole. Then he binned it at turn one. Lando picked it up. Kudos to him. Shame on the strategy wall. Wild night. That's Vegas."
     config.voice_path = tmp_path / "voice.md"
-    config.voice_path.write_text(VOICE.read_text(encoding="utf-8").replace("<!-- The owner's", f"{spoken}\n<!-- The owner's"), encoding="utf-8")
+    config.voice_path.write_text(EMPTY_VOICE.replace("<!-- The owner's", f"{spoken}\n<!-- The owner's"), encoding="utf-8")
     ai.reply(RACE_WRITER, claude_result(race_writing(story=[sentence("Twelve is too long for this sample.", "score")] * 12)), once=True)
     ai.reply(RACE_WRITER, claude_result(race_writing(story=[sentence("Eight fits.", "score")] * 8)))
     finish(ai)
