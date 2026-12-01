@@ -153,7 +153,7 @@ def _plan(n, b, data, log, inc, bench, d, s, table, info, rev=None) -> dict:
         inputs["benchmark"] = benchmark.for_driver(bench, d)
     if s != "qualifying":
         inputs["track_difficulty"] = data.get("track_difficulty")
-    ceiling = (inputs.get("benchmark") or {}).get("ceiling")  # shortcut: race only; qualifying and sprint have no Benchmark yet
+    ceiling = (inputs.get("benchmark") or {}).get("ceiling")  # §9: Ceiling caps are race-only; qualifying and sprint have none
     deds = incidents.deductions(inc, d, s)
     on_course = next((x["on_course"] for x in deds if x.get("caused_loss")), None)
     return {"ceiling": ceiling and ceiling["range"], "inputs": inputs, "statuses": [scoring.NR, scoring.NA] if no_time else [scoring.RATED, scoring.NR, scoring.NA],
@@ -183,17 +183,18 @@ def _wins(plan, info, data) -> None:
     pace = {d: ((p or {}).get("race") or {}).get("delta_to_field_s") for d, p in ((data.get("pace") or {}).get("drivers") or {}).items()}
     for s in ("race", "sprint"):
         rated = {d: p for (d, x), p in plan.items() if x == s and "inputs" in p}
-        ctl = {d: int(p["finish"]) + sum(x["adjust"] for x in p["neutralisations"]) for d, p in rated.items()}
+        # §1: the controlled result, on-course rule included (a driver on course for the win counts as the winner)
+        ctl = {d: p.get("on_course") or int(p["finish"]) + sum(x["adjust"] for x in p["neutralisations"]) for d, p in rated.items()}
         for d, p in rated.items():
             if ctl[d] != 1:
                 continue
             robbed = [x for x in rated if x != d and ctl[x] == 1 and int(rated[x]["finish"]) > 1]
             if robbed:
                 p["inherited_win"] = True
-                # shortcut: "matched the leaders' pace" = race pace no slower than theirs; unknown pace counts as not matched
+                # §1: matched the leaders' pace = race pace no slower than theirs; unknown pace counts as not matched
                 p["matched_leaders_pace"] = pace.get(d) is not None and all(pace.get(x) is not None and pace[d] <= pace[x] for x in robbed)
             mate = next((x for x in rated if x != d and info[x]["team"] == info[d]["team"]), None)
-            # shortcut: "teammate close behind" = teammate finished P2; upgrade to a time gap when the owner sets one
+            # §1: teammate close behind = teammate finished P2
             p["expected_win"] = p["expected"][0] == 1 and mate is not None and int(rated[mate]["finish"]) == 2
 
 

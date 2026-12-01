@@ -165,3 +165,16 @@ def test_an_inherited_win_earns_no_additions_and_a_neutralisation_past_p1_is_cla
     assert (perez["score"], perez["breakdown"]["start"]["row"], perez["breakdown"]["additions"]) == (8.0, "win", [])
     assert controlled(drivers, "sainz") == 1 and drivers["sainz"]["sessions"]["race"]["status"] == "rated"
     assert drivers["sainz"]["sessions"]["race"]["breakdown"]["neutralisations"][-1]["adjust"] == 3
+
+
+def test_a_driver_on_course_for_the_win_counts_as_the_winner_in_the_win_checks(env, ai):
+    ai.reply(INCIDENTS, claude_result({"incidents": [
+        incident(5, [{**party("verstappen", 100), "on_course_for": 1}], "moderate", 1.0, mistake="spin")]}))
+    finish(ai)
+    r = Race()
+    r.classified = ["leclerc", "perez", "verstappen", "sainz", "albon", "sargeant"]  # verstappen spun from the lead to P3
+    with ran(env, r) as (c, _):
+        drivers = by_driver(c)
+    v = drivers["verstappen"]["sessions"]["race"]["breakdown"]
+    # §1: the win checks use the on-course result: Expected P1, teammate perez P2 -> an expected win
+    assert (v["start"]["controlled_position"], v["start"]["row"]) == (1, "expected_win")
