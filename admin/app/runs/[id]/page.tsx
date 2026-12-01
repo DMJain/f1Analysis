@@ -1,15 +1,21 @@
+import Link from "next/link";
+import { Icons, countryTheme, teamName, teamStripe, themeVars } from "@f1/ui";
 import { pipeline } from "../../../lib/pipeline";
+import { Chip, Plate } from "../../ui/chip";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { FeedbackForm } from "./feedback";
+import css from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Run = {
-  id: number; season: number; round: number; version: number; status: string; data_confidence: string | null;
+  id: number; season: number; round: number; version: number; status: string; data_confidence: string | null; error: string | null;
   reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[]; calibration_notes: number[];
+  provider: string | null; model: string | null; doc_sha256: string; created_at: string;
 };
 type Feedback = { id: number; run_id: number; on_run_id: number; kind: string; subject: string; session: string; field: string; text: string; fact: boolean; calibration_note_id: number | null };
+type CalendarRound = { round: number; name: string; country: string | null; run: { id: number; version: number; status: string } | null };
 
 const SECTIONS: [string, string][] = [
   ["context", "Context card"],
@@ -34,6 +40,7 @@ type DriverRow = {
   sessions: Record<string, Rating>;
 };
 const SESSIONS = ["qualifying", "sprint", "race", "weekend"];
+const SESSION_LABEL: Record<string, string> = { qualifying: "Quali", sprint: "Sprint", race: "Race", weekend: "Weekend" };
 type Decision = { lap: number | null; area: string; ideal: string; real: string | null; cost_positions: number | null; cost_s: number | null; expected_value: string };
 type BenchRow = { subject: string; ceiling: { range: [number, number]; lap: number; basis: string } | null; actual: Json; ideal: Decision[]; divergences: Decision[] };
 type Bench = { decision_points: Json; drivers: BenchRow[]; teams: BenchRow[] };
@@ -64,38 +71,24 @@ type RaceRow = {
   stewarding: { [key: string]: Json }[] | null;
 };
 
-// Publish: one published run per round; an older version or open audit issues ask first. There is no unpublish.
-function Publish({ run, confirm, published, backup, script }: { run: Run; confirm?: string; published?: string; backup?: string; script?: string }) {
-  const form = (yes: boolean, label: string) => (
-    <form action={publishRun}>
-      <input type="hidden" name="run" value={run.id} />
-      {yes && <input type="hidden" name="confirm" value="1" />}
-      <button>{label}</button>
-    </form>
-  );
-  return (
-    <section>
-      {published && <p role="status">Published. Rebuild the site with <code>{published}</code>, then deploy the <code>site/out</code> folder.</p>}
-      {backup && <p role="alert">{backup}</p>}
-      {confirm && <><p role="alert">{confirm}</p>{form(true, "Publish anyway")}</>}
-      {!confirm && ["needs_review", "superseded"].includes(run.status) && form(false, "Publish")}
-      {["needs_review", "published", "superseded"].includes(run.status) && (
-        <form action={exportScript}><input type="hidden" name="run" value={run.id} /><button>Export script</button></form>
-      )}
-      {script && <p role="status">Script written to <code>{script}</code>.</p>}
-      <p><small>Unpublishing isn&apos;t supported: publishing a newer version of this round is the only way to replace a published one.</small></p>
-    </section>
-  );
-}
-
 type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json; counts: Record<string, Json>; note: string } };
+type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
+type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
 
-// Round review: the Race tab, the Drivers and Teams tabs, Stewarding, Events, the Benchmark tab, then the Data panel (every number the compute step produced).
+const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "audit", "data"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABEL: Record<Tab, string> = {
+  drivers: "Drivers", teams: "Teams", race: "Race", stewarding: "Stewarding", events: "Events", benchmark: "Benchmark", audit: "Audit", data: "Data",
+};
+
+// Round review as a proof sheet: left, the round as it will publish (spine, story, tabs); right, the inspector for the selected score.
 export default async function RoundReview({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ confirm?: string; published?: string; backup?: string; script?: string }>;
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ confirm?: string; published?: string; backup?: string; script?: string; tab?: string; sel?: string }>;
 }) {
   const { id } = await params;
-  const { confirm, published, backup, script } = await searchParams;
+  const { confirm, published, backup, script, tab: tabParam, sel } = await searchParams;
+  const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "drivers";
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
@@ -107,102 +100,399 @@ export default async function RoundReview({ params, searchParams }: {
   const bench = await pipeline<Bench>(`/runs/${id}/benchmark`).catch(() => null);
   const audit = await pipeline<Audit>(`/runs/${id}/audit`);
   const { feedback } = await pipeline<{ feedback: Feedback[] }>(`/runs/${id}/feedback`);
+  const cal = await pipeline<{ rounds: CalendarRound[] }>(`/calendar/${run.season}`).catch(() => null);
+  const place = cal?.rounds.find((r) => r.round === run.round);
+  const name = place?.name ?? `Round ${run.round}`;
   const own = feedback.filter((f) => f.run_id === run.id);
+
+  const href = (t: Tab, s?: string) => `?${new URLSearchParams(s ? { tab: t, sel: s } : { tab: t })}`;
+  const ctx: Ctx = { run: run.id, fb: feedback, audit, tab, sel, href };
+  const picked = pick(sel, drivers, teams, race);
+
   return (
-    <main>
-      <h1>
-        {run.season} round {run.round} · v{run.version} · {run.status}
-      </h1>
-      <p>Data confidence: {run.data_confidence ?? "unknown"} · {run.reason} run{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""} · <a href={`/runs/${id}/sources`}>Sources</a></p>
-      {run.warning && <p><strong>Warning:</strong> {run.warning}</p>}
-      <Publish run={run} confirm={confirm} published={published} backup={backup} script={script} />
-      {own.map((f) => <p key={f.id}><strong>Feedback</strong> on {f.kind} {f.subject} {f.session} ({f.field}{f.fact ? ", a fact: sent to research" : ""}): {f.text} · <a href={`/runs/compare?a=${f.on_run_id}&b=${run.id}`}>what changed</a></p>)}
-      <p>Calibration notes used: {run.calibration_notes.length ? run.calibration_notes.map((n) => `#${n}`).join(", ") : "none"} · <a href="/settings">Settings</a></p>
-      <form action={rerun}>
-        <input type="hidden" name="run" value={run.id} />
-        <input type="hidden" name="what" value="step" />
-        <label>Re-run one step <select name="name">{[...new Set(run.steps.map((s) => s.step))].map((s) => <option key={s}>{s}</option>)}</select></label>
-        <button>Re-run</button>
-      </form>
-      <form action="/runs/compare">
-        <input type="hidden" name="a" value={run.id} />
-        <label>Compare with run id <input name="b" type="number" defaultValue={run.parent_run_id ?? undefined} required /></label>
-        <button>Compare versions</button>
-      </form>
-      <h2>Race</h2>
-      {race === null ? <p>No race rating yet.</p> : <Race row={race} run={run.id} fb={feedback} />}
-      <h2>Drivers</h2>
-      {drivers.length === 0 ? <p>No driver ratings yet.</p> : <Drivers rows={drivers} run={run.id} fb={feedback} />}
-      <h2>Teams</h2>
-      {teams.length === 0 ? <p>No team ratings yet.</p> : <Teams rows={teams} run={run.id} fb={feedback} />}
-      <h2>Stewarding</h2>
-      {stewarding === null ? <p>No stewarding review yet.</p> : <StewardingTab review={stewarding} />}
-      <h2>Events</h2>
-      {events === null ? <p>No event log yet.</p> : (
-        <>
-          <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
-          <details><summary>Checked claims</summary><Value value={events.claims} /></details>
-          <details><summary>Context from research</summary><Value value={events.context} /></details>
-        </>
-      )}
-      <h2>Benchmark</h2>
-      {bench === null ? <p>No Benchmark yet.</p> : (
-        <>
-          <Benchmark rows={bench.drivers} who="Driver" />
-          <Benchmark rows={bench.teams} who="Team" />
-          <details><summary>Decision points</summary><Value value={bench.decision_points} /></details>
-        </>
-      )}
-      <details><summary>Research requests ({requests.length})</summary><Value value={requests} /></details>
-      <h2>Audit</h2>
-      <AuditTab audit={audit} />
-      <h2>Data</h2>
-      {data === null ? (
-        <p>No computed data yet.</p>
-      ) : (
-        SECTIONS.map(([key, title]) => (
-          <details key={key} open={key === "expected"}>
-            <summary>{title}</summary>
-            <Value value={data[key]} />
-          </details>
-        ))
-      )}
+    <main className={css.page}>
+      <header className={css.sub}>
+        <h1 className={css.h}>{name.replace(/ Grand Prix$/, "")} {run.season} · R{run.round}</h1>
+        <Chip status={run.status} />
+        {audit.open > 0 && <Link href={href("audit")}><Chip tone="audit">{audit.open} audit open</Chip></Link>}
+        <span className={css.version}>
+          v{run.version} · {run.reason} run
+          {run.parent_run_id && <> from <Link href={`/runs/${run.parent_run_id}`}>run {run.parent_run_id}</Link></>}
+          {place?.run && place.run.id !== run.id && <> · latest is <Link href={`/runs/${place.run.id}`}>v{place.run.version}</Link></>}
+        </span>
+        <form action="/runs/compare" className={css.compare}>
+          <input type="hidden" name="a" value={run.id} />
+          <label>Compare with run <input name="b" type="number" defaultValue={run.parent_run_id ?? undefined} required /></label>
+          <button>Compare</button>
+        </form>
+        <span className={css.meta}>{run.provider ?? "provider ?"} · {run.model ?? "default model"} · framework {run.doc_sha256.slice(0, 4)}</span>
+        <Publish run={run} confirm={confirm} />
+      </header>
+
+      <Notices run={run} confirm={confirm} published={published} backup={backup} script={script} />
+
+      <div className={css.main}>
+        <section className={css.proof} style={themeVars(countryTheme(place?.country))} aria-labelledby="proof-title">
+          <div className={css.spine}>As it will publish · {name} {run.season}</div>
+          <div className={css.sheet}>
+            <header className={css.ptop}>
+              <h2 id="proof-title" className={css.ptitle}>{name}</h2>
+              <span className={css.pscore}>
+                {race && <Link href={href("race", "race:race:race")} className={css.raceScore}>Race {race.score?.toFixed(1) ?? race.status}</Link>}
+                <span className={css.label}>data: {run.data_confidence ?? "unknown"}</span>
+              </span>
+            </header>
+            {race?.story && <p className={css.story}>{race.story}</p>}
+            <nav className={css.tabs} aria-label="Round tabs">
+              {TABS.map((t) => (
+                <Link key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>
+                  {TAB_LABEL[t]}{t === "audit" && audit.open > 0 && <b className={css.badge}>{audit.open}</b>}
+                </Link>
+              ))}
+              <Link href={`/runs/${id}/sources`}>Sources <Icons.ArrowRight size={14} /></Link>
+            </nav>
+            <div className={css.tabBody}>
+              {tab === "drivers" && (drivers.length === 0 ? <Empty>No driver ratings yet.</Empty> : <Drivers rows={drivers} ctx={ctx} />)}
+              {tab === "teams" && (teams.length === 0 ? <Empty>No team ratings yet.</Empty> : <Teams rows={teams} ctx={ctx} />)}
+              {tab === "race" && (race === null ? <Empty>No race rating yet.</Empty> : <Race row={race} ctx={ctx} />)}
+              {tab === "stewarding" && (stewarding === null ? <Empty>No stewarding review yet.</Empty> : <StewardingTab review={stewarding} />)}
+              {tab === "events" && (events === null ? <Empty>No event log yet.</Empty> : (
+                <div className={css.stack}>
+                  <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
+                  <details><summary>Checked claims</summary><Value value={events.claims} /></details>
+                  <details><summary>Context from research</summary><Value value={events.context} /></details>
+                </div>
+              ))}
+              {tab === "benchmark" && (
+                <div className={css.stack}>
+                  {bench === null ? <Empty>No Benchmark yet.</Empty> : (
+                    <>
+                      <Benchmark rows={bench.drivers} who="Driver" />
+                      <Benchmark rows={bench.teams} who="Team" />
+                      <details><summary>Decision points</summary><Value value={bench.decision_points} /></details>
+                    </>
+                  )}
+                  <details><summary>Research requests ({requests.length})</summary><Value value={requests} /></details>
+                </div>
+              )}
+              {tab === "audit" && <AuditTab audit={audit} />}
+              {tab === "data" && (data === null ? <Empty>No computed data yet.</Empty> : (
+                <div className={css.stack}>
+                  {SECTIONS.map(([key, title]) => (
+                    <details key={key} open={key === "expected"}>
+                      <summary>{title}</summary>
+                      <Value value={data[key]} />
+                    </details>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <aside className={css.inspector} aria-labelledby="insp-title">
+          {picked ? <Inspector item={picked} ctx={ctx} /> : <RoundPanel run={run} own={own} id={id} />}
+        </aside>
+      </div>
     </main>
   );
 }
 
-function score(r: Rating | undefined) {
-  if (!r) return "";
-  const text = r.status === "rated" ? String(r.score) : r.status;
-  return r.confidence === "low" ? `${text} (low confidence)` : text; // still short of evidence after the research cap
+type Ctx = { run: number; fb: Feedback[]; audit: Audit; tab: Tab; sel?: string; href: (t: Tab, s?: string) => string };
+type Picked = {
+  kind: "driver" | "team" | "race"; subject: string; session: string; label: string; rating: Rating;
+  paragraph: string | null; extra?: Json; categories?: Record<string, RaceCategory>;
+};
+
+function pick(sel: string | undefined, drivers: DriverRow[], teams: TeamRow[], race: RaceRow | null): Picked | null {
+  const [kind, subject, session] = (sel ?? "").split(":");
+  if (kind === "driver") {
+    const d = drivers.find((r) => r.driver === subject);
+    const rating = d?.sessions[session];
+    return d && rating ? { kind, subject, session, label: d.name, rating, paragraph: d.paragraph, extra: d.teammate_strength } : null;
+  }
+  if (kind === "team") {
+    const t = teams.find((r) => r.team === subject);
+    return t ? { kind, subject, session: "race", label: teamName(t.team), rating: t, paragraph: t.paragraph } : null;
+  }
+  if (kind === "race" && race) return { kind, subject: "race", session: "race", label: "The race", rating: race, paragraph: race.story, categories: race.categories };
+  return null;
 }
 
-// Per rating: override (score + reason), eye test (±0.5 / ±1 + reason, rated scores only) or a text edit. Every action is kept.
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className={css.empty}>{children}</p>;
+}
+
+// Header actions. Publish: one published run per round; an older version or open audit issues ask first. There is no unpublish.
+function Publish({ run, confirm }: { run: Run; confirm?: string }) {
+  return (
+    <div className={css.actions}>
+      {["needs_review", "published", "superseded"].includes(run.status) && (
+        <form action={exportScript}><input type="hidden" name="run" value={run.id} /><button>Export script</button></form>
+      )}
+      {!confirm && ["needs_review", "superseded"].includes(run.status) && (
+        <form action={publishRun}><input type="hidden" name="run" value={run.id} /><button data-publish>Publish v{run.version}</button></form>
+      )}
+    </div>
+  );
+}
+
+function Notices({ run, confirm, published, backup, script }: { run: Run; confirm?: string; published?: string; backup?: string; script?: string }) {
+  if (!(published || backup || confirm || script || run.warning || run.error)) return null;
+  return (
+    <div className={css.notices}>
+      {published && <p className={css.ok} role="status"><Icons.Check size={16} /> Published. Rebuild the site with <code>{published}</code>, then deploy the <code>site/out</code> folder.</p>}
+      {backup && <p className={css.warn} role="alert"><Icons.Warning size={16} /> {backup}</p>}
+      {confirm && (
+        <form action={publishRun} className={css.warn} role="alert">
+          <Icons.Warning size={16} /> <span>{confirm}</span>
+          <input type="hidden" name="run" value={run.id} />
+          <input type="hidden" name="confirm" value="1" />
+          <button data-publish>Publish anyway</button>
+        </form>
+      )}
+      {script && <p className={css.ok} role="status"><Icons.Check size={16} /> Script written to <code>{script}</code>.</p>}
+      {run.warning && <p className={css.warn}><Icons.Warning size={16} /> <span><strong>Warning:</strong> {run.warning}</span></p>}
+      {run.error && <p className={css.fail} role="alert"><Icons.Warning size={16} /> <span><strong>Run {run.status}:</strong> {run.error}</span></p>}
+    </div>
+  );
+}
+
+// Nothing selected: the round itself — confidence, provenance, calibration notes, feedback on this version, and re-running one step.
+function RoundPanel({ run, own, id }: { run: Run; own: Feedback[]; id: string }) {
+  return (
+    <div className={css.insp}>
+      <h2 id="insp-title" className={css.h}>This version</h2>
+      <p className={css.hint}>Pick a score in the table to inspect it: its breakdown, feedback, override, eye test and text edits.</p>
+      <dl className={css.facts}>
+        <dt>Data confidence</dt><dd>{run.data_confidence ?? "unknown"}</dd>
+        <dt>Run</dt><dd>{run.id} · {run.reason}{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""}</dd>
+        <dt>Started</dt><dd>{run.created_at.slice(0, 16).replace("T", " ")}</dd>
+        <dt>Calibration notes</dt>
+        <dd>{run.calibration_notes.length ? run.calibration_notes.map((n) => `#${n}`).join(", ") : "none"} · <Link href="/settings">Settings</Link></dd>
+        <dt>Sources</dt><dd><Link href={`/runs/${id}/sources`}>Every finding and its sources</Link></dd>
+      </dl>
+      {own.length > 0 && (
+        <section className={css.block}>
+          <h3 className={css.h3}>Feedback behind this version</h3>
+          <ul className={css.history}>
+            {own.map((f) => (
+              <li key={f.id}>
+                {f.kind} {f.subject} {f.session} ({f.field}{f.fact ? ", a fact: sent to research" : ""}): {f.text} ·{" "}
+                <Link href={`/runs/compare?a=${f.on_run_id}&b=${run.id}`}>what changed</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <form action={rerun} className={css.row}>
+        <input type="hidden" name="run" value={run.id} />
+        <input type="hidden" name="what" value="step" />
+        <label>Re-run one step <select name="name">{[...new Set(run.steps.map((s) => s.step))].map((s) => <option key={s}>{s}</option>)}</select></label>
+        <button><Icons.Retry size={14} /> Re-run</button>
+      </form>
+      <p className={css.small}>Unpublishing isn&apos;t supported: publishing a newer version of this round is the only way to replace a published one.</p>
+    </div>
+  );
+}
+
+function reviewOf(bd: Json) {
+  const r = bd && typeof bd === "object" && !Array.isArray(bd) ? bd.review : null;
+  return r && typeof r === "object" && !Array.isArray(r) ? { override: Boolean(r.override), eye: Boolean(r.eye_test) } : { override: false, eye: false };
+}
+
+function Flags({ ratings, subject, audit }: { ratings: Rating[]; subject: string; audit: Audit }) {
+  const open = audit.issues.filter((i) => i.status === "open" && (i.subject === subject || i.subject.startsWith(`${subject}:`) || i.subject.endsWith(`:${subject}`))).length;
+  const low = ratings.some((r) => r.confidence === "low"); // still short of evidence after the research cap
+  const override = ratings.some((r) => reviewOf(r.breakdown).override);
+  const eye = ratings.some((r) => reviewOf(r.breakdown).eye);
+  return (
+    <span className={css.flags}>
+      {open > 0 && <Chip tone="audit">audit open</Chip>}
+      {low && <Chip tone="paused">low confidence</Chip>}
+      {override && <Chip tone="flag">overridden</Chip>}
+      {eye && <Chip tone="flag">eye test</Chip>}
+    </span>
+  );
+}
+
+function Swatch({ team }: { team: string | null }) {
+  const stripe = [teamStripe(team)].flat();
+  const stops = stripe.map((c, i) => `${c} ${(i * 100) / stripe.length}% ${((i + 1) * 100) / stripe.length}%`).join(", ");
+  return <i className={css.swatch} style={{ "--team": `linear-gradient(90deg, ${stops})` } as React.CSSProperties} aria-hidden />;
+}
+
+function Drivers({ rows, ctx }: { rows: DriverRow[]; ctx: Ctx }) {
+  const cols = SESSIONS.filter((s) => rows.some((r) => r.sessions[s]));
+  const [, selSubject, selSession] = (ctx.sel ?? "").split(":");
+  return (
+    <table className={css.ratings}>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Driver</th>
+          {cols.map((c) => <th key={c}>{SESSION_LABEL[c] ?? c}</th>)}
+          <th>Data</th>
+          <th>One-liner</th>
+          <th><span className="visually-hidden">Flags</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={r.driver} data-selected={selSubject === r.driver || undefined}>
+            <td className={css.pos}>{i + 1}</td>
+            <td className={css.who}><Swatch team={r.team} />{r.name}<span className={css.team}>{r.team ? teamName(r.team) : "unknown"}</span></td>
+            {cols.map((c) => (
+              <td key={c}>
+                {r.sessions[c] && (
+                  <Link href={ctx.href("drivers", `driver:${r.driver}:${c}`)} className={css.pick} aria-current={selSubject === r.driver && selSession === c ? "true" : undefined}
+                    aria-label={`${r.name} ${c}`}>
+                    <Plate score={r.sessions[c].score} status={r.sessions[c].status} />
+                  </Link>
+                )}
+              </td>
+            ))}
+            <td>{r.confidence ?? "unknown"}</td>
+            <td className={css.liner}>{r.one_liner ?? ""}</td>
+            <td><Flags ratings={Object.values(r.sessions)} subject={r.driver} audit={ctx.audit} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Teams({ rows, ctx }: { rows: TeamRow[]; ctx: Ctx }) {
+  const cols = Object.keys(rows[0].categories);
+  const [, selSubject] = (ctx.sel ?? "").split(":");
+  return (
+    <table className={css.ratings}>
+      <thead>
+        <tr>
+          <th>Team</th>
+          {cols.map((c) => <th key={c}>{c.replace(/_/g, " ")}</th>)}
+          <th>Team score</th>
+          <th>Data</th>
+          <th><span className="visually-hidden">Flags</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.team} data-selected={selSubject === r.team || undefined}>
+            <td className={css.who}><Swatch team={r.team} />{teamName(r.team)}</td>
+            {cols.map((c) => <td key={c} className={css.num} title={r.categories[c].note}>{r.categories[c].status === "rated" ? r.categories[c].score : r.categories[c].status}</td>)}
+            <td>
+              <Link href={ctx.href("teams", `team:${r.team}:race`)} className={css.pick} aria-current={selSubject === r.team ? "true" : undefined} aria-label={`${teamName(r.team)} team score`}>
+                <Plate score={r.score} status={r.status} />
+              </Link>
+            </td>
+            <td>{r.confidence ?? "unknown"}</td>
+            <td><Flags ratings={[r]} subject={r.team} audit={ctx.audit} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// Category scores and their one-liners, the race score and the story; the stewarding review sits beside it and never changes it.
+function Race({ row, ctx }: { row: RaceRow; ctx: Ctx }) {
+  const verdicts = (row.stewarding ?? []).map((d) => String(d.verdict));
+  return (
+    <div className={css.stack}>
+      <table className={css.ratings}>
+        <thead>
+          <tr><th>Category</th><th>Score</th><th>One-liner</th></tr>
+        </thead>
+        <tbody>
+          {Object.entries(row.categories).map(([c, v]) => (
+            <tr key={c}><td>{c.replace(/_/g, " ")}</td><td title={v.note}><Plate score={v.score} /></td><td className={css.liner}>{v.one_liner ?? ""}</td></tr>
+          ))}
+          <tr className={css.total}>
+            <th scope="row">Race score</th>
+            <td><Link href={ctx.href("race", "race:race:race")} className={css.pick} aria-label="Race score"><Plate score={row.score} status={row.status} /></Link></td>
+            <td className={css.liner}>{row.one_liner ?? ""}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className={css.note}>
+        Data confidence: {row.confidence ?? "unknown"}{row.confidence === "low" && " (low confidence)"} · Stewarding (beside the score, not in it):{" "}
+        {verdicts.length ? verdicts.join(", ") : "no decisions"}
+      </p>
+      <section>
+        <h3 className={css.h3}>Story of the race</h3>
+        <p className={css.storyFull}>{row.story ?? ""}</p>
+      </section>
+    </div>
+  );
+}
+
+// The selected score: how it adds up, then feedback (with remember), re-run, override, eye test and text edits.
+function Inspector({ item, ctx }: { item: Picked; ctx: Ctx }) {
+  const { rating } = item;
+  return (
+    <div className={css.insp}>
+      <div className={css.ihead}>
+        <Plate score={rating.score} status={rating.status} big />
+        <div>
+          <h2 id="insp-title" className={css.h}>{item.label}</h2>
+          <p className={css.hint}>{item.kind} · {item.session}{rating.confidence ? ` · confidence ${rating.confidence}` : ""}</p>
+        </div>
+        <Link href={ctx.href(ctx.tab)} className={css.close} aria-label="Close the inspector"><Icons.Close size={16} /></Link>
+      </div>
+      <Flags ratings={[rating]} subject={item.subject} audit={ctx.audit} />
+      {rating.one_liner && <p className={css.oneLiner}>{rating.one_liner}</p>}
+      {item.categories && (
+        <table className={css.mini}>
+          <thead><tr><th>Category</th><th>Score</th><th>Why</th></tr></thead>
+          <tbody>{Object.entries(item.categories).map(([c, v]) => <tr key={c}><td>{c.replace(/_/g, " ")}</td><td>{v.score}</td><td>{v.note}</td></tr>)}</tbody>
+        </table>
+      )}
+      <section className={css.block}>
+        <h3 className={css.h3}>How it adds up</h3>
+        <div className={css.breakdown}><Value value={rating.breakdown} /></div>
+        {rating.notes !== null && <details><summary>Judge&apos;s notes</summary><div className={css.breakdown}><Value value={rating.notes} /></div></details>}
+        {item.paragraph && <details><summary>{item.kind === "race" ? "Race story" : "Paragraph"}</summary><p className={css.para}>{item.paragraph}</p></details>}
+        {item.extra !== undefined && <details><summary>Teammate strength (provisional)</summary><div className={css.breakdown}><Value value={item.extra} /></div></details>}
+      </section>
+      <ReviewForm run={ctx.run} kind={item.kind} subject={item.subject} session={item.session} fb={ctx.fb} />
+      {item.kind !== "race" && <Rerun run={ctx.run} what={item.kind} name={item.subject} />}
+    </div>
+  );
+}
+
+// Per rating: feedback, then override (score + reason), eye test (±0.5 / ±1 + reason, rated scores only) or a text edit. Every action is kept.
 function ReviewForm({ run, kind, subject, session, fb }: { run: number; kind: string; subject: string; session: string; fb: Feedback[] }) {
   const history = fb.filter((f) => f.kind === kind && f.subject === subject && f.session === session);
   return (
     <>
-    {history.length > 0 && (
-      <ul aria-label="Feedback history">
-        {history.map((f) => <li key={f.id}>run {f.run_id}:{f.field}{f.fact ? " (fact)" : ""}: {f.text}{f.calibration_note_id ? ` · note #${f.calibration_note_id}` : ""}</li>)}
-      </ul>
-    )}
-    <FeedbackForm run={run} kind={kind} subject={subject} session={session} />
-    <form action={reviewAction}>
-      <input type="hidden" name="run" value={run} />
-      <input type="hidden" name="kind" value={kind} />
-      <input type="hidden" name="subject" value={subject} />
-      <input type="hidden" name="session" value={session} />
-      <select name="action" aria-label="Review action">
-        <option value="override">Override score</option>
-        <option value="eye_test">Eye test (±0.5 or ±1)</option>
-        <option value="edit:one_liner">Edit one-liner</option>
-        <option value="edit:paragraph">Edit paragraph</option>
-      </select>
-      <input name="value" aria-label="New score, eye test or text" required />
-      <input name="reason" aria-label="Reason" placeholder="reason (override, eye test)" />
-      <button>Save</button>
-    </form>
+      <section className={css.block}>
+        <h3 className={css.h3}>Feedback</h3>
+        {history.length > 0 && (
+          <ul aria-label="Feedback history" className={css.history}>
+            {history.map((f) => <li key={f.id}>run {f.run_id}: {f.field}{f.fact ? " (fact)" : ""}: {f.text}{f.calibration_note_id ? ` · note #${f.calibration_note_id}` : ""}</li>)}
+          </ul>
+        )}
+        <FeedbackForm run={run} kind={kind} subject={subject} session={session} />
+      </section>
+      <section className={css.block}>
+        <h3 className={css.h3}>Your call</h3>
+        <form action={reviewAction} className={css.action}>
+          <input type="hidden" name="run" value={run} />
+          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="subject" value={subject} />
+          <input type="hidden" name="session" value={session} />
+          <select name="action" aria-label="Review action">
+            <option value="override">Override score</option>
+            <option value="eye_test">Eye test (±0.5 or ±1)</option>
+            <option value="edit:one_liner">Edit one-liner</option>
+            <option value="edit:paragraph">Edit paragraph</option>
+          </select>
+          <input name="value" aria-label="New score, eye test or text" placeholder="score, ±0.5 / ±1, or new text" required />
+          <input name="reason" aria-label="Reason" placeholder="reason (override, eye test)" />
+          <button>Save</button>
+        </form>
+      </section>
     </>
   );
 }
@@ -213,78 +503,8 @@ function Rerun({ run, what, name }: { run: number; what: "driver" | "team"; name
       <input type="hidden" name="run" value={run} />
       <input type="hidden" name="what" value={what} />
       <input type="hidden" name="name" value={name} />
-      <button>Re-run this {what}</button>
+      <button><Icons.Retry size={14} /> Re-run this {what}</button>
     </form>
-  );
-}
-
-function Drivers({ rows, run, fb }: { rows: DriverRow[]; run: number; fb: Feedback[] }) {
-  const cols = SESSIONS.filter((s) => rows.some((r) => r.sessions[s]));
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Driver</th>
-          <th>Team</th>
-          {cols.map((c) => <th key={c}>{c}</th>)}
-          <th>Data confidence</th>
-          <th>One-liner</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.driver}>
-            <td>{r.name}</td>
-            <td>{r.team ?? "unknown"}</td>
-            {cols.map((c) => <td key={c}>{score(r.sessions[c])}</td>)}
-            <td>{r.confidence ?? "unknown"}</td>
-            <td>
-              {r.one_liner ?? ""}
-              <details>
-                <summary>Breakdown</summary>
-                {cols.filter((c) => r.sessions[c]).map((c) => (
-                  <section key={c}>
-                    <h4>{c}: {score(r.sessions[c])}</h4>
-                    <p>{r.sessions[c].one_liner ?? ""}</p>
-                    <ReviewForm run={run} kind="driver" subject={r.driver} session={c} fb={fb} />
-                    <Value value={{ breakdown: r.sessions[c].breakdown, notes: r.sessions[c].notes }} />
-                  </section>
-                ))}
-                <Rerun run={run} what="driver" name={r.driver} />
-                <p>{r.paragraph ?? ""}</p>
-                <p>Teammate strength (provisional):</p>
-                <Value value={r.teammate_strength} />
-              </details>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-// Category scores and their one-liners, the race score and the story; the stewarding review sits beside it and never changes it.
-function Race({ row, run, fb }: { row: RaceRow; run: number; fb: Feedback[] }) {
-  const verdicts = (row.stewarding ?? []).map((d) => String(d.verdict));
-  return (
-    <>
-      <table>
-        <thead>
-          <tr><th>Category</th><th>Score</th><th>One-liner</th></tr>
-        </thead>
-        <tbody>
-          {Object.entries(row.categories).map(([c, v]) => (
-            <tr key={c}><td>{c}</td><td title={v.note}>{v.score}</td><td>{v.one_liner ?? ""}</td></tr>
-          ))}
-          <tr><th>Race score</th><th>{score(row)}</th><th>{row.one_liner ?? ""}</th></tr>
-        </tbody>
-      </table>
-      <p>Data confidence: {row.confidence ?? "unknown"} · Stewarding (beside the score, not in it): {verdicts.length ? verdicts.join(", ") : "no decisions"}</p>
-      <h3>Story of the race</h3>
-      <p>{row.story ?? ""}</p>
-      <ReviewForm run={run} kind="race" subject="race" session="race" fb={fb} />
-      <details><summary>Breakdown</summary><Value value={{ breakdown: row.breakdown, notes: row.notes }} /></details>
-    </>
   );
 }
 
@@ -295,7 +515,7 @@ function cost(d: Decision) {
 // Ceiling against the actual result, the ideal decisions, and where the real driver or team diverged and what it cost.
 function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
   return (
-    <table>
+    <table className={css.ratings}>
       <thead>
         <tr><th>{who}</th><th>Ceiling</th><th>Actual</th><th>Ideal decisions</th><th>Divergences</th></tr>
       </thead>
@@ -314,51 +534,13 @@ function Benchmark({ rows, who }: { rows: BenchRow[]; who: string }) {
   );
 }
 
-function Teams({ rows, run, fb }: { rows: TeamRow[]; run: number; fb: Feedback[] }) {
-  const cols = Object.keys(rows[0].categories);
-  const cell = (c: Category) => (c.status === "rated" ? String(c.score) : c.status);
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Team</th>
-          {cols.map((c) => <th key={c}>{c}</th>)}
-          <th>Team score</th>
-          <th>Data confidence</th>
-          <th>One-liner</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.team}>
-            <td>{r.team}</td>
-            {cols.map((c) => <td key={c}>{cell(r.categories[c])}</td>)}
-            <td>{score(r)}</td>
-            <td>{r.confidence ?? "unknown"}</td>
-            <td>
-              {r.one_liner ?? ""}
-              <details>
-                <summary>Breakdown</summary>
-                <p>{r.paragraph ?? ""}</p>
-                <ReviewForm run={run} kind="team" subject={r.team} session="race" fb={fb} />
-                <Rerun run={run} what="team" name={r.team} />
-                <Value value={{ breakdown: r.breakdown, notes: r.notes }} />
-              </details>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 // Shown beside the race score, never part of it; its effects reach only the drivers' controlled results.
 function StewardingTab({ review }: { review: Stewarding }) {
   const { decisions, bias_log } = review;
   return (
-    <>
-      {decisions.length === 0 ? <p>No decisions that changed a result.</p> : decisions.map((d) => (
-        <details key={String(d.id)} open>
+    <div className={css.stack}>
+      {decisions.length === 0 ? <Empty>No decisions that changed a result.</Empty> : decisions.map((d) => (
+        <details key={String(d.id)} open className={css.decision}>
           <summary>
             {String(d.id)} · {String(d.description)} · <strong>{String(d.verdict)}</strong>{d.flagged ? " · flagged" : ""}
           </summary>
@@ -366,43 +548,44 @@ function StewardingTab({ review }: { review: Stewarding }) {
             procedure: d.procedure, effects: d.effects, bias: d.bias, cites: d.cites }} />
         </details>
       ))}
-      <h3>Bias log</h3>
-      <p>{bias_log.note}</p>
+      <section>
+        <h3 className={css.h3}>Bias log</h3>
+        <p className={css.note}>{bias_log.note}</p>
+      </section>
       <details><summary>This round&apos;s rows</summary><Value value={bias_log.rows} /></details>
       {Object.entries(bias_log.counts).map(([by, rows]) => (
         <details key={by}><summary>Counts by {by}</summary><Value value={rows} /></details>
       ))}
-    </>
+    </div>
   );
 }
-
-type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
-type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
 
 // Every Auditor issue (open first, then those the fix pass resolved) and every low-confidence rating: nothing is hidden.
 function AuditTab({ audit }: { audit: Audit }) {
   const issues = [...audit.issues].sort((a, b) => Number(a.status !== "open") - Number(b.status !== "open"));
   return (
-    <>
-      <p>{audit.open} open · {audit.issues.length - audit.open} resolved by the fix pass</p>
-      {issues.length === 0 ? <p>The Auditor found no issues.</p> : (
-        <table>
+    <div className={css.stack}>
+      <p className={css.note}>{audit.open} open · {audit.issues.length - audit.open} resolved by the fix pass</p>
+      {issues.length === 0 ? <Empty>The Auditor found no issues.</Empty> : (
+        <table className={css.ratings}>
           <thead>
             <tr><th>Status</th><th>Agent</th><th>Subject</th><th>Field</th><th>Control</th><th>Problem</th><th>Cites</th></tr>
           </thead>
           <tbody>
             {issues.map((i) => (
               <tr key={i.id}>
-                <td>{i.status}{i.new ? " (found on the re-check)" : ""}</td>
-                <td>{i.agent}</td><td>{i.subject}</td><td>{i.field}</td><td>{i.control}</td><td>{i.problem}</td><td>{i.cites.join(", ")}</td>
+                <td><Chip tone={i.status === "open" ? "audit" : "muted"}>{i.status}</Chip>{i.new ? " (found on the re-check)" : ""}</td>
+                <td>{i.agent}</td><td>{i.subject}</td><td>{i.field}</td><td>{i.control}</td><td className={css.liner}>{i.problem}</td><td>{i.cites.join(", ")}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <h3>Low confidence</h3>
-      {audit.low_confidence.length === 0 ? <p>None.</p> : <Value value={audit.low_confidence} />}
-    </>
+      <section>
+        <h3 className={css.h3}>Low confidence</h3>
+        {audit.low_confidence.length === 0 ? <Empty>None.</Empty> : <Value value={audit.low_confidence} />}
+      </section>
+    </div>
   );
 }
 
@@ -430,10 +613,10 @@ function Value({ value }: { value: Json }) {
   }
   if (typeof value === "object") {
     return (
-      <dl>
+      <dl className={css.dl}>
         {Object.entries(value).map(([k, v]) => (
           <div key={k}>
-            <dt>{k}</dt>
+            <dt>{k.replace(/_/g, " ")}</dt>
             <dd><Value value={v} /></dd>
           </div>
         ))}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Icons } from "@f1/ui";
 import { giveFeedback } from "../actions";
+import css from "./feedback.module.css";
 
 const AGENTS: Record<string, string> = { driver: "driver_judge", team: "team_judge", race: "race_judge" };
 
@@ -13,7 +15,7 @@ export function FeedbackForm({ run, kind, subject, session }: { run: number; kin
   const [remember, setRemember] = useState(false);
   const agent = field === "score" ? AGENTS[kind] : "writer";
   return (
-    <form action={giveFeedback}>
+    <form action={giveFeedback} className={css.form}>
       <input type="hidden" name="run" value={run} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="subject" value={subject} />
@@ -23,20 +25,23 @@ export function FeedbackForm({ run, kind, subject, session }: { run: number; kin
         <option value="one_liner">On the one-liner</option>
         <option value="paragraph">{kind === "race" ? "On the race story" : "On the paragraph"}</option>
       </select>
-      <input name="text" aria-label="Feedback" placeholder="feedback, e.g. he was told to hold position" value={text} onChange={(e) => setText(e.target.value)} required />
-      <label><input type="checkbox" name="fact" value="1" /> it's a fact (research checks it)</label>
-      <label><input type="checkbox" name="remember" value="1" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> remember for future races</label>
+      <textarea name="text" aria-label="Feedback" rows={3} placeholder="feedback, e.g. he was told to hold position" value={text}
+        onChange={(e) => setText(e.target.value)} required />
+      <div className={css.checks}>
+        <label><input type="checkbox" name="fact" value="1" /> It&apos;s a fact (research checks it)</label>
+        <label><input type="checkbox" name="remember" value="1" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember for future races</label>
+      </div>
       {remember && (
-        <fieldset>
-          <legend>Calibration note (check before saving)</legend>
-          <p>&ldquo;{text}&rdquo;</p>
+        <fieldset className={css.scope}>
+          <legend>Calibration note: check its scope before saving</legend>
+          <p className={css.quote}>&ldquo;{text || "your feedback"}&rdquo;</p>
           <label>Agent <input name="agent" defaultValue={agent} key={agent} required /></label>
           <label>Circuit <input name="circuit" placeholder="any (circuit id, e.g. monza)" /></label>
-          <label>Team <input name="team" defaultValue={kind === "team" ? subject : ""} /></label>
-          <label>Driver <input name="driver" defaultValue={kind === "driver" ? subject : ""} /></label>
+          <label>Team <input name="team" defaultValue={kind === "team" ? subject : ""} placeholder="any team" /></label>
+          <label>Driver <input name="driver" defaultValue={kind === "driver" ? subject : ""} placeholder="any driver" /></label>
         </fieldset>
       )}
-      <button>{remember ? "Confirm note and send feedback" : "Send feedback"}</button>
+      <button data-primary><Icons.Retry size={14} /> {remember ? "Save note and re-run with feedback" : "Re-run with feedback"}</button>
     </form>
   );
 }

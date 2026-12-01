@@ -1,61 +1,153 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Icons, countryTheme, themeVars } from "@f1/ui";
+import { Chip } from "../ui/chip";
+import { useLive } from "../ui/live";
+import { STAGES, progress, stage, type RunSummary } from "../ui/runs";
 import { queueControl, runControl } from "./actions";
+import css from "./monitor.module.css";
 
-type Step = { step: string; subject: string; status: string; attempts: number; error: string | null };
-type Run = { id: number; season: number; round: number; version: number; status: string; error: string | null; cancel_requested: boolean; steps: Step[] };
-export type Snapshot = { paused: boolean; queue: Run[]; stopped: Run[] };
+export type { Snapshot } from "../ui/runs";
+type Places = Record<string, { name: string; country: string | null }>;
 
-export function Monitor({ initial }: { initial: Snapshot }) {
-  const [snap, setSnap] = useState(initial);
-  const [live, setLive] = useState(false);
-  useEffect(() => {
-    // EventSource reconnects by itself after a drop; each connection starts with the full current state.
-    const source = new EventSource("/api/events");
-    source.onopen = () => setLive(true);
-    source.onerror = () => setLive(false);
-    source.onmessage = (e) => setSnap(JSON.parse(e.data));
-    return () => source.close();
-  }, []);
+// The deck (the round being worked on, its 14 steps and controls), the queue beside it, and on the Runs page every run's step log.
+export function Monitor({ log = false, places = {} }: { log?: boolean; places?: Places }) {
+  const { snap } = useLive();
+  const deck = snap.queue.find((r) => r.status === "running") ?? snap.queue[0] ?? snap.stopped.at(-1);
+  const rest = [...snap.queue, ...snap.stopped].filter((r) => r !== deck);
+  const paused = snap.stopped.filter((r) => r.status.startsWith("paused_"));
+  const title = (r: RunSummary) => {
+    const name = places[`${r.season}-${r.round}`]?.name.replace(/ Grand Prix$/, "");
+    return name ? `${name} ${r.season}` : `${r.season} round ${r.round}`;
+  };
 
   return (
     <>
-      <p>
-        {live ? "Live" : "Reconnecting…"} · Queue {snap.paused ? "paused" : "running"}{" "}
-        <button onClick={() => queueControl(snap.paused ? "resume" : "pause")}>{snap.paused ? "Resume queue" : "Pause queue"}</button>
-      </p>
-      <h2>Queue</h2>
-      {snap.queue.length ? snap.queue.map((r) => <RunRow key={r.id} run={r} />) : <p>Empty.</p>}
-      <h2>Stopped</h2>
-      {snap.stopped.length ? snap.stopped.map((r) => <RunRow key={r.id} run={r} />) : <p>None.</p>}
+      <div className={css.deck}>
+        <section className={css.panel} aria-labelledby="deck-title">
+          {(snap.paused || paused.length > 0) && <PausedBanner paused={snap.paused} runs={paused} />}
+          {deck ? (
+            <DeckRun run={deck} title={title(deck)} country={places[`${deck.season}-${deck.round}`]?.country ?? null} queuePaused={snap.paused} />
+          ) : (
+            <div className={css.empty}>
+              <h2 id="deck-title" className={css.h}>Nothing on the deck</h2>
+              <p>Tick rounds on the <Link href="/calendar">Calendar</Link> and run them; the round being worked on shows here with its steps.</p>
+            </div>
+          )}
+        </section>
+        <section className={css.panel} aria-labelledby="queue-title">
+          <h2 id="queue-title" className={css.h}>Up next{rest.length > 0 && ` · ${rest.length}`}</h2>
+          {rest.length === 0 ? <p className={css.muted}>The queue is empty.</p> : (
+            <ul className={css.queue}>
+              {rest.map((r) => (
+                <li key={r.id}>
+                  <Chip status={r.status} />
+                  <span className={css.qname}>
+                    <Link href={`/runs/${r.id}`}>{title(r)}</Link> <span className={css.muted}>v{r.version}</span>
+                    {r.error && <span className={css.qerror}>{r.error}</span>}
+                  </span>
+                  <RunButton run={r} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      {log && <RunLog runs={[...snap.queue, ...snap.stopped]} title={title} />}
     </>
   );
 }
 
-function RunRow({ run }: { run: Run }) {
-  const resumeLabel = run.status === "failed" ? "Retry failed step" : "Resume";
+function PausedBanner({ paused, runs }: { paused: boolean; runs: RunSummary[] }) {
+  const limit = runs.find((r) => r.status === "paused_limit");
+  const offline = runs.find((r) => r.status === "paused_offline");
+  const [head, text] = limit
+    ? ["Paused · usage limit", limit.error ?? "The AI provider's usage limit was reached. Resume when it resets; the run carries on from its last saved step."]
+    : offline
+      ? ["Paused · offline", offline.error ?? "The network dropped. Resume when you're back online; nothing already fetched is fetched again."]
+      : ["Queue paused", "No new step starts until you resume. Every finished step is kept."];
   return (
-    <section>
-      <h3>
-        {run.season} round {run.round} · v{run.version} · {run.status}
-        {run.cancel_requested && " (cancelling after current call)"} <a href={`/runs/${run.id}`}>Review</a>{" "}
-        {["queued", "running"].includes(run.status) ? (
-          <button onClick={() => runControl(run.id, "cancel")}>Cancel</button>
-        ) : (
-          <button onClick={() => runControl(run.id, "resume")}>{resumeLabel}</button>
-        )}
-      </h3>
-      {run.error && <p role="alert">{run.error}</p>}
-      <ul>
-        {run.steps.map((s) => (
-          <li key={`${s.step}/${s.subject}`}>
-            {s.step} · {s.subject}: {s.status}
-            {s.attempts > 1 && ` (attempt ${s.attempts})`}
-            {s.error && ` — ${s.error}`}
-          </li>
-        ))}
-      </ul>
+    <div className={css.banner} role="status">
+      <Icons.Pause size={16} />
+      <p><strong>{head}.</strong> {text}</p>
+      <button type="button" onClick={() => (paused ? queueControl("resume") : runControl((offline ?? limit)!.id, "resume"))}>
+        <Icons.Play size={14} /> Resume
+      </button>
+    </div>
+  );
+}
+
+function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title: string; country: string | null; queuePaused: boolean }) {
+  const at = stage(run);
+  const p = progress(run);
+  const current = Math.min(at, STAGES.length - 1);
+  const segment = (i: number) => (i < at ? css.done : i === at ? (run.status === "failed" ? css.fail : run.status === "running" ? css.cur : css.hold) : "");
+  return (
+    <div className={css.now}>
+      <span className={css.num} style={themeVars(countryTheme(country))}>R{run.round}</span>
+      <div className={css.nowBody}>
+        <div className={css.nowHead}>
+          <h2 id="deck-title" className={css.h}>{title}</h2>
+          <Chip status={run.status} />
+          <span className={css.muted}>v{run.version}</span>
+        </div>
+        <ol className={css.steps} aria-label={`Step ${current + 1} of ${STAGES.length}`}>
+          {STAGES.map((s, i) => <li key={s} className={segment(i)} title={`${i + 1}. ${s}`}><span className="visually-hidden">{s}</span></li>)}
+        </ol>
+        <p className={css.meta}>
+          {at >= STAGES.length ? "All 14 steps done" : `Step ${current + 1} of ${STAGES.length} · ${STAGES[current]}`} · {p.done}/{p.total} calls done ·{" "}
+          {p.retries} {p.retries === 1 ? "retry" : "retries"} · research rounds {p.research}
+          {run.cancel_requested && " · cancelling after the current call"}
+        </p>
+        {run.error && <p className={css.error} role="alert">{run.error}</p>}
+        <div className={css.controls}>
+          <button type="button" onClick={() => queueControl(queuePaused ? "resume" : "pause")}>
+            {queuePaused ? <><Icons.Play size={14} /> Resume queue</> : <><Icons.Pause size={14} /> Pause queue</>}
+          </button>
+          <RunButton run={run} retryLabel="Retry step" />
+          <Link href={`/runs#run-${run.id}`} className={css.linkButton}>Open log</Link>
+          <Link href={`/runs/${run.id}`} className={css.linkButton}>Review</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RunButton({ run, retryLabel = "Retry" }: { run: RunSummary; retryLabel?: string }) {
+  if (["queued", "running"].includes(run.status)) {
+    return <button type="button" onClick={() => runControl(run.id, "cancel")}><Icons.Close size={14} /> Cancel</button>;
+  }
+  if (!["failed", "cancelled", "paused_offline", "paused_limit"].includes(run.status)) return null;
+  return (
+    <button type="button" onClick={() => runControl(run.id, "resume")}>
+      <Icons.Retry size={14} /> {run.status === "failed" ? retryLabel : "Resume"}
+    </button>
+  );
+}
+
+function RunLog({ runs, title }: { runs: RunSummary[]; title: (r: RunSummary) => string }) {
+  return (
+    <section className={css.log} aria-labelledby="log-title">
+      <h2 id="log-title" className={css.h}>Step log</h2>
+      {runs.length === 0 ? <p className={css.muted}>No queued or stopped runs.</p> : runs.map((r, i) => (
+        <details key={r.id} id={`run-${r.id}`} className={css.logRun} open={i === 0}>
+          <summary>
+            <Chip status={r.status} /> {title(r)} · v{r.version} · {r.steps.length} steps
+          </summary>
+          {r.error && <p className={css.error} role="alert">{r.error}</p>}
+          <table>
+            <thead><tr><th>Step</th><th>Subject</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
+            <tbody>
+              {r.steps.map((s, j) => (
+                <tr key={j} className={s.status === "failed" ? css.failedRow : undefined}>
+                  <td>{s.step}</td><td>{s.subject}</td><td>{s.status}</td><td>{s.attempts}</td><td>{s.error ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      ))}
     </section>
   );
 }

@@ -1,0 +1,58 @@
+/* The admin desk and its standard controls; everything below is scoped to the body class. */
+.body {
+  min-height: 100vh;
+  background: var(--desk-admin);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+:where(.body) button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #fff;
+  color: var(--ballpoint);
+  border: 1px solid var(--ballpoint);
+  border-radius: var(--radius);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+:where(.body) button:hover { background: #e6e9f5; }
+:where(.body) button[data-primary] { background: var(--ballpoint); color: #fff; }
+:where(.body) button[data-primary]:hover { background: #182f7a; }
+:where(.body) button[data-publish] { background: var(--logo); color: #fff; border-color: var(--logo); }
+:where(.body) button[data-publish]:hover { background: #a90d26; }
+:where(.body) button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+:where(.body) :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  padding: 6px 8px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid #b9b3a3;
+  border-radius: var(--radius);
+}
+:where(.body) :where(input, select, textarea):focus-visible { outline: 2px solid var(--ballpoint); outline-offset: 0; border-color: var(--ballpoint); }
+:where(.body) :where(input, textarea)::placeholder { color: var(--text-muted); }
+:where(.body) input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--ballpoint); }
+:where(.body) textarea { resize: vertical; }
+:where(.body) code { font-size: 0.95em; padding: 1px 4px; background: var(--line-soft); border-radius: var(--radius); overflow-wrap: anywhere; }
+:where(.body) a { color: var(--ballpoint); }
+
+/* Tables: header labels in small caps, hairline rows, tabular numerals. */
+:where(.body) th {
+  padding: 6px 8px;
+  text-align: left;
+  font: 600 11px/1.3 var(--f-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--line);
+  vertical-align: bottom;
+}
+:where(.body) td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+
+:where(.body) details > summary { cursor: pointer; font-weight: 600; color: var(--ballpoint); }

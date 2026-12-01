@@ -15,8 +15,8 @@ export async function queueRounds(formData: FormData) {
   redirect("/runs");
 }
 
-export async function saveObservations(formData: FormData) {
-  const key = String(formData.get("obs_round"));
+// The round is bound to each tile's Save button: React replaces the name of a button whose formAction is a server action.
+export async function saveObservations(key: string, formData: FormData) {
   const [season, round] = key.split("-").map(Number);
   if (!Number.isInteger(season) || !Number.isInteger(round)) throw new Error("bad round");
   const text = String(formData.get(`obs-${season}-${round}`) ?? "");

@@ -1,0 +1,17 @@
+.wrap { padding: var(--s7) 20px; display: flex; justify-content: center; }
+.panel {
+  max-width: 640px;
+  padding: var(--s5) var(--s6);
+  background: var(--paper);
+  border: 1px solid var(--state-failed-line);
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+  font: 400 28px/1.1 var(--f-hand);
+  color: var(--state-failed-text);
+}
+.body { display: grid; gap: var(--s2); font-size: 15px; max-width: 65ch; }
+.body :where(button) { justify-self: start; margin-top: var(--s2); }

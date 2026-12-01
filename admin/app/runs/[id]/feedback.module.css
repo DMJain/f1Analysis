@@ -1,0 +1,20 @@
+.form { display: grid; gap: var(--s2); }
+.form select { justify-self: start; }
+.form textarea { width: 100%; }
+.form > button { justify-self: start; }
+.checks { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.checks label { display: inline-flex; align-items: center; gap: 6px; }
+
+.scope {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px var(--s2);
+  align-items: center;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--state-review);
+  border: 1px solid var(--line);
+}
+.scope legend { padding: 0 4px; font-weight: 600; color: var(--ballpoint); }
+.scope label { display: contents; }
+.quote { grid-column: 1 / -1; font-style: italic; }

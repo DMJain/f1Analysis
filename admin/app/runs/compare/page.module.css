@@ -1,0 +1,13 @@
+.page { display: grid; gap: var(--s3); padding: 12px 20px var(--s7); }
+.head { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.h { font: 400 26px/1.1 var(--f-hand); color: var(--ballpoint); }
+.side { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; }
+.side span { color: var(--text-muted); font-weight: 400; }
+.meta { margin-left: auto; color: var(--text-muted); }
+.panel { background: var(--paper); border: 1px solid var(--line); overflow-x: auto; }
+.panel table { font-size: 13px; }
+.empty { padding: var(--s5); background: var(--paper); border: 1px solid var(--line); color: var(--text-muted); }
+.who { white-space: nowrap; font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.liner { min-width: 200px; max-width: 46ch; }
+.changed { background: var(--state-review); }
