@@ -98,7 +98,7 @@ function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title:
         <p className={css.meta}>
           {at >= STAGES.length ? "All 14 steps done" : `Step ${current + 1} of ${STAGES.length} · ${STAGES[current]}`} · {p.done}/{p.total} calls done ·{" "}
           {p.retries} {p.retries === 1 ? "retry" : "retries"} · research rounds {p.research}
-          {run.cancel_requested && " · cancelling after the current call"}
+          {run.cancel_requested && " · cancelling"}
         </p>
         {run.error && <p className={css.error} role="alert">{run.error}</p>}
         <div className={css.controls}>

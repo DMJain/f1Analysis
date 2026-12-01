@@ -236,6 +236,29 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
     raise InvalidOutput(f"{agent.name} output failed the schema after a retry: {error}")
 
 
+class Interrupted(Exception):
+    """The run was cancelled while this call was running; its CLI process was killed."""
+
+
+_procs: dict[int, set[subprocess.Popen]] = {}  # run id -> its CLI processes in flight
+_interrupted: set[int] = set()
+_procs_lock = threading.Lock()
+
+
+def interrupt(run_id: int) -> None:
+    """Kill a run's in-flight agent calls now, and refuse new ones until clear_interrupt(run_id)."""
+    with _procs_lock:
+        _interrupted.add(run_id)
+        procs = list(_procs.get(run_id, ()))
+    for p in procs:
+        p.kill()
+
+
+def clear_interrupt(run_id: int) -> None:
+    with _procs_lock:
+        _interrupted.discard(run_id)
+
+
 def _attempt(config, provider, model, agent, subject, prompt, run_id):
     build, read = DRIVERS[provider]
     cmd = config.commands[provider]
@@ -245,16 +268,28 @@ def _attempt(config, provider, model, agent, subject, prompt, run_id):
     started, t0 = datetime.now(UTC).isoformat(), time.monotonic()
     raw, cost, error = "", None, None
     try:
+        with _procs_lock:  # registered under the lock, so a cancel either stops this launch or sees the process to kill
+            if run_id in _interrupted:
+                raise Interrupted("the run was cancelled")
+            proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
+                                    env=None if env is None else {**os.environ, **env})
+            _procs.setdefault(run_id, set()).add(proc)
         try:
-            done = subprocess.run(argv, input=prompt.encode("utf-8"), capture_output=True, cwd=cwd, timeout=config.llm_timeout,
-                                  env=None if env is None else {**os.environ, **env})
+            out, errb = proc.communicate(prompt.encode("utf-8"), timeout=config.llm_timeout)
         except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
             raise CallFailed(f"{provider} timed out after {config.llm_timeout:g}s and was killed; retry the step")
-        raw = done.stdout.decode("utf-8", "replace")
-        err = done.stderr.decode("utf-8", "replace")
+        finally:
+            with _procs_lock:
+                _procs.get(run_id, set()).discard(proc)
+        if run_id in _interrupted:
+            raise Interrupted("the run was cancelled")
+        raw = out.decode("utf-8", "replace")
+        err = errb.decode("utf-8", "replace")
         output, cost = read(raw)
-        if done.returncode != 0 and output is None:
-            raise classify(raw + "\n" + err) or CallFailed(f"{provider} exited {done.returncode}: {(err or raw).strip()[-500:]}")
+        if proc.returncode != 0 and output is None:
+            raise classify(raw + "\n" + err) or CallFailed(f"{provider} exited {proc.returncode}: {(err or raw).strip()[-500:]}")
         return output
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"

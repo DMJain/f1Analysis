@@ -5,6 +5,7 @@ GET /runs/{id}/drivers.
 """
 
 import json
+import time
 
 import pytest
 
@@ -69,6 +70,27 @@ def test_each_driver_session_is_judged_and_scored_by_code_with_the_weekend_score
     assert v["team"] == "red_bull" and v["confidence"] == run["data_confidence"] == "partial"  # the fixture records no status table
     assert v["teammate_strength"] == {"estimate": "similar", "note": "close on one-lap and race pace", "provisional": True}
     assert set(drivers) == set(TEAMS)
+
+
+def test_cancelling_a_run_kills_its_running_ai_call_at_once_and_resume_redoes_that_call(env, ai):
+    ai.reply(JUDGE, claude_result(judgment()), delay=60, once=True)  # the first judge call hangs
+    finish(ai)
+
+    def cancel_mid_call(c):
+        deadline = time.monotonic() + 60
+        while not judge_calls(ai):  # wait until the hanging call is in flight
+            assert time.monotonic() < deadline, "no judge call started"
+            time.sleep(0.05)
+        asked = time.monotonic()
+        ok(c.post("/runs/1/cancel"))
+        run = wait_until(c, idle)["stopped"][0]
+        assert run["status"] == "cancelled"
+        assert time.monotonic() - asked < 15  # not the 60 s the call would have taken
+        ok(c.post("/runs/1/resume"))
+
+    with ran(env, Race(), during=cancel_mid_call) as (c, _):
+        drivers = by_driver(c)
+    assert all(s["status"] == "rated" for d in drivers.values() for s in d["sessions"].values())
 
 
 def test_one_judge_call_per_driver_per_session_in_parallel_with_rubric_from_the_doc_and_no_other_scores(env, ai):

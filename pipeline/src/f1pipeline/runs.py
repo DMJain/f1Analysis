@@ -142,9 +142,11 @@ def latest_by_round(conn: sqlite3.Connection, season: int) -> dict[int, dict]:
 
 
 def cancel(conn: sqlite3.Connection, run_id: int) -> None:
-    """A queued run leaves the queue now; a running one stops after its current call."""
+    """A queued run leaves the queue now; a running one stops now: its in-flight agent calls are killed and redone on resume."""
     conn.execute("UPDATE runs SET status = 'cancelled' WHERE id = ? AND status = 'queued'", (run_id,))
-    conn.execute("UPDATE runs SET cancel_requested = 1 WHERE id = ? AND status = 'running'", (run_id,))
+    if conn.execute("UPDATE runs SET cancel_requested = 1 WHERE id = ? AND status = 'running'", (run_id,)).rowcount:
+        conn.commit()  # the worker must see the request before its killed calls unwind
+        llm.interrupt(run_id)
 
 
 def resume_queue(conn: sqlite3.Connection) -> None:
@@ -210,6 +212,9 @@ class RunContext:
             )
         try:
             output = call()
+        except llm.Interrupted:
+            self._save(where, "failed", None, "interrupted: the run was cancelled")  # a failed step is redone on resume
+            raise Stopped()
         except Exception as exc:
             self._save(where, "failed", None, f"{type(exc).__name__}: {exc}")
             raise
@@ -308,6 +313,7 @@ class Worker:
 
     def _process(self, run: dict) -> None:
         error = None
+        llm.clear_interrupt(run["id"])  # a resumed run may run agents again
         try:
             workflow(RunContext(self.config, run), self.fetcher, self.fastf1)
             status = "needs_review"
