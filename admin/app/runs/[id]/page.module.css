@@ -134,10 +134,10 @@
 .dl { display: grid; }
 .dl > div { display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: var(--s2); padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
 .dl dt { color: var(--text-muted); }
-.dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.dl dd { margin: 0; min-width: 0; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
 .dl .dl > div:last-child { border-bottom: 0; }
 /* In the inspector the top level stacks key over value, so nested tables get the full width. */
 .breakdown > .dl > div { grid-template-columns: 1fr; gap: 2px; padding: 6px 0; }
 .breakdown > .dl > div > dt { font-weight: 600; color: var(--ballpoint); }
 .breakdown th { white-space: nowrap; letter-spacing: 0.02em; padding: 4px 6px; }
-.breakdown td { padding: 4px 6px; overflow-wrap: anywhere; }
+.breakdown td { padding: 4px 6px; overflow-wrap: break-word; }

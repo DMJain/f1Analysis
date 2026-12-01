@@ -86,7 +86,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           {framework.warning ? (
             <form action={confirmInSync} className={css.stack}>
               <p className={css.warn} role="alert"><Icons.Warning size={16} /> {framework.warning}</p>
-              <button type="submit" data-primary><Icons.Check size={14} /> Confirmed in sync</button>
+              <button type="submit" data-primary><Icons.Check size={14} /> Mark as in sync</button>
             </form>
           ) : (
             <p className={css.ok}><Icons.Check size={16} /> Framework doc and numbers file confirmed in sync.</p>

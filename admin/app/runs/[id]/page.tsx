@@ -3,6 +3,7 @@ import { Icons, countryTheme, teamName, teamStripe, themeVars } from "@f1/ui";
 import { pipeline } from "../../../lib/pipeline";
 import { Chip, Plate } from "../../ui/chip";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
+import { Breakdown, humanise } from "./breakdown";
 import { FeedbackForm } from "./feedback";
 import css from "./page.module.css";
 
@@ -450,7 +451,7 @@ function Inspector({ item, ctx }: { item: Picked; ctx: Ctx }) {
       )}
       <section className={css.block}>
         <h3 className={css.h3}>How it adds up</h3>
-        <div className={css.breakdown}><Value value={rating.breakdown} /></div>
+        <div className={css.breakdown}><Breakdown value={rating.breakdown} score={rating.score} fallback={<Value value={rating.breakdown} />} /></div>
         {rating.notes !== null && <details><summary>Judge&apos;s notes</summary><div className={css.breakdown}><Value value={rating.notes} /></div></details>}
         {item.paragraph && <details><summary>{item.kind === "race" ? "Race story" : "Paragraph"}</summary><p className={css.para}>{item.paragraph}</p></details>}
         {item.extra !== undefined && <details><summary>Teammate strength (provisional)</summary><div className={css.breakdown}><Value value={item.extra} /></div></details>}
@@ -599,7 +600,7 @@ function Value({ value }: { value: Json }) {
       return (
         <table>
           <thead>
-            <tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr>
+            <tr>{cols.map((c) => <th key={c}>{humanise(c)}</th>)}</tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
@@ -616,7 +617,7 @@ function Value({ value }: { value: Json }) {
       <dl className={css.dl}>
         {Object.entries(value).map(([k, v]) => (
           <div key={k}>
-            <dt>{k.replace(/_/g, " ")}</dt>
+            <dt>{humanise(k)}</dt>
             <dd><Value value={v} /></dd>
           </div>
         ))}

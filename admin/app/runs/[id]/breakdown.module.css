@@ -1,0 +1,15 @@
+/* How a score adds up: one step per row, the running value right-aligned in tabular numerals. */
+.table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.table thead th { padding: 0 0 4px; font: 600 11px/1.2 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); text-align: left; }
+.table thead th:last-child { text-align: right; }
+.table tbody th, .table tbody td { padding: 5px 0; white-space: normal; text-transform: none; letter-spacing: normal; font: 400 13px/1.4 var(--f-ui); border-bottom: 1px solid var(--line-soft); vertical-align: baseline; text-align: left; }
+.table tbody td { padding-left: var(--s3); }
+.label { display: block; color: var(--ink); }
+.detail { display: block; color: var(--text-muted); font-size: 12px; }
+.ref { display: block; margin-top: 2px; font-size: 11px; color: var(--text-muted); overflow-wrap: break-word; }
+.table .num { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sub .label { color: var(--text-muted); }
+.total th .label, .total .num { font-weight: 600; color: var(--ballpoint); }
+.table .total th, .table .total td { border-bottom-color: var(--line); }
+.table tbody tr:last-child .num { font-size: 15px; }
+.reason { color: var(--text-muted); }
