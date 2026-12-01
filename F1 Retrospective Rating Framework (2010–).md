@@ -21,11 +21,11 @@ Each score starts from the result the driver or team actually controlled. It the
 | Matched Expected | 6.5 | 8 |
 | Below Expected | 5 or lower, by size of gap | 6.5 |
 
-**Inherited wins** (won only because faster cars hit trouble the driver didn't cause) still start at 8. They earn additions only if the driver also matched the leaders' pace.
+**Inherited wins** (won only because faster cars hit trouble the driver didn't cause) still start at 8. They earn additions only if the driver also matched the leaders' pace (race pace no slower than theirs; unknown pace counts as not matched).
 
-**Expected wins:** if Expected was P1 and the teammate finished close behind, the win starts at 7.5. Wins against a faster car or a strong teammate keep 8 and can earn additions.
+**Expected wins:** if Expected was P1 and the teammate finished close behind (P2), the win starts at 7.5. Wins against a faster car or a strong teammate keep 8 and can earn additions.
 
-**On-course result rule:** a self-inflicted loss starts from the result the driver was on course for, then takes the §5 deduction once. An uncontrollable loss starts from the on-course result with no deduction. A mistake is never counted twice.
+**On-course result rule:** a self-inflicted loss starts from the result the driver was on course for, then takes the §5 deduction once. An uncontrollable loss starts from the on-course result with no deduction. A mistake is never counted twice. The win checks above use this same controlled result: a driver on course for the win counts as the winner.
 
 **Below Expected, by gap** (positions below the bottom of the Expected range): 1–2 → 5 · 3–4 → 4.5 · 5–6 → 4 · 7+ → 3.5. Mistake deductions come on top.
 
@@ -89,7 +89,7 @@ Gap to pole alone misleads, because a car can be set up for qualifying or for th
 | Tyre degradation rate | Whether pace was sustainable |
 | Teammate deltas | Driver vs car |
 
-**Pace corrections:** fuel effect set per track (≈0.03s per kg is a common rule of thumb, approximate), plus tyre age and track evolution. Clean air = more than \~2s behind the car ahead.
+**Pace corrections:** fuel effect set per track (≈0.03s per kg is a common rule of thumb, approximate), plus tyre age and track evolution. Clean air = more than \~2s behind the car ahead. Starting values, to tune in the pilot: race fuel load 100 kg, burnt evenly over the race; a pace signal needs at least 5 clean laps, otherwise it is unknown; a gap of 2 or more ranks between qualifying and race pace sets the setup bias flag.
 
 **Setup bias flag:** compare the car's qualifying rank with its race-pace rank.
 
@@ -156,7 +156,7 @@ A category is rated only if it was relevant that weekend; otherwise it is N/A, n
 | --- | --- |
 | On-track merit pass (similar tyres, no large car advantage) | Full |
 | Pass with a big tyre or pace offset | Partial: the expected pass done cleanly and quickly |
-| DRS-assisted on an easy DRS straight | Partial |
+| DRS-assisted on an easy DRS straight (from 2011; within 1.0s of the car ahead on the lap before) | Partial |
 | Pit-cycle, team order, or gifted by a rival's mistake | None |
 | Lap-1 gains | Rated under Start & lap 1 |
 
@@ -224,7 +224,7 @@ Per race, a team is rated on execution against the Benchmark Team. Raw car pace 
 | Car fit & upgrades | Setup suited to the track; did the upgrades deliver | Lower weight per race |
 | Driver management | Team orders clear and fair, equal machinery | Note any unequal parts |
 
-**Scoring:** each category is scored 1–10. Pit stops are scored from data against the era median; reliability from failures the team controls (a customer-PU failure counts half). The other categories are judged from the evidence. The team score is the weighted mean (equal weights, car fit & upgrades at half weight), rounded to the nearest half point.
+**Scoring:** each category is scored 1–10. Pit stops are scored from data against the era median: 6.5 at the median, ±2 per second the team's mean stop is faster or slower (the era median comes from that season's earlier rounds; round 1 uses that race's own field median). Reliability is 10 minus 4 per failure the team controls (a customer-PU failure counts half). These are starting values, to tune in the pilot. The other categories are judged from the evidence. The team score is the weighted mean (equal weights, car fit & upgrades at half weight), rounded to the nearest half point.
 
 **Season-level context:** budget (before and after the 2021 cost cap), wind-tunnel allocation (2021 on), staff changes, works vs customer status.
 
@@ -267,6 +267,8 @@ Every penalty, non-penalty and race-control decision that changed a result gets 
 | Missed | Should have been penalised, wasn't | Gain neutralised; flagged |
 | Procedurally inconsistent | Allowed by the rules but applied unlike past practice | Effect neutralised for those affected; flagged in the race video |
 
+**Post-session penalties:** the positions a verdict neutralises are limited to what the penalty actually moved, measured from the on-track order before it. Where that order isn't in the data (qualifying, sprint, or missing laps), nothing is neutralised and the decision is flagged.
+
 **Bias log:** record every verdict with driver, team and nationality. A claim that stewarding favours any driver, team or nationality is only made when the log shows a consistent pattern across enough comparable cases. The same test applies to every team and nationality.
 
 ## 9. Scale
@@ -285,6 +287,8 @@ Scores use half points, from 1 to 10, with no cap on how many high scores a seas
 | 3–4.5 | Poor: clear errors or well below Expected |
 | 1–2.5 | Disastrous and self-inflicted |
 | NR | Not rated: too little seen to judge (§11) |
+
+**Ceiling caps** apply to race ratings only: a race below the Ceiling caps at 9, at the Ceiling at 9.5. Qualifying and the sprint have no Benchmark Ceiling; their §1 caps apply.
 
 **Season-end check:** if high scores cluster, re-check the evidence behind them. Scores are never forced down to fit a quota.
 
@@ -327,7 +331,8 @@ Data decides the score; opinion can only add context. Web research is filtered t
 | Mechanical DNF | Rate laps completed if enough to judge (suggested: ≥ 25% of race distance), else NR |
 | Grid penalty | Expected comes from pace, not grid slot |
 | Pit-lane start / setup change under parc fermé | Expected adjusted; note the reason |
-| Rookie or substitute | Same scale, context shown; no grading on a curve |
+| Rookie or substitute | Same scale, context shown; no grading on a curve. Rated only for the sessions they drove |
+| Regular driver who drove no session | No rating for that weekend; the season view counts only weekends driven |
 | Shortened or red-flagged race | Rate what was run; note reduced points |
 | Sprint weekends | Sprint rated as its own session, feeding the weekend score |
 | Weekend score | Normal weekend: race 70%, qualifying 30%. Sprint weekend: race 60%, qualifying 25%, sprint 15% (sprint qualifying folds into the sprint). N/A or NR sessions drop out and the rest are scaled back to 100%; then round to the nearest half point |

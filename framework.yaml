@@ -29,7 +29,7 @@ additions:                   # §1
   adaptability: [0, 0.5]
   racing_iq: [0, 0.5]
 
-ceiling_caps:                # §9 against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
+ceiling_caps:                # §9, race ratings only, against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
   at: 9.5                    # flawless at the Ceiling
   below: 9                   # near-flawless, a margin left
 
@@ -64,7 +64,7 @@ points_system:               # §11 points-system changes, feed the stakes facto
 pace:                        # §2.3
   clean_air_gap_s: 2.0
   fuel_effect_s_per_kg: 0.03
-  # Starting values (not in the doc yet), to tune in the pilot:
+  # Starting values (§2.3), to tune in the pilot:
   race_fuel_kg: 100          # estimate of the track's fuel load at the start, burnt evenly over the race
   min_clean_laps: 5          # fewer clean laps than this: the pace signal is unknown (also the shortest long run)
   setup_bias_min_ranks: 2    # qualifying vs race-pace rank gap that makes a car qualifying- or race-biased
@@ -93,8 +93,7 @@ team_weights:                # §6
   car_fit_upgrades: 0.5
   driver_management: 1
 customer_pu_failure_share: 0.5   # §6
-# §6 says pit stops and reliability are computed but gives no mapping to 1–10.
-# Starting values (not in the doc yet), to tune in the pilot:
+# Starting values (§6), to tune in the pilot:
 pit_stop_scoring:            # §6: score = at_median + (era median − mean stop s) × per_second
   at_median: 6.5
   per_second: 2
