@@ -108,6 +108,19 @@ def test_a_post_race_penalty_neutralises_within_the_before_and_after_results_and
     assert (s1["decision"], s1["overturned"]["original"]) == ("10 s time penalty", "drive-through penalty")
 
 
+def test_a_post_session_penalty_without_an_on_track_order_neutralises_nothing_and_is_flagged(env, ai):
+    researched(ai, ("x", "Case one."), ("y", "Case two."))
+    stewards_reply(ai, {**decision("too_harsh", ["sainz"], effects=[("sainz", -3)], precedents=[precedent("F1"), precedent("F2")], applied="post_race"),
+                        "session": "qualifying"})
+    finish(ai)
+    with ran(env, Race(), pages=[FIA]) as (c, _):
+        review = ok(c.get("/runs/1/stewarding"))
+        drivers = by_driver(c)
+    [s1] = review["decisions"]
+    assert (s1["verdict"], s1["effects"][0]["adjust"], s1["flagged"]) == ("too_harsh", 0, True)  # §8: no on-track order in qualifying
+    assert "stewarding S1: too_harsh (flagged)" in drivers["sainz"]["sessions"]["qualifying"]["notes"]["flags"]
+
+
 @contextmanager
 def season(env, race):
     """Run round 1 twice (v1, then a re-rate v2), then the recorded race as round 2: runs 1, 2 and 3."""

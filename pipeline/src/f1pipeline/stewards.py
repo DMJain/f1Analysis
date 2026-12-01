@@ -110,16 +110,19 @@ def _review(b, judged, own, ids, inc, who) -> dict:
         kept += [p for p in x["precedents"] if p["source"] == "finding" and p["ref"] in ids]
         kept = kept[:3]
         verdict = x["verdict"] if len(kept) >= 2 else INSUFFICIENT
-        effects = []
+        effects, unmeasured = [], False
         for e in x["effects"]:
             n = e["positions"]
-            if x["applied"] == "post_race" and x["session"] == "race" and e["driver"] in track and e["driver"] in classified:
-                swing = int(track[e["driver"]]) - int(classified[e["driver"]])  # + gained / - lost by the post-race penalty
-                n = max(min(n, swing), 0) if swing >= 0 else min(max(n, swing), 0)
+            if x["applied"] == "post_race":  # §8: limited to the swing from the on-track order; without that order, nothing
+                if x["session"] == "race" and e["driver"] in track and e["driver"] in classified:
+                    swing = int(track[e["driver"]]) - int(classified[e["driver"]])  # + gained / - lost by the post-race penalty
+                    n = max(min(n, swing), 0) if swing >= 0 else min(max(n, swing), 0)
+                else:
+                    n, unmeasured = 0, True
             hit = verdict in DIRECTION and DIRECTION[verdict](n)
             effects.append({**e, "positions": n, "adjust": n if hit else 0})
         out.append({**x, "id": f"S{len(out) + 1}", "proposed": x["verdict"], "verdict": verdict, "precedents": kept,
-                    "flagged": verdict in FLAGGED, "effects": effects,
+                    "flagged": verdict in FLAGGED or unmeasured, "effects": effects,
                     "bias": [{"driver": d, "team": (who.get(d) or {}).get("constructor_id"), "nationality": (who.get(d) or {}).get("nationality")}
                              for d in x["drivers"]]})
     return {"decisions": out}
