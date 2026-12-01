@@ -288,7 +288,7 @@ Scores use half points, from 1 to 10, with no cap on how many high scores a seas
 | 1–2.5 | Disastrous and self-inflicted |
 | NR | Not rated: too little seen to judge (§11) |
 
-**Ceiling caps** apply to race ratings only: a race below the Ceiling caps at 9, at the Ceiling at 9.5. Qualifying and the sprint have no Benchmark Ceiling; their §1 caps apply.
+**Ceiling caps** apply to race ratings only: a race result short of the Ceiling caps at 9, one at the Ceiling at 9.5, and only beating it (or hitting it in exceptionally hard conditions) reaches 10. Qualifying and the sprint have no Benchmark Ceiling; their §1 caps apply.
 
 **Season-end check:** if high scores cluster, re-check the evidence behind them. Scores are never forced down to fit a quota.
 
