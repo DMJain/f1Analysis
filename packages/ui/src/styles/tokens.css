@@ -1,0 +1,81 @@
+/* Season Mixtape: shared tokens and base styles for the site and the admin.
+   Subject colours (--spine, --hl, --ink …) are set per page from palette.ts via themeVars(); everything else is fixed. */
+@import "./fonts.css";
+
+:root {
+  /* material */
+  --paper: #fbfaf5;
+  --desk: #e4dfd3;
+  --desk-admin: #ece8dd;
+  --rule: #c9d6ea;          /* inlay ruling */
+  --line: #d9d4c6;          /* hairlines, table rules */
+  --line-soft: #ebe7dc;
+
+  /* fixed voices */
+  --logo: #c8102e;
+  --ballpoint: #1f3a93;
+  --text: #24314f;          /* UI text on paper, 10.9:1 */
+  --text-muted: #5d6a87;    /* labels, 5.4:1 */
+  --pencil: #7d8496;        /* "not analysed yet", 3.8:1 large / used ≥15px */
+  --gold: #b8902e;          /* championships only */
+  --gold-ink: #8a6a16;      /* gold text on paper, 4.6:1 */
+  --footer: #20283b;
+
+  /* calm score scale, always with the number printed on it */
+  --score-top: #317061;  --score-top-text: #f3f1ec;
+  --score-good: #8eb5a3; --score-good-text: #2a2b30;
+  --score-par: #dad0bb;  --score-par-text: #2a2b30;
+  --score-poor: #ac654b; --score-poor-text: #f3f1ec;
+  --score-nr: #d6d4ce;   --score-nr-text: #2a2b30;
+
+  /* run states (admin) */
+  --state-paused: #f3e2b0;  --state-paused-line: #c79a1e; --state-paused-text: #5c4400;
+  --state-failed: #f3d4cf;  --state-failed-line: #b5523b; --state-failed-text: #7a1f14;
+  --state-review: #fff3c4;
+
+  /* subject theme defaults (neutral tape); pages override */
+  --spine: var(--ballpoint);
+  --spine-text: #f3f1ec;
+  --hl: var(--logo);
+  --hl-text: #ffffff;
+  --edge: #f3f1ec;
+  --card: #1b2a52;
+  --ink: var(--ballpoint);
+
+  /* type */
+  --f-hand: "Patrick Hand SC", "Comic Neue", cursive;
+  --f-note: "Kalam", "Patrick Hand SC", cursive;
+  --f-ui: "Barlow", system-ui, sans-serif;
+  --f-read: "Source Serif 4", Georgia, serif;
+
+  /* rhythm */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --rule-gap: 36px;
+  --radius: 2px;
+  --shadow-tape: 0 14px 34px rgba(36, 32, 22, 0.14), 0 2px 6px rgba(36, 32, 22, 0.08);
+  --shadow-lift: 0 18px 30px rgba(36, 32, 22, 0.2);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: color-mix(in oklab, var(--ink) 45%, transparent) transparent; }
+body { margin: 0; font: 400 16px/1.5 var(--f-ui); color: var(--text); background: var(--desk); }
+h1, h2, h3, h4, p, ul, ol, dl, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+::selection { background: color-mix(in oklab, var(--hl) 35%, transparent); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--radius); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--ink) 40%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+input, textarea { caret-color: var(--ink); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

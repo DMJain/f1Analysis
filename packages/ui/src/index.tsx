@@ -82,3 +82,6 @@ export function SeasonView({ view }: { view: SeasonViewData }) {
     </section>
   );
 }
+
+export * from "./palette";
+export * as Icons from "./icons";
