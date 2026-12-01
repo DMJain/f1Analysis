@@ -12,6 +12,9 @@
 .md ol { list-style: decimal; }
 .md li::marker { color: var(--logo); font-family: var(--f-ui); font-weight: 600; }
 .md strong { font-weight: 700; }
+.md { overflow-wrap: break-word; }
+.md a { color: var(--ink); overflow-wrap: anywhere; text-decoration-color: color-mix(in oklab, var(--ink) 45%, transparent); }
+.md a:hover { text-decoration-color: currentColor; }
 .md code { font: 500 0.88em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 1px 4px; background: color-mix(in oklab, var(--ink) 7%, var(--paper)); border-radius: var(--radius); }
 .md hr { border: 0; border-top: 2px dashed color-mix(in oklab, var(--ink) 30%, var(--paper)); margin: var(--s6) 0; }
 

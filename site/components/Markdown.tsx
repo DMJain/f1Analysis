@@ -1,14 +1,20 @@
 import s from "./Markdown.module.css";
 
-// shortcut: a small renderer for the framework doc (headings, paragraphs, lists, tables, bold, italics, code); swap for a Markdown library if the doc grows links or nesting.
+// shortcut: a small renderer for the framework doc (headings, paragraphs, lists, tables, links, bold, italics, code); swap for a Markdown library if the doc grows nesting.
 export const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/;
+
 function inline(text: string): React.ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) =>
-    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong>
+  return text.split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) => {
+    const link = part.match(LINK);
+    // only web links render as anchors; anything else (javascript:, data:) stays as plain text
+    if (link) return /^https?:\/\//.test(link[2]) ? <a key={i} href={link[2]} rel="noopener noreferrer">{link[1]}</a> : link[1];
+    return part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong>
       : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? <code key={i}>{part.slice(1, -1)}</code>
         : part.startsWith("*") && part.endsWith("*") && part.length > 2 ? <em key={i}>{part.slice(1, -1)}</em>
-          : part);
+          : part;
+  });
 }
 
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());

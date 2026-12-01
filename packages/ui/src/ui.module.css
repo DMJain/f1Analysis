@@ -12,7 +12,9 @@
 .scroll { overflow-x: auto; max-width: 100%; }
 .table { font: 400 14px/1.4 var(--f-ui); }
 .table th { text-align: left; font: 600 12px/1.3 var(--f-ui); letter-spacing: 0.04em; color: var(--text-muted); padding: var(--s1) var(--s3) var(--s1) 0; border-bottom: 2px solid var(--ink); white-space: nowrap; }
-.table td { padding: var(--s1) var(--s3) var(--s1) 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.table td { padding: var(--s1) var(--s3) var(--s1) 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; min-width: 9ch; }
+/* inside a table, words never break letter by letter: the wrapper scrolls sideways instead */
+.table .dt, .table .dd { overflow-wrap: break-word; }
 
 /* SeasonView */
 .season { display: grid; gap: var(--s3); }
