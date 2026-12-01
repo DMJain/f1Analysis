@@ -1,0 +1,1804 @@
+[
+  {
+    "country": "Australia",
+    "iso2": "AU",
+    "circuits": [
+      "Albert Park Grand Prix Circuit"
+    ],
+    "circuit_seasons": {
+      "Albert Park Grand Prix Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "blue",
+        "hex": "#001B69",
+        "spec": "Pantone 280 C (PM&C Parliamentary and Government Branch recommendation); hex is Wikipedia's conversion",
+        "share": "field"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "stars, saltire fimbriation"
+      },
+      {
+        "name": "red",
+        "hex": "#E50027",
+        "spec": "Pantone 185 C (PM&C); hex is Wikipedia's conversion",
+        "share": "Union crosses in canton"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Australia",
+    "sporting": [
+      {
+        "name": "green",
+        "hex": "#00843D",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting colour: national colours green & gold (proclaimed 1984), Pantone 348 C per Australian Government; hex approximation"
+      },
+      {
+        "name": "gold",
+        "hex": "#FFCD00",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting colour: Pantone 116 C per Australian Government; hex approximation"
+      }
+    ],
+    "notes": "Flags Act 1953 sets no shades; the Pantone values are a government recommendation."
+  },
+  {
+    "country": "Austria",
+    "iso2": "AT",
+    "circuits": [
+      "Red Bull Ring"
+    ],
+    "circuit_seasons": {
+      "Red Bull Ring": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#C8102E",
+        "spec": "Pantone 186 C (Ministry of Defence regulation, 14 May 2018); hex extrapolated from Pantone",
+        "share": "outer bands, 2/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "central band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Austria",
+    "sporting": [],
+    "notes": "Federal law sets no shade; an earlier MoD directive (2000) used Pantone 032 C (#EF3340)."
+  },
+  {
+    "country": "Azerbaijan",
+    "iso2": "AZ",
+    "circuits": [
+      "Baku City Circuit"
+    ],
+    "circuit_seasons": {
+      "Baku City Circuit": [
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2016,
+      2017,
+      2018,
+      2019,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "blue",
+        "hex": "#00B5E2",
+        "spec": "Pantone 306 C, RAL 5012, CMYK 100-20-0-11 (law amendment of 22 Oct 2013)",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#EF3340",
+        "spec": "Pantone 032 C, RAL 3018, CMYK 0-79-73-6 (2013 law)",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "green",
+        "hex": "#509E2F",
+        "spec": "Pantone 362 C, RAL 6018, CMYK 49-0-70-38 (2013 law)",
+        "share": "bottom band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "crescent and star"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Azerbaijan",
+    "sporting": [],
+    "notes": "Pre-2013 shades differed (#0098C3 / #E00034 / #00AE65)."
+  },
+  {
+    "country": "Bahrain",
+    "iso2": "BH",
+    "circuits": [
+      "Bahrain International Circuit"
+    ],
+    "circuit_seasons": {
+      "Bahrain International Circuit": [
+        2010,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ]
+    },
+    "seasons": [
+      2010,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#DA291C",
+        "spec": "Pantone 485 C, RAL 3028, CMYK 0-95-100-0 (Wikipedia 'standard colors'; no legal source cited)",
+        "share": "field (fly side)"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Pantone White, RAL 9016",
+        "share": "serrated hoist band"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Bahrain",
+    "sporting": [],
+    "notes": "The 2026 'Bahrain Grand Prix' was held at Sepang, Malaysia, and is listed under Malaysia."
+  },
+  {
+    "country": "Belgium",
+    "iso2": "BE",
+    "circuits": [
+      "Circuit de Spa-Francorchamps"
+    ],
+    "circuit_seasons": {
+      "Circuit de Spa-Francorchamps": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "black",
+        "hex": "#000000",
+        "spec": "Pantone Black, CMYK 0-0-0-100 (Official Guide to Belgian Protocol)",
+        "share": "hoist band, 1/3"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FDDA24",
+        "spec": "Pantone 115, CMYK 0-8.5-79-0 (Official Guide to Belgian Protocol); hex is a Pantone conversion",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#EF3340",
+        "spec": "Pantone 032, CMYK 0-94-87-0 (Official Guide to Belgian Protocol); hex is a Pantone conversion",
+        "share": "fly band, 1/3"
+      }
+    ],
+    "flag_source": "https://www.fotw.info/flags/be.html",
+    "sporting": [
+      {
+        "name": "racing yellow",
+        "hex": null,
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (historic international racing colour): yellow body, black numbers; no hex standard"
+      }
+    ],
+    "notes": "Official ratio 13:15."
+  },
+  {
+    "country": "Brazil",
+    "iso2": "BR",
+    "circuits": [
+      "Autódromo José Carlos Pace"
+    ],
+    "circuit_seasons": {
+      "Autódromo José Carlos Pace": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "green",
+        "hex": "#009440",
+        "spec": "no legal shade; RGB 0/148/64 from Brazilian government download files",
+        "share": "field"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FFCB00",
+        "spec": "RGB 255/203/0 (government files)",
+        "share": "rhombus"
+      },
+      {
+        "name": "blue",
+        "hex": "#302681",
+        "spec": "RGB 48/38/129 (government files)",
+        "share": "celestial globe"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "stars, motto band"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Brazil",
+    "sporting": [
+      {
+        "name": "green",
+        "hex": "#009C3B",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting colour green & yellow; hex approximation"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FFDF00",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting colour; hex approximation"
+      }
+    ],
+    "notes": "Shades are not fixed by law."
+  },
+  {
+    "country": "Canada",
+    "iso2": "CA",
+    "circuits": [
+      "Circuit Gilles Villeneuve"
+    ],
+    "circuit_seasons": {
+      "Circuit Gilles Villeneuve": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#EF3340",
+        "spec": "FIP red / Pantone 032 C (Government of Canada); hex is the usual Pantone 032 C conversion, approximation",
+        "share": "side bars + maple leaf"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "central Canadian pale"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Canada",
+    "sporting": [],
+    "notes": "Wikipedia's SVG uses #FF0000; the official spec is an ink/Pantone reference, not a hex."
+  },
+  {
+    "country": "China",
+    "iso2": "CN",
+    "circuits": [
+      "Shanghai International Circuit"
+    ],
+    "circuit_seasons": {
+      "Shanghai International Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#EE1C25",
+        "spec": "sRGB 238/28/37 from the NPC-published PNG referenced by the National Flag Law; GB 12982 sets fabric colours",
+        "share": "field"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FFFF00",
+        "spec": "sRGB 255/255/0 (NPC PNG)",
+        "share": "five stars"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_China",
+    "sporting": []
+  },
+  {
+    "country": "France",
+    "iso2": "FR",
+    "circuits": [
+      "Circuit Paul Ricard"
+    ],
+    "circuit_seasons": {
+      "Circuit Paul Ricard": [
+        2018,
+        2019,
+        2021,
+        2022
+      ]
+    },
+    "seasons": [
+      2018,
+      2019,
+      2021,
+      2022
+    ],
+    "flag": [
+      {
+        "name": "blue",
+        "hex": "#000091",
+        "spec": "Pantone Blue 072 C, CMYK 100-90-20-7 (Government of France design system)",
+        "share": "hoist band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#E1000F",
+        "spec": "Pantone 485 C, CMYK 0-100-100-0 (Government of France)",
+        "share": "fly band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_France",
+    "sporting": [
+      {
+        "name": "racing blue (Bleu de France)",
+        "hex": "#318CE7",
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (historic racing colour); hex is Wikipedia's Bleu de France swatch, approximation"
+      }
+    ],
+    "notes": "Disputed: darker government shade (#000091 / #E1000F, restored 2020) vs the lighter 1976-2020 shade (#0055A4 / #EF4135)."
+  },
+  {
+    "country": "Germany",
+    "iso2": "DE",
+    "circuits": [
+      "Hockenheimring",
+      "Nürburgring"
+    ],
+    "circuit_seasons": {
+      "Hockenheimring": [
+        2010,
+        2012,
+        2014,
+        2016,
+        2018,
+        2019
+      ],
+      "Nürburgring": [
+        2011,
+        2013,
+        2020
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2016,
+      2018,
+      2019,
+      2020
+    ],
+    "flag": [
+      {
+        "name": "black",
+        "hex": "#000000",
+        "spec": "RAL 9005 Jet black",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#DD0000",
+        "spec": "RAL 3020 Traffic red; hex per federal web/SVG usage (see notes)",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "gold",
+        "hex": "#FFCE00",
+        "spec": "RAL 1023 Traffic yellow; Pantone 7405 approximation; recommended RGB 255/206/0",
+        "share": "bottom band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Germany",
+    "sporting": [
+      {
+        "name": "racing silver (Silver Arrows)",
+        "hex": "#C0C0C0",
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (bare-metal racing colour from 1934); hex is generic silver, approximation"
+      },
+      {
+        "name": "racing white",
+        "hex": null,
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (pre-1934 German racing colour)"
+      }
+    ],
+    "notes": "Red hex disputed: Wikipedia's colour table prints #D00000 (and its HKS/Pantone rows look garbled), while Wikipedia's SVG uses #DD0000."
+  },
+  {
+    "country": "Hungary",
+    "iso2": "HU",
+    "circuits": [
+      "Hungaroring"
+    ],
+    "circuit_seasons": {
+      "Hungaroring": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#CE2939",
+        "spec": "MSZ 1361:2009, CIELAB 44.0/60.0/32.0; Pantone 18-1660 TCX",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "MSZ 1361:2009",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "green",
+        "hex": "#477050",
+        "spec": "MSZ 1361:2009; Pantone 18-6320 TCX",
+        "share": "bottom band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Hungary",
+    "sporting": []
+  },
+  {
+    "country": "India",
+    "iso2": "IN",
+    "circuits": [
+      "Buddh International Circuit"
+    ],
+    "circuit_seasons": {
+      "Buddh International Circuit": [
+        2011,
+        2012,
+        2013
+      ]
+    },
+    "seasons": [
+      2011,
+      2012,
+      2013
+    ],
+    "flag": [
+      {
+        "name": "saffron",
+        "hex": "#FF671F",
+        "spec": "IS 1:1968 (BIS) defines CIE coordinates; Pantone 165 C and hex are approximations",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "IS 1 (CIE)",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "green",
+        "hex": "#046A38",
+        "spec": "IS 1 (CIE); Pantone 2258 C and hex approximations",
+        "share": "bottom band, 1/3"
+      },
+      {
+        "name": "navy blue",
+        "hex": "#06038D",
+        "spec": "IS 1 (CIE); Pantone 2735 C and hex approximations",
+        "share": "Ashoka Chakra"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_India",
+    "sporting": []
+  },
+  {
+    "country": "Italy",
+    "iso2": "IT",
+    "circuits": [
+      "Autodromo Enzo e Dino Ferrari",
+      "Autodromo Internazionale del Mugello",
+      "Autodromo Nazionale di Monza"
+    ],
+    "circuit_seasons": {
+      "Autodromo Enzo e Dino Ferrari": [
+        2020,
+        2021,
+        2022,
+        2024,
+        2025
+      ],
+      "Autodromo Internazionale del Mugello": [
+        2020
+      ],
+      "Autodromo Nazionale di Monza": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "green",
+        "hex": "#008C45",
+        "spec": "Pantone textile 17-6153 TCX Fern Green (DPCM 14 Apr 2006)",
+        "share": "hoist band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#F4F5F0",
+        "spec": "Pantone textile 11-0601 TCX Bright White (DPCM 2006), an off-white",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#CD212A",
+        "spec": "Pantone textile 18-1662 TCX Flame Scarlet (DPCM 2006)",
+        "share": "fly band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Italy",
+    "sporting": [
+      {
+        "name": "azzurro (Savoy blue)",
+        "hex": "#007FFF",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting colour; hex approximation"
+      },
+      {
+        "name": "rosso corsa",
+        "hex": "#D40000",
+        "source": "https://en.wikipedia.org/wiki/Rosso_corsa",
+        "note": "sporting colour (Italian racing red); hex approximation"
+      }
+    ],
+    "notes": "2002-03 circulars specified different shades (#008763 / #F0EEE9 / #CE2939), superseded in 2006."
+  },
+  {
+    "country": "Japan",
+    "iso2": "JP",
+    "circuits": [
+      "Suzuka Circuit"
+    ],
+    "circuit_seasons": {
+      "Suzuka Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "white",
+        "hex": "#E0E0E0",
+        "spec": "Munsell N9 (Defense Agency spec DSP Z 8701C, 1973); hex is an approximate Munsell conversion, usually rendered #FFFFFF",
+        "share": "field"
+      },
+      {
+        "name": "red",
+        "hex": "#B0000F",
+        "spec": "Munsell 5R 4/12 (DSP Z 8701C, 1973); hex is an approximate conversion. The 1999 Act says only 'crimson' (beni-iro); ODA guidelines 1995 give DIC 156 (~#EE0000); the common web value #BC002D is an approximation",
+        "share": "central disc"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Japan",
+    "sporting": [
+      {
+        "name": "racing ivory white with red disc",
+        "hex": null,
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (historic racing colour, e.g. Honda RA272): ivory-white body, red disc on bonnet; no hex standard"
+      }
+    ],
+    "notes": "Disputed: no single legal hex; three sources disagree."
+  },
+  {
+    "country": "Korea",
+    "iso2": "KR",
+    "circuits": [
+      "Korean International Circuit"
+    ],
+    "circuit_seasons": {
+      "Korean International Circuit": [
+        2010,
+        2011,
+        2012,
+        2013
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013
+    ],
+    "flag": [
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Munsell N 9.5 (Enforcement Decree of the National Flag Act)",
+        "share": "field"
+      },
+      {
+        "name": "red",
+        "hex": "#CD2E3A",
+        "spec": "Munsell 6.0R 4.5/14, CIE 0.5640/0.3194/15.3; Pantone 186 C; hex converted from CIE",
+        "share": "taegeuk upper half"
+      },
+      {
+        "name": "blue",
+        "hex": "#0047A0",
+        "spec": "Munsell 5.0PB 3.0/12, CIE 0.1556/0.1354/6.5; Pantone 294 C; hex converted from CIE",
+        "share": "taegeuk lower half"
+      },
+      {
+        "name": "black",
+        "hex": "#000000",
+        "spec": "Munsell N 0.5",
+        "share": "four trigrams"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_South_Korea",
+    "sporting": [],
+    "notes": "API country name is 'Korea' (Republic of Korea)."
+  },
+  {
+    "country": "Malaysia",
+    "iso2": "MY",
+    "circuits": [
+      "Sepang International Circuit"
+    ],
+    "circuit_seasons": {
+      "Sepang International Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#CC0000",
+        "spec": "no official government spec found; hex from Wikipedia SVG, approximation; Pantone 485 per London 2012 NOC-approved manual",
+        "share": "7 stripes (~36%)"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "7 stripes (~36%)"
+      },
+      {
+        "name": "blue",
+        "hex": "#000066",
+        "spec": "approximation (Wikipedia SVG); Pantone 286 per London 2012 manual",
+        "share": "canton (~28%)"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FFCC00",
+        "spec": "approximation (Wikipedia SVG); Pantone 109 per London 2012 manual",
+        "share": "crescent and 14-point star"
+      }
+    ],
+    "flag_source": "https://www.fotw.info/flags/my.html",
+    "sporting": [],
+    "notes": "No official shade spec. 2026 entry is the 'Bahrain Grand Prix in Malaysia' at Sepang (one-off relocation announced 26 July 2026)."
+  },
+  {
+    "country": "Mexico",
+    "iso2": "MX",
+    "circuits": [
+      "Autódromo Hermanos Rodríguez"
+    ],
+    "circuit_seasons": {
+      "Autódromo Hermanos Rodríguez": [
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "green",
+        "hex": "#006847",
+        "spec": "no legal shade (Law on the National Arms, Flag and Anthem, 1984); Pantone 3425 C per FOTW; hex approximation",
+        "share": "hoist band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "middle band with coat of arms, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#CE1125",
+        "spec": "Pantone 186 C per FOTW; hex approximation",
+        "share": "fly band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Mexico",
+    "sporting": []
+  },
+  {
+    "country": "Monaco",
+    "iso2": "MC",
+    "circuits": [
+      "Circuit de Monaco"
+    ],
+    "circuit_seasons": {
+      "Circuit de Monaco": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#CE1126",
+        "spec": "no official source (FOTW); Pantone 186 C per Album des Pavillons; hex approximation",
+        "share": "top half"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "bottom half"
+      }
+    ],
+    "flag_source": "https://www.fotw.info/flags/mc.html",
+    "sporting": [],
+    "notes": "No official spec."
+  },
+  {
+    "country": "Netherlands",
+    "iso2": "NL",
+    "circuits": [
+      "Circuit Park Zandvoort"
+    ],
+    "circuit_seasons": {
+      "Circuit Park Zandvoort": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red (bright vermilion)",
+        "hex": "#AD1D25",
+        "spec": "chromaticity X 18.3 Y 10.0 Z 3.0, CMYK 0-83-78-32 (officially 'helder vermiljoen'); hex is a conversion",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Y = 100",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "blue (cobalt)",
+        "hex": "#1E4785",
+        "spec": "chromaticity X 7.5 Y 6.6 Z 25.3, CMYK 77-47-0-48 ('kobaltblauw'); hex is a conversion",
+        "share": "bottom band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_the_Netherlands",
+    "sporting": [
+      {
+        "name": "orange",
+        "hex": "#FF8000",
+        "source": "https://en.wikipedia.org/wiki/National_colours",
+        "note": "sporting/national colour (House of Orange-Nassau); hex approximation"
+      }
+    ]
+  },
+  {
+    "country": "Portugal",
+    "iso2": "PT",
+    "circuits": [
+      "Autódromo Internacional do Algarve"
+    ],
+    "circuit_seasons": {
+      "Autódromo Internacional do Algarve": [
+        2020,
+        2021
+      ]
+    },
+    "seasons": [
+      2020,
+      2021
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#FF0000",
+        "spec": "no legal shade; hex from Wikipedia SVG, approximation",
+        "share": "fly, 3/5"
+      },
+      {
+        "name": "green",
+        "hex": "#006600",
+        "spec": "no legal shade; approximation; FOTW suggests Pantone 18-5841 'Pepper green' from the 1911 booklet",
+        "share": "hoist, 2/5"
+      },
+      {
+        "name": "yellow",
+        "hex": "#FFFF00",
+        "spec": "approximation",
+        "share": "armillary sphere"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "shield (with red and blue)"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Portugal",
+    "sporting": [],
+    "notes": "Disputed: shades are not legally set; the presidency website uses darker hues than the Wikipedia SVG."
+  },
+  {
+    "country": "Qatar",
+    "iso2": "QA",
+    "circuits": [
+      "Lusail International Circuit"
+    ],
+    "circuit_seasons": {
+      "Lusail International Circuit": [
+        2021,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2021,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "maroon",
+        "hex": "#8A1538",
+        "spec": "Pantone 1955 C, CMYK 0-85-59-46 (Law No. 14 of 2012)",
+        "share": "field"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "serrated hoist band"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Qatar",
+    "sporting": []
+  },
+  {
+    "country": "Russia",
+    "iso2": "RU",
+    "circuits": [
+      "Sochi Autodrom"
+    ],
+    "circuit_seasons": {
+      "Sochi Autodrom": [
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021
+      ]
+    },
+    "seasons": [
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021
+    ],
+    "flag": [
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "RAL 9016",
+        "share": "top band, 1/3"
+      },
+      {
+        "name": "blue",
+        "hex": "#0032A0",
+        "spec": "no legal shade; Pantone 286 C / RAL 5005 per Wikipedia; hex approximation",
+        "share": "middle band, 1/3"
+      },
+      {
+        "name": "red",
+        "hex": "#DA291C",
+        "spec": "no legal shade; Pantone 485 C / RAL 3028; hex approximation",
+        "share": "bottom band, 1/3"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Russia",
+    "sporting": [],
+    "notes": "Disputed: federal law names the colours only; Album des Pavillons uses Pantone 293 C blue (#003DA5)."
+  },
+  {
+    "country": "Saudi Arabia",
+    "iso2": "SA",
+    "circuits": [
+      "Jeddah Corniche Circuit"
+    ],
+    "circuit_seasons": {
+      "Jeddah Corniche Circuit": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ]
+    },
+    "seasons": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "flag": [
+      {
+        "name": "green",
+        "hex": "#005430",
+        "spec": "Pantone 3425 C / textile 19-6026 TCX, CMYK 89-15-97-56",
+        "share": "field"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Pantone White (fabric RGB 240/240/236)",
+        "share": "shahada and sword"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Saudi_Arabia",
+    "sporting": [],
+    "notes": "Other greens in circulation (Pantone 330 C, 349, 355)."
+  },
+  {
+    "country": "Singapore",
+    "iso2": "SG",
+    "circuits": [
+      "Marina Bay Street Circuit"
+    ],
+    "circuit_seasons": {
+      "Marina Bay Street Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#EE2536",
+        "spec": "Pantone 032 C (Government of Singapore); hex is Wikipedia's conversion",
+        "share": "top half"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "bottom half, crescent and stars"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Singapore",
+    "sporting": []
+  },
+  {
+    "country": "Spain",
+    "iso2": "ES",
+    "circuits": [
+      "Circuit de Barcelona-Catalunya",
+      "Madring",
+      "Valencia Street Circuit"
+    ],
+    "circuit_seasons": {
+      "Circuit de Barcelona-Catalunya": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "Madring": [
+        2026
+      ],
+      "Valencia Street Circuit": [
+        2010,
+        2011,
+        2012
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "yellow (gualda)",
+        "hex": "#FABD00",
+        "spec": "Real Decreto 441/1981, CIE x 0.486 y 0.469 Y 56.7; nearest Pantone 7406 C",
+        "share": "central band, 1/2 (with arms)"
+      },
+      {
+        "name": "red",
+        "hex": "#AD1519",
+        "spec": "Real Decreto 441/1981, CIE x 0.614 y 0.320 Y 9.5; nearest Pantone 7628 C",
+        "share": "outer bands, 1/2"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_Spain",
+    "sporting": [
+      {
+        "name": "racing red & yellow",
+        "hex": null,
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (historic racing colour): red body, yellow bonnet; no hex standard"
+      }
+    ]
+  },
+  {
+    "country": "Turkey",
+    "iso2": "TR",
+    "circuits": [
+      "Istanbul Park"
+    ],
+    "circuit_seasons": {
+      "Istanbul Park": [
+        2010,
+        2011,
+        2020,
+        2021
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2020,
+      2021
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#E30A17",
+        "spec": "Council of Ministers Decision 85/9034 (1985) gives colorimetric values (brightness 27.5, red-green 44.8, yellow-blue 15.6); hex is Wikipedia's value, approximation",
+        "share": "field"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white (reflectance rule in 85/9034)",
+        "share": "crescent and star"
+      }
+    ],
+    "flag_source": "https://www.fotw.info/flags/tr.html",
+    "sporting": [],
+    "notes": "Disputed hex: #E30A17 (Wikipedia) vs #C8102E (Pantone 186 C conversion)."
+  },
+  {
+    "country": "UAE",
+    "iso2": "AE",
+    "circuits": [
+      "Yas Marina Circuit"
+    ],
+    "circuit_seasons": {
+      "Yas Marina Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#C8102E",
+        "spec": "Pantone 186 C, CMYK 0-100-85-6 (UAE standard shades)",
+        "share": "hoist band, 1/4"
+      },
+      {
+        "name": "green",
+        "hex": "#00843D",
+        "spec": "Pantone 348 C, CMYK 96-2-100-12",
+        "share": "top band, 1/4"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Pantone White (Wikipedia lists RGB #E1E1E1)",
+        "share": "middle band, 1/4"
+      },
+      {
+        "name": "black",
+        "hex": "#000000",
+        "spec": "Pantone Black, CMYK 10-10-10-100",
+        "share": "bottom band, 1/4"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_the_United_Arab_Emirates",
+    "sporting": []
+  },
+  {
+    "country": "UK",
+    "iso2": "GB",
+    "circuits": [
+      "Silverstone Circuit"
+    ],
+    "circuit_seasons": {
+      "Silverstone Circuit": [
+        2010,
+        2011,
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "blue",
+        "hex": "#012169",
+        "spec": "Pantone 280 C (paper); MoD 8711D",
+        "share": "field"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "Pantone Safe; MoD 8711J",
+        "share": "St Andrew saltire, fimbriation"
+      },
+      {
+        "name": "red",
+        "hex": "#C8102E",
+        "spec": "Pantone 186 C (paper); MoD 8711",
+        "share": "St George and St Patrick crosses"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Union_Jack",
+    "sporting": [
+      {
+        "name": "British racing green",
+        "hex": "#004225",
+        "source": "https://en.wikipedia.org/wiki/List_of_international_auto_racing_colours",
+        "note": "sporting colour (historic racing colour); no single official shade, hex approximation"
+      }
+    ]
+  },
+  {
+    "country": "USA",
+    "iso2": "US",
+    "circuits": [
+      "Circuit of the Americas",
+      "Las Vegas Strip Street Circuit",
+      "Miami International Autodrome"
+    ],
+    "circuit_seasons": {
+      "Circuit of the Americas": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "Las Vegas Strip Street Circuit": [
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "Miami International Autodrome": [
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "seasons": [
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "flag": [
+      {
+        "name": "red",
+        "hex": "#BF0A30",
+        "spec": "Old Glory Red, cable no. 70180 (Federal Specification DDD-F-416F); PMS 193 C per State Department; hex from PMS 193 C",
+        "share": "7 stripes (~41%)"
+      },
+      {
+        "name": "white",
+        "hex": "#FFFFFF",
+        "spec": "white",
+        "share": "6 stripes + 50 stars (~37%)"
+      },
+      {
+        "name": "blue",
+        "hex": "#00205B",
+        "spec": "Old Glory Blue, cable no. 70075; PMS 281 C or 282 C (government sources differ); hex from PMS 281 C",
+        "share": "canton (~22%)"
+      }
+    ],
+    "flag_source": "https://en.wikipedia.org/wiki/Flag_of_the_United_States",
+    "sporting": [],
+    "notes": "Disputed: State Department lists PMS 282 C blue; common web values #B22234 / #3C3B6E are approximations."
+  }
+]

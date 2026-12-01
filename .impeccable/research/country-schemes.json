@@ -1,0 +1,865 @@
+{
+ "site": {
+  "masthead": "#2b2d32",
+  "plate": "#222428",
+  "plate_edge": "#40434a",
+  "plate_text": "#ecebe6",
+  "cap": "#a8a7a1",
+  "ground": "#f4f3ef",
+  "ink": "#2a2b30",
+  "muted": "#6c6b66",
+  "line": "#e2e0da",
+  "gold": "#c9a54a",
+  "gold_ground": "#2b2d32"
+ },
+ "scores": {
+  "top": "#317061",
+  "good": "#8eb5a3",
+  "par": "#dad0bb",
+  "poor": "#ac654b",
+  "nr": "#d6d4ce"
+ },
+ "countries": [
+  {
+   "country": "Australia",
+   "iso2": "AU",
+   "code": "AUS",
+   "why": "green and gold, Australia's sporting colours",
+   "source": {
+    "rail": "#00843D",
+    "highlight": "#FFCD00",
+    "third": "#001B69"
+   },
+   "rail": "#2a633a",
+   "rail_text": "#f3f1ec",
+   "highlight": "#e2be51",
+   "highlight_text": "#2a2b30",
+   "third": "#2f4676",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#0c371a",
+   "outline": "#e2be51",
+   "checks": {
+    "rail_text": 6.3,
+    "rail_text_apca": 80.3,
+    "plate_text": 7.9,
+    "plate_on_rail": 6.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 7.4
+   },
+   "fails": []
+  },
+  {
+   "country": "Austria",
+   "iso2": "AT",
+   "code": "AUT",
+   "why": "red-white-red",
+   "source": {
+    "rail": "#C8102E",
+    "highlight": "#ffffff",
+    "third": "#1d303e"
+   },
+   "rail": "#8f3033",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#34363b",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1d1d",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.1,
+    "rail_text_apca": 82.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.1,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "Azerbaijan",
+   "iso2": "AZ",
+   "code": "AZE",
+   "why": "sky blue band, red, green",
+   "source": {
+    "rail": "#00B5E2",
+    "highlight": "#EF3340",
+    "third": "#509E2F"
+   },
+   "rail": "#80cae6",
+   "rail_text": "#2a2b30",
+   "highlight": "#d25c5a",
+   "highlight_text": "#f3f1ec",
+   "third": "#689658",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#003343",
+   "outline": "#d25c5a",
+   "checks": {
+    "rail_text": 7.7,
+    "rail_text_apca": 64.7,
+    "plate_text": 3.4,
+    "plate_on_rail": 7.7,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 3.5
+   },
+   "fails": []
+  },
+  {
+   "country": "Bahrain",
+   "iso2": "BH",
+   "code": "BHR",
+   "why": "red and white",
+   "source": {
+    "rail": "#DA291C",
+    "highlight": "#ffffff",
+    "third": "#382a23"
+   },
+   "rail": "#8f3126",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#34363b",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1e18",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.1,
+    "rail_text_apca": 82.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.1,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.7
+   },
+   "fails": []
+  },
+  {
+   "country": "Belgium",
+   "iso2": "BE",
+   "code": "BEL",
+   "why": "yellow field, black, red",
+   "source": {
+    "rail": "#FDDA24",
+    "highlight": "#000000",
+    "third": "#EF3340"
+   },
+   "rail": "#dcc871",
+   "rail_text": "#2a2b30",
+   "highlight": "#34363b",
+   "highlight_text": "#f3f1ec",
+   "third": "#c96460",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#372d00",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 8.4,
+    "rail_text_apca": 69.1,
+    "plate_text": 10.7,
+    "plate_on_rail": 8.4,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 12.1
+   },
+   "fails": []
+  },
+  {
+   "country": "Brazil",
+   "iso2": "BR",
+   "code": "BRA",
+   "why": "green field, yellow diamond, blue globe",
+   "source": {
+    "rail": "#009440",
+    "highlight": "#FFCB00",
+    "third": "#302681"
+   },
+   "rail": "#236435",
+   "rail_text": "#f3f1ec",
+   "highlight": "#e2bd50",
+   "highlight_text": "#2a2b30",
+   "third": "#404278",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#0d3719",
+   "outline": "#e2bd50",
+   "checks": {
+    "rail_text": 6.3,
+    "rail_text_apca": 80.2,
+    "plate_text": 7.8,
+    "plate_on_rail": 6.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 7.4
+   },
+   "fails": []
+  },
+  {
+   "country": "Canada",
+   "iso2": "CA",
+   "code": "CAN",
+   "why": "red and white maple",
+   "source": {
+    "rail": "#EF3340",
+    "highlight": "#ffffff",
+    "third": "#033816"
+   },
+   "rail": "#8f3030",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#344f39",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1d1c",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.1,
+    "rail_text_apca": 82.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.1,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "China",
+   "iso2": "CN",
+   "code": "CHN",
+   "why": "red field, yellow stars",
+   "source": {
+    "rail": "#EE1C25",
+    "highlight": "#FFFF00",
+    "third": "#8a0f15"
+   },
+   "rail": "#8f312b",
+   "rail_text": "#f3f1ec",
+   "highlight": "#d1d251",
+   "highlight_text": "#2a2b30",
+   "third": "#833e39",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1e1a",
+   "outline": "#d1d251",
+   "checks": {
+    "rail_text": 7.0,
+    "rail_text_apca": 82.3,
+    "plate_text": 8.8,
+    "plate_on_rail": 7.0,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 8.7
+   },
+   "fails": []
+  },
+  {
+   "country": "France",
+   "iso2": "FR",
+   "code": "FRA",
+   "why": "bleu, blanc, rouge",
+   "source": {
+    "rail": "#000091",
+    "highlight": "#E1000F",
+    "third": "#ffffff"
+   },
+   "rail": "#23428b",
+   "rail_text": "#f3f1ec",
+   "highlight": "#c45146",
+   "highlight_text": "#f3f1ec",
+   "third": "#ecebe6",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#1c2c51",
+   "outline": "#c45146",
+   "checks": {
+    "rail_text": 8.4,
+    "rail_text_apca": 86.6,
+    "plate_text": 4.0,
+    "plate_on_rail": 8.4,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 3.0
+   },
+   "fails": []
+  },
+  {
+   "country": "Germany",
+   "iso2": "DE",
+   "code": "GER",
+   "why": "black, red, gold",
+   "source": {
+    "rail": "#000000",
+    "highlight": "#FFCE00",
+    "third": "#DD0000"
+   },
+   "rail": "#34363b",
+   "rail_text": "#f3f1ec",
+   "highlight": "#e2bf51",
+   "highlight_text": "#2a2b30",
+   "third": "#b9574a",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#34363b",
+   "outline": "#e2bf51",
+   "checks": {
+    "rail_text": 10.7,
+    "rail_text_apca": 92.0,
+    "plate_text": 7.9,
+    "plate_on_rail": 10.7,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 6.8
+   },
+   "fails": []
+  },
+  {
+   "country": "Hungary",
+   "iso2": "HU",
+   "code": "HUN",
+   "why": "green and red tricolour",
+   "source": {
+    "rail": "#477050",
+    "highlight": "#CE2939",
+    "third": "#ffffff"
+   },
+   "rail": "#455c49",
+   "rail_text": "#f3f1ec",
+   "highlight": "#bf4c4e",
+   "highlight_text": "#f3f1ec",
+   "third": "#ecebe6",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#1e3422",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 6.5,
+    "rail_text_apca": 81.0,
+    "plate_text": 4.3,
+    "plate_on_rail": 6.5,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.9
+   },
+   "fails": []
+  },
+  {
+   "country": "India",
+   "iso2": "IN",
+   "code": "IND",
+   "why": "saffron, green, Ashoka-chakra navy",
+   "source": {
+    "rail": "#FF671F",
+    "highlight": "#046A38",
+    "third": "#06038D"
+   },
+   "rail": "#ffa37f",
+   "rail_text": "#2a2b30",
+   "highlight": "#36704a",
+   "highlight_text": "#f3f1ec",
+   "third": "#274289",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#4a200e",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 7.3,
+    "rail_text_apca": 61.6,
+    "plate_text": 5.2,
+    "plate_on_rail": 7.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 12.4
+   },
+   "fails": []
+  },
+  {
+   "country": "Italy",
+   "iso2": "IT",
+   "code": "ITA",
+   "why": "il Tricolore",
+   "source": {
+    "rail": "#008C45",
+    "highlight": "#CD212A",
+    "third": "#ffffff"
+   },
+   "rail": "#27633b",
+   "rail_text": "#f3f1ec",
+   "highlight": "#bd4a45",
+   "highlight_text": "#f3f1ec",
+   "third": "#ecebe6",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#0a371b",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 6.3,
+    "rail_text_apca": 80.4,
+    "plate_text": 4.4,
+    "plate_on_rail": 6.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "Japan",
+   "iso2": "JP",
+   "code": "JPN",
+   "why": "white field, red disc (Hinomaru), sumi-ink third",
+   "source": {
+    "rail": "#E0E0E0",
+    "highlight": "#B0000F",
+    "third": "#26272b"
+   },
+   "rail": "#ecebe6",
+   "rail_text": "#2a2b30",
+   "highlight": "#a93b34",
+   "highlight_text": "#f3f1ec",
+   "third": "#34363b",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#34363b",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 11.8,
+    "rail_text_apca": 88.9,
+    "plate_text": 5.5,
+    "plate_on_rail": 11.8,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 10.7
+   },
+   "fails": []
+  },
+  {
+   "country": "Korea",
+   "iso2": "KR",
+   "code": "KOR",
+   "why": "white field, taegeuk blue and red",
+   "source": {
+    "rail": "#FFFFFF",
+    "highlight": "#0047A0",
+    "third": "#CD2E3A"
+   },
+   "rail": "#ecebe6",
+   "rail_text": "#2a2b30",
+   "highlight": "#2c589a",
+   "highlight_text": "#f3f1ec",
+   "third": "#b45856",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#34363b",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 11.8,
+    "rail_text_apca": 88.9,
+    "plate_text": 6.3,
+    "plate_on_rail": 11.8,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 10.7
+   },
+   "fails": []
+  },
+  {
+   "country": "Malaysia",
+   "iso2": "MY",
+   "code": "MAS",
+   "why": "navy canton, royal yellow, red stripes",
+   "source": {
+    "rail": "#000066",
+    "highlight": "#FFCC00",
+    "third": "#CC0000"
+   },
+   "rail": "#2c457d",
+   "rail_text": "#f3f1ec",
+   "highlight": "#e2bd50",
+   "highlight_text": "#2a2b30",
+   "third": "#b14f43",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#1c2c51",
+   "outline": "#e2bd50",
+   "checks": {
+    "rail_text": 8.3,
+    "rail_text_apca": 86.5,
+    "plate_text": 7.8,
+    "plate_on_rail": 8.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 7.6
+   },
+   "fails": []
+  },
+  {
+   "country": "Mexico",
+   "iso2": "MX",
+   "code": "MEX",
+   "why": "green, white, red",
+   "source": {
+    "rail": "#006847",
+    "highlight": "#ffffff",
+    "third": "#CE1125"
+   },
+   "rail": "#33604b",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#b4514c",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#053724",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 6.4,
+    "rail_text_apca": 80.6,
+    "plate_text": 11.8,
+    "plate_on_rail": 6.4,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.1
+   },
+   "fails": []
+  },
+  {
+   "country": "Monaco",
+   "iso2": "MC",
+   "code": "MON",
+   "why": "red over white",
+   "source": {
+    "rail": "#CE1126",
+    "highlight": "#ffffff",
+    "third": "#8f0c1a"
+   },
+   "rail": "#90302e",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#873f3c",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1e1b",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.0,
+    "rail_text_apca": 82.3,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.0,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.7
+   },
+   "fails": []
+  },
+  {
+   "country": "Netherlands",
+   "iso2": "NL",
+   "code": "NED",
+   "why": "Dutch orange with the flag's blue and red",
+   "source": {
+    "rail": "#FF8000",
+    "highlight": "#1E4785",
+    "third": "#AD1D25"
+   },
+   "rail": "#f9a876",
+   "rail_text": "#2a2b30",
+   "highlight": "#375685",
+   "highlight_text": "#f3f1ec",
+   "third": "#9d4b46",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#482206",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 7.3,
+    "rail_text_apca": 62.0,
+    "plate_text": 6.6,
+    "plate_on_rail": 7.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 12.3
+   },
+   "fails": []
+  },
+  {
+   "country": "Portugal",
+   "iso2": "PT",
+   "code": "POR",
+   "why": "green, red, armillary yellow",
+   "source": {
+    "rail": "#006600",
+    "highlight": "#FF0000",
+    "third": "#FFFF00"
+   },
+   "rail": "#336231",
+   "rail_text": "#f3f1ec",
+   "highlight": "#d35f50",
+   "highlight_text": "#f3f1ec",
+   "third": "#d0d267",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#153614",
+   "outline": "#d35f50",
+   "checks": {
+    "rail_text": 6.3,
+    "rail_text_apca": 80.5,
+    "plate_text": 3.4,
+    "plate_on_rail": 6.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 3.5
+   },
+   "fails": []
+  },
+  {
+   "country": "Qatar",
+   "iso2": "QA",
+   "code": "QAT",
+   "why": "maroon and white",
+   "source": {
+    "rail": "#8A1538",
+    "highlight": "#ffffff",
+    "third": "#003636"
+   },
+   "rail": "#803d49",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#334d4d",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4a1d25",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 6.9,
+    "rail_text_apca": 82.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 6.9,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "Russia",
+   "iso2": "RU",
+   "code": "RUS",
+   "why": "white, blue, red",
+   "source": {
+    "rail": "#0032A0",
+    "highlight": "#ffffff",
+    "third": "#DA291C"
+   },
+   "rail": "#2c4d8d",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#bc5a4c",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#1a2d51",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.3,
+    "rail_text_apca": 83.7,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.4
+   },
+   "fails": []
+  },
+  {
+   "country": "Saudi Arabia",
+   "iso2": "SA",
+   "code": "KSA",
+   "why": "green and white",
+   "source": {
+    "rail": "#005430",
+    "highlight": "#ffffff",
+    "third": "#432135"
+   },
+   "rail": "#375d46",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#57404c",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#103621",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 6.6,
+    "rail_text_apca": 81.5,
+    "plate_text": 11.8,
+    "plate_on_rail": 6.6,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.2
+   },
+   "fails": []
+  },
+  {
+   "country": "Singapore",
+   "iso2": "SG",
+   "code": "SGP",
+   "why": "red and white",
+   "source": {
+    "rail": "#EE2536",
+    "highlight": "#ffffff",
+    "third": "#00372c"
+   },
+   "rail": "#90302f",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#334e46",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1d1c",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.0,
+    "rail_text_apca": 82.3,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.0,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "Spain",
+   "iso2": "ES",
+   "code": "ESP",
+   "why": "La Rojigualda, yellow field, red",
+   "source": {
+    "rail": "#FABD00",
+    "highlight": "#AD1519",
+    "third": "#6f0d10"
+   },
+   "rail": "#ddb96b",
+   "rail_text": "#2a2b30",
+   "highlight": "#a63f38",
+   "highlight_text": "#f3f1ec",
+   "third": "#703732",
+   "edge": "#2a2b30",
+   "mast_edge": "#f3f1ec",
+   "card": "#3c2b00",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 7.6,
+    "rail_text_apca": 63.4,
+    "plate_text": 5.5,
+    "plate_on_rail": 7.6,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 12.1
+   },
+   "fails": []
+  },
+  {
+   "country": "Turkey",
+   "iso2": "TR",
+   "code": "TUR",
+   "why": "red and white crescent",
+   "source": {
+    "rail": "#E30A17",
+    "highlight": "#ffffff",
+    "third": "#00343e"
+   },
+   "rail": "#8f312a",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#334c53",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#4b1e19",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 7.0,
+    "rail_text_apca": 82.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 7.0,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.7
+   },
+   "fails": []
+  },
+  {
+   "country": "UAE",
+   "iso2": "AE",
+   "code": "UAE",
+   "why": "green, white, black, red band",
+   "source": {
+    "rail": "#00843D",
+    "highlight": "#C8102E",
+    "third": "#000000"
+   },
+   "rail": "#2a633a",
+   "rail_text": "#f3f1ec",
+   "highlight": "#b94548",
+   "highlight_text": "#f3f1ec",
+   "third": "#34363b",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#0c371a",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 6.3,
+    "rail_text_apca": 80.3,
+    "plate_text": 4.6,
+    "plate_on_rail": 6.3,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.8
+   },
+   "fails": []
+  },
+  {
+   "country": "UK",
+   "iso2": "GB",
+   "code": "GBR",
+   "why": "Union flag blue and red",
+   "source": {
+    "rail": "#012169",
+    "highlight": "#C8102E",
+    "third": "#ffffff"
+   },
+   "rail": "#2f4773",
+   "rail_text": "#f3f1ec",
+   "highlight": "#b94548",
+   "highlight_text": "#f3f1ec",
+   "third": "#ecebe6",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#192d51",
+   "outline": "#f3f1ec",
+   "checks": {
+    "rail_text": 8.2,
+    "rail_text_apca": 86.4,
+    "plate_text": 4.6,
+    "plate_on_rail": 8.2,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 12.1
+   },
+   "fails": []
+  },
+  {
+   "country": "USA",
+   "iso2": "US",
+   "code": "USA",
+   "why": "Old Glory blue, white stars, red stripes",
+   "source": {
+    "rail": "#00205B",
+    "highlight": "#ffffff",
+    "third": "#BF0A30"
+   },
+   "rail": "#31486d",
+   "rail_text": "#f3f1ec",
+   "highlight": "#ecebe6",
+   "highlight_text": "#2a2b30",
+   "third": "#aa4b4e",
+   "edge": "#f3f1ec",
+   "mast_edge": "#f3f1ec",
+   "card": "#182d50",
+   "outline": "#ecebe6",
+   "checks": {
+    "rail_text": 8.2,
+    "rail_text_apca": 86.4,
+    "plate_text": 11.8,
+    "plate_on_rail": 8.2,
+    "plate_on_masthead": 12.2,
+    "outline_on_card": 11.5
+   },
+   "fails": []
+  }
+ ]
+}
