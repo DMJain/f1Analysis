@@ -1,0 +1,13 @@
+/* Stewarding decisions and the Benchmark, as sentences on the sheet. */
+.list { display: grid; gap: var(--s3); }
+.item { display: grid; gap: 2px; padding-bottom: var(--s2); border-bottom: 1px solid color-mix(in oklab, var(--ink) 12%, var(--paper)); font: 400 15px/1.5 var(--f-ui); color: var(--text); }
+.item b { color: var(--ink); font-weight: 700; }
+.lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s2); }
+.verdict { padding: 0 8px; border-radius: var(--radius); font: 600 14px/1.5 var(--f-ui); white-space: nowrap; background: var(--score-par); color: var(--score-par-text); }
+.fair { background: var(--score-good); color: var(--score-good-text); }
+.too_lenient, .too_harsh { background: var(--score-poor); color: var(--score-poor-text); }
+.note { font: 400 16px/1.45 var(--f-note); color: color-mix(in oklab, var(--ink) 78%, var(--paper)); }
+.sub { display: grid; gap: 2px; padding-left: 1.2em; list-style: disc; }
+.extra { margin-top: 4px; }
+.bench { display: grid; gap: var(--s4); }
+.bench h3 { font: 400 22px/1.2 var(--f-hand); color: var(--ink); margin-bottom: var(--s2); }

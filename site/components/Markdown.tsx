@@ -1,3 +1,4 @@
+import { Icons } from "@f1/ui";
 import s from "./Markdown.module.css";
 
 // shortcut: a small renderer for the framework doc (headings, paragraphs, lists, tables, links, bold, italics, code); swap for a Markdown library if the doc grows nesting.
@@ -73,12 +74,13 @@ export function Markdown({ source }: { source: string }) {
           case "ol": return <ol key={i}>{b.items.map((t, j) => <li key={j}>{inline(t)}</li>)}</ol>;
           case "hr": return <hr key={i} />;
           case "table": return (
-            <div key={i} className={s.scroll}>
-              <table>
+            <figure key={i} className={s.figure}>
+              <figcaption className={s.hint}>Scroll sideways <Icons.ArrowRight size={16} /></figcaption>
+              <div className={s.scroll}><table>
                 <thead><tr>{b.head.map((c, j) => <th key={j} scope="col">{inline(c)}</th>)}</tr></thead>
                 <tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{inline(c)}</td>)}</tr>)}</tbody>
-              </table>
-            </div>
+              </table></div>
+            </figure>
           );
         }
       })}

@@ -1,6 +1,6 @@
 .page { color: var(--ink); }
-.stripes { display: flex; gap: 6px; margin: -8px 0 var(--s4); }
-.stripes i { width: 28px; height: 6px; }
+.team { white-space: nowrap; }
+.team > i { display: inline-block; width: 4px; height: 1em; margin: 0 6px 0 2px; vertical-align: -0.15em; }
 .lede { font: 400 18px/1.6 var(--f-read); color: var(--ink); max-width: 60ch; }
 
 .hits { margin-top: var(--s5); }

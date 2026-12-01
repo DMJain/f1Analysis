@@ -1,4 +1,5 @@
 // Shared UI components for admin and site. Raw TSX: each Next app lists @f1/ui in transpilePackages.
+import { scoreBand, teamName } from "./palette";
 import s from "./ui.module.css";
 
 const COLORS = { pass: "#1a7f37", warn: "#9a6700", fail: "#cf222e" } as const;
@@ -6,6 +7,9 @@ const COLORS = { pass: "#1a7f37", warn: "#9a6700", fail: "#cf222e" } as const;
 export function StatusBadge({ status }: { status: keyof typeof COLORS }) {
   return <strong style={{ color: COLORS[status] }}>{status}</strong>;
 }
+
+// A machine key or id in words: "data_confidence" -> "Data confidence".
+export const words = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
@@ -20,7 +24,7 @@ export function Value({ value }: { value: Json }) {
       return (
         <div className={s.scroll}><table className={s.table}>
           <thead>
-            <tr>{cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+            <tr>{cols.map((c) => <th key={c} scope="col">{words(c)}</th>)}</tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
@@ -37,7 +41,7 @@ export function Value({ value }: { value: Json }) {
       <dl className={s.dl}>
         {Object.entries(value).map(([k, v]) => (
           <div key={k} className={s.row}>
-            <dt className={s.dt}>{k}</dt>
+            <dt className={s.dt}>{words(k)}</dt>
             <dd className={s.dd}><Value value={v} /></dd>
           </div>
         ))}
@@ -56,11 +60,17 @@ export type SeasonDriver = {
 };
 export type SeasonViewData = { season: number; published: number; note: string | null; drivers: SeasonDriver[] };
 
+const one = (n: number) => n.toFixed(1);
+// A score on the calm scale, always with its number; a missing score is the NR plate.
+const Plate = ({ score, children }: { score: number | null; children?: React.ReactNode }) => (
+  <span className={`${s.plate} ${s[`band_${scoreBand(score)}`]}`}>{children}{score === null ? "NR" : one(score)}</span>
+);
+
 export function SeasonView({ view }: { view: SeasonViewData }) {
   return (
     <section className={s.season}>
       <h2 className={s.title}>Season view</h2>
-      <p className={s.lede}>From {view.published} published round(s). Median, best 3 and consistency (interquartile range; lower is steadier), never one combined number.</p>
+      <p className={s.lede}>From {view.published} published {view.published === 1 ? "round" : "rounds"}. Median, best 3 and consistency (interquartile range; lower is steadier), never one combined number.</p>
       {view.note && <p role="note" className={s.note}>{view.note}</p>}
       {view.drivers.length > 0 && (
         <div className={s.scroll}><table className={s.table}>
@@ -69,12 +79,12 @@ export function SeasonView({ view }: { view: SeasonViewData }) {
             {view.drivers.map((d) => (
               <tr key={d.driver}>
                 <td>{d.name}</td>
-                <td className={s.num}>{d.median ?? "none"}</td>
-                <td>{d.best.map((b) => `R${b.round} ${b.score}`).join(", ")}</td>
-                <td className={d.consistency === null ? s.pencil : s.num}>{d.consistency ?? "too few rounds"}</td>
-                <td>{d.patterns.map((p) => `${p.mistake} ×${p.count} (R${p.rounds.join(", R")})`).join("; ") || "none"}</td>
+                <td><Plate score={d.median} /></td>
+                <td><span className={s.plates}>{d.best.map((b) => <Plate key={b.round} score={b.score}>R{b.round} · </Plate>)}</span></td>
+                <td className={d.consistency === null ? s.pencil : s.num}>{d.consistency === null ? "too few rounds" : one(d.consistency)}</td>
+                <td>{d.patterns.map((p) => `${p.mistake.replace(/_/g, "-")} ×${p.count} (R${p.rounds.join(", R")})`).join("; ") || "none"}</td>
                 <td>{d.nr.length ? d.nr.map((r) => `R${r}`).join(", ") : "none"}</td>
-                <td>{d.rounds.map((r) => `R${r.round} ${r.team ?? "?"}`).join(", ")}</td>
+                <td>{d.rounds.map((r) => `R${r.round} ${r.team ? teamName(r.team) : "team unknown"}`).join(", ")}</td>
               </tr>
             ))}
           </tbody>

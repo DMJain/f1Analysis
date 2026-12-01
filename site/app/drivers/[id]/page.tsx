@@ -35,13 +35,12 @@ export default async function DriverPage({ params: p }: { params: Promise<{ id: 
           <Title>{d.name}</Title>
           <Meta>
             {plural(d.entries.length, "weekend")} analysed across {plural(seasons.length, "season")}
-            {teams.length > 0 && <> · {teams.map((t, i) => <span key={t}>{i > 0 && ", "}<a href={`/teams/${t}`}>{teamName(t)}</a></span>)}</>}
+            {teams.length > 0 && <> · {teams.map((t, i) => <span key={t} className={s.team}>{i > 0 && ", "}<TeamStripe team={t} /><a href={`/teams/${t}`}>{teamName(t)}</a></span>)}</>}
           </Meta>
           <Plates>
             <Plate tone="hl" label="Median weekend" value={fmt(median)} />
             <Plate label="Best" value={fmt(best)} />
           </Plates>
-          {teams.length > 0 && <div className={s.stripes} aria-hidden="true">{teams.map((t) => <TeamStripe key={t} team={t} />)}</div>}
           <p className={s.lede}>Rated weekend by weekend against the same framework as everyone else: median and best weekends, never one combined number.</p>
           {hits.length > 0 && (
             <section className={s.hits} aria-labelledby="hits">

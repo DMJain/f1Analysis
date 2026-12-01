@@ -1,4 +1,4 @@
-import { Icons, Value, type Json } from "@f1/ui";
+import { Icons, Value, words, type Json } from "@f1/ui";
 import type { Rating, Review } from "../lib/data";
 import { fmt, statusText } from "../lib/format";
 import { Score } from "./Tape";
@@ -7,7 +7,7 @@ import s from "./Working.module.css";
 
 type Part = { label: string; at: number; len: number; value: number; kind: "start" | "add" | "deduct" | "eye" | "total" };
 const num = (v: Json | undefined): number | null => (typeof v === "number" ? v : v && typeof v === "object" && !Array.isArray(v) && typeof v.value === "number" ? v.value : null);
-const label = (x: Json) => (x && typeof x === "object" && !Array.isArray(x) ? String(x.name ?? x.what ?? x.id ?? x.kind ?? "item") : String(x)).replace(/_/g, " ");
+const label = (x: Json) => words(x && typeof x === "object" && !Array.isArray(x) ? String(x.name ?? x.what ?? x.id ?? x.kind ?? "item") : String(x));
 const list = (v: Json | undefined) => (Array.isArray(v) ? v : []);
 
 // The score as a sum on a 0–10 track: start, each addition and deduction from where the last one ended, then the score.
@@ -79,9 +79,9 @@ export function Working({ title, rating, extra }: { title: string; rating: Ratin
 }
 
 // A tracklist row that opens in place: identity on the left, the score on the right as the toggle.
-export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLiner, owner, children }: {
+export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLiner, owner, open = false, children }: {
   team?: string | null; name: string; href?: string; teamHref?: string; teamLabel?: string; score: number | null; oneLiner?: string | null;
-  owner?: React.ReactNode; children: React.ReactNode;
+  owner?: React.ReactNode; open?: boolean; children: React.ReactNode;
 }) {
   return (
     <li className={s.rated}>
@@ -96,7 +96,7 @@ export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLine
           {owner}
         </div>
       </div>
-      <details className={s.open}>
+      <details className={s.open} open={open}>
         <summary>
           <span className="visually-hidden">How {name}&rsquo;s scores add up: </span><Score score={score} /><Icons.ChevronDown size={18} className={s.chev} />
         </summary>

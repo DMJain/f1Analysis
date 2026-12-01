@@ -1,4 +1,5 @@
 import { countryTheme, Icons, teamName, themeVars, Value, type Json } from "@f1/ui";
+import { Benchmark, namer, Stewarding } from "../../../components/Findings";
 import { notFound } from "next/navigation";
 import { Shelf } from "../../../components/Shelf";
 import { Awaits, Sheet, Sheets } from "../../../components/Sheet";
@@ -27,6 +28,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
   const season = readSeason(r.season);
   const race = scoreOf(r.race);
   const story = paragraphs(r.race.story);
+  const name = namer(r.drivers);
   return (
     <main className={s.page} style={themeVars(countryTheme(r.country))}>
       <Tape
@@ -48,15 +50,31 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
             <Button href="#story">Read the race story</Button>
             <Button ghost href="#stewarding">Stewarding · {plural(r.stewarding.length, "decision")}</Button>
           </Actions>
+          <section id="race" className={s.scored} aria-labelledby="race-h">
+            <h2 id="race-h">The race, scored{r.race.confidence && <small>Data confidence: {r.race.confidence}</small>}</h2>
+            <ul className={s.cats}>
+              <li className={s.cat}><span className={s.catName}>Race</span><Score score={race} />{r.race.one_liner && <span className={s.catLine}>{r.race.one_liner}</span>}</li>
+              {Object.entries(r.race.categories ?? {}).map(([c, v]) => (
+                <li key={c} className={s.cat}>
+                  <span className={s.catName}>{title(c)}</span><Score score={v.score} />
+                  {(v.one_liner || v.note) && <span className={s.catLine}>{v.one_liner ?? v.note}</span>}
+                </li>
+              ))}
+            </ul>
+            <details className={s.more}>
+              <summary>Every figure behind it <Icons.ChevronDown size={16} /></summary>
+              <Value value={r.race.breakdown} />
+            </details>
+          </section>
         </>}
         fold={<>
           <FoldHead id="drivers" title="Driver ratings" note="Open any score to see how it adds up" />
           <ol className={s.rows}>
-            {r.drivers.map((d) => {
+            {r.drivers.map((d, i) => {
               const h = headline(d);
               return (
                 <RatedRow key={d.driver} team={d.team} name={d.name} href={`/drivers/${d.driver}`} teamHref={d.team ? `/teams/${d.team}` : undefined}
-                  teamLabel={d.team ? teamName(d.team) : undefined} score={h ? scoreOf(h) : null} oneLiner={d.one_liner}
+                  teamLabel={d.team ? teamName(d.team) : undefined} open={i === 0} score={h ? scoreOf(h) : null} oneLiner={d.one_liner}
                   owner={sessions(d).map(([k, v]) => <Owner key={k} review={v.breakdown.review} session={k} />)}>
                   {sessions(d).map(([k, v]) => <Working key={k} title={title(k)} rating={v} />)}
                 </RatedRow>
@@ -71,22 +89,6 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
         <Sheet wide id="story" title="Race story">
           <div className={s.story}>{story.length ? story.map((t, i) => <p key={i}>{t}</p>) : <Awaits>The race story is still being written.</Awaits>}</div>
         </Sheet>
-        <Sheet id="race" title="The race, scored" note={r.race.confidence ? `Data confidence: ${r.race.confidence}` : undefined}>
-          <ul className={s.cats}>
-            <li className={s.cat}><span className={s.catName}>Race</span><Score score={race} />{r.race.one_liner && <span className={s.catLine}>{r.race.one_liner}</span>}</li>
-            {Object.entries(r.race.categories ?? {}).map(([c, v]) => (
-              <li key={c} className={s.cat}>
-                <span className={s.catName}>{title(c)}</span><Score score={v.score} />
-                {(v.one_liner || v.note) && <span className={s.catLine}>{v.one_liner ?? v.note}</span>}
-              </li>
-            ))}
-          </ul>
-          <details className={s.more}>
-            <summary>Every figure behind it <Icons.ChevronDown size={16} /></summary>
-            <Value value={r.race.breakdown} />
-          </details>
-        </Sheet>
-
         <Sheet id="teams" title="Teams" note={plural(r.teams.length, "team")}>
           {r.teams.length ? (
             <ol className={s.rows}>
@@ -100,13 +102,13 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
           ) : <Awaits>Team ratings are not in this export yet.</Awaits>}
         </Sheet>
         <Sheet wide id="stewarding" title="Stewarding review" note={plural(r.stewarding.length, "decision")}>
-          {r.stewarding.length ? <Value value={r.stewarding} /> : <Awaits>No decisions reviewed for this race.</Awaits>}
+          <Stewarding decisions={r.stewarding} name={name} />
         </Sheet>
 
-        <Sheet wide id="benchmark" title="The Benchmark" note="What should have happened, from what was known at the time">
-          <Value value={r.benchmark} />
+        <Sheet id="benchmark" title="The Benchmark" note="What should have happened, from what was known at the time">
+          <Benchmark bench={r.benchmark} name={name} />
         </Sheet>
-        <Sheet id="sources" title="Sources" note={plural(r.sources.length, "cited claim")}>
+        <Sheet wide id="sources" title="Sources" note={plural(r.sources.length, "cited claim")}>
           {r.sources.length ? (
             <ol className={s.sources}>
               {r.sources.map((src) => (

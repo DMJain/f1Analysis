@@ -29,17 +29,18 @@ test("home lists the seasons and the season page is its calendar", () => {
 
 test("the season page shows the season view: median, best 3, patterns, NR apart, team per round and the few-rounds note", () => {
   const season = text("seasons/2018.html");
-  for (const want of ["Season view", "few rounds: 2 published", "R2 8, R1 6", "too few rounds", "lock_up ×3 (R1, R2)",
-    "R1 force_india, R2 racing_point", "Esteban Ocon"]) {
+  for (const want of ["Season view", "few rounds: 2 published", "too few rounds", "lock-up ×3 (R1, R2)",
+    "R1 Force India, R2 Racing Point", "Esteban Ocon"]) {
     assert.ok(season.includes(want), `season page is missing ${want}`);
   }
+  assert.match(season, /R2 · 8\.0<\/span><span[^>]*>R1 · 6\.0/); // best 3, best first, on score plates
   assert.match(season, /<td>R2<\/td>/); // ocon's NR weekend, listed apart
 });
 
 test("a round shows the story, scores, one-liners, breakdowns, confidence, the owner's override and eye test with reasons", () => {
   const r1 = text("rounds/2018-1.html");
   for (const want of ["The story of the Australian Grand Prix.", "7.5", "Lucky with the safety car.", "force_india had a tidy day.",
-    "he was lucky the safety car came", "computed 8.5", "Data confidence: partial", "too_harsh", "Perez pitted under the safety car.",
+    "he was lucky the safety car came", "computed 8.5", "Data confidence: partial", "too harsh", "Perez pitted under the safety car.",
     "https://www.fia.com/doc", "Close all race."]) {
     assert.ok(r1.includes(want), `round 1 is missing ${want}`);
   }

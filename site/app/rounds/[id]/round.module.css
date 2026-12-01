@@ -23,3 +23,8 @@
 .links a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 600; }
 
 .version { margin-top: var(--s5); font: 400 13px/1.5 var(--f-ui); color: var(--text-muted); }
+
+/* The race's category plates sit in the front flap, under the actions. */
+.scored { margin-top: var(--s5); padding-top: var(--s3); border-top: 2px solid var(--ink); }
+.scored h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); margin-bottom: var(--s2); font: 400 28px/1.25 var(--f-hand); color: var(--ink); }
+.scored h2 small { font: 600 13px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); }

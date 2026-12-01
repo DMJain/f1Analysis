@@ -18,14 +18,28 @@
 .md code { font: 500 0.88em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 1px 4px; background: color-mix(in oklab, var(--ink) 7%, var(--paper)); border-radius: var(--radius); }
 .md hr { border: 0; border-top: 2px dashed color-mix(in oklab, var(--ink) 30%, var(--paper)); margin: var(--s6) 0; }
 
-.scroll { overflow-x: auto; }
+/* Wide tables scroll sideways; paper-coloured covers ride with the content, so an edge shadow shows only where more table hides. */
+.scroll {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--paper) 40%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--paper) 40%, transparent) right / 32px 100% no-repeat local,
+    linear-gradient(to right, rgba(36, 32, 22, 0.16), transparent) left / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(36, 32, 22, 0.16), transparent) right / 14px 100% no-repeat scroll;
+}
+.figure { margin: 0; }
+.hint { display: none; align-items: center; gap: 4px; justify-content: flex-end; margin-bottom: 4px; font: 600 13px/1.4 var(--f-ui); color: var(--text-muted); }
 .md table { font: 400 15px/1.45 var(--f-ui); min-width: 28rem; }
 .md th { text-align: left; font: 600 13px/1.3 var(--f-ui); padding: 6px 12px 6px 0; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 .md td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--text); }
 .md tbody tr:nth-child(even) { background: color-mix(in oklab, var(--rule) 22%, transparent); }
+.md td, .md th { overflow-wrap: normal; }
 
 @media (max-width: 760px) {
   .md { font-size: 17px; }
   .md h2 { font-size: 32px; }
   .md h3 { font-size: 26px; }
+}
+@media (max-width: 560px) {
+  .hint { display: flex; }
 }
