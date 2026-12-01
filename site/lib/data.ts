@@ -28,7 +28,7 @@ export type Rating = { status: string; score: number | null; confidence: string 
 export type Driver = { driver: string; name: string; team: string | null; confidence: string | null; one_liner: string | null; paragraph: string | null; sessions: Record<string, Rating> };
 export type Team = Rating & { team: string; paragraph: string | null; categories: Record<string, Json> };
 export type Round = {
-  season: number; round: number; name: string; date: string; circuit: string; country: string; version: number; data_confidence: string | null;
+  season: number; round: number; name: string; date: string; circuit: string; locality?: string; country: string; version: number; data_confidence: string | null;
   framework: { doc_sha256: string; numbers_sha256: string };
   race: { status: string | null; score: number | null; confidence: string | null; one_liner: string | null; story: string | null;
     categories: Record<string, { score: number; note?: string; one_liner: string | null }> | null; breakdown: Json };
@@ -39,3 +39,7 @@ export type Season = { season: number; rounds: { round: number; name: string; da
   published: { version: number; race_score: number | null; data_confidence: string | null } | null }[]; view: SeasonViewData };
 export type Entry = { season: number; round: number; race: string; team?: string; status: string | null; score: number | null; one_liner: string | null };
 export type Link = { from: string; to: string; season: number };
+
+export const seasonsIndex = () => [...(read<{ seasons: { season: number; published: number }[] }>("index.json")?.seasons ?? [])].sort((a, b) => a.season - b.season);
+export const readSeason = (season: number | string) => read<Season>(`seasons/${season}.json`);
+export const shortName = (name: string) => name.replace(/ Grand Prix$/, "");

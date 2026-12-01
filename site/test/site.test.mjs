@@ -59,7 +59,12 @@ test("driver and team pages show scores across seasons and renamed teams link th
 });
 
 test("the methodology page shows the framework", () => {
-  assert.ok(text("methodology.html").includes("Every driver starts from Expected."));
+  const m = text("methodology.html");
+  assert.ok(m.includes("Every driver starts from Expected."));
+  // the Markdown is rendered: headings, ordered lists with bold, tables
+  assert.match(m, /<h3[^>]*>1\. Scoring flow<\/h3>/);
+  assert.match(m, /<ol><li><strong>Fill the context card<\/strong> first\.<\/li>/);
+  assert.match(m, /<th scope="col">Controlled result<\/th>/);
 });
 
 test("nothing outside the export appears", () => {

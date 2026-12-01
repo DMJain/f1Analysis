@@ -1,0 +1,16 @@
+.page { color: var(--ink); }
+.stripes { display: flex; gap: 6px; margin: -8px 0 var(--s4); }
+.stripes i { width: 28px; height: 6px; }
+.lede { font: 400 18px/1.6 var(--f-read); color: var(--ink); max-width: 60ch; }
+
+.hits { margin-top: var(--s5); }
+.hits h2 { font: 400 22px/1.2 var(--f-hand); color: var(--ink); margin-bottom: var(--s2); }
+.hits ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.hits a {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); height: 100%; padding: 8px 10px;
+  background: #fff; border-radius: var(--radius); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 25%, var(--paper));
+  color: var(--ink); text-decoration: none; font: 400 19px/1.2 var(--f-hand);
+  transition: box-shadow 160ms var(--ease-out);
+}
+.hits a:hover { box-shadow: 0 0 0 2px var(--ink); }
+.hits small { display: block; margin-top: 2px; font: 600 12px/1.3 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); }

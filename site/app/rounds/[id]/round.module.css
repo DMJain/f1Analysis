@@ -1,0 +1,25 @@
+.page { color: var(--ink); }
+.oneLiner { margin-top: var(--s3); font: 400 18px/1.4 var(--f-note); color: var(--ink); }
+.rows { display: grid; }
+
+.story { display: grid; gap: var(--s4); max-width: 68ch; }
+.story p { font: 400 19px/1.65 var(--f-read); color: var(--ink); }
+
+.cats { display: grid; gap: var(--s2); }
+.cat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid color-mix(in oklab, var(--ink) 12%, var(--paper)); }
+.catName { font: 400 20px/1.2 var(--f-hand); }
+.catLine { grid-column: 1 / -1; font: 400 16px/1.4 var(--f-note); color: color-mix(in oklab, var(--ink) 78%, var(--paper)); }
+.more { margin-top: var(--s3); }
+.more > summary { display: inline-flex; align-items: center; gap: 4px; font: 600 13px/1.4 var(--f-ui); cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more[open] > summary svg { transform: rotate(180deg); }
+.more > :last-child { margin-top: var(--s2); }
+
+.sources { display: grid; gap: var(--s3); }
+.sources li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 2px var(--s3); font: 400 15px/1.45 var(--f-ui); color: var(--text); }
+.sources small { color: var(--text-muted); font-size: 13px; margin-left: 4px; white-space: nowrap; }
+.srcId { font: 700 14px/1.45 var(--f-ui); color: var(--ink); grid-row: span 2; }
+.links { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.links a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 600; }
+
+.version { margin-top: var(--s5); font: 400 13px/1.5 var(--f-ui); color: var(--text-muted); }

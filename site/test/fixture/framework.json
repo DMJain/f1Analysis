@@ -2,7 +2,7 @@
  "schema_version": 1,
  "doc_sha256": "abc123",
  "numbers_sha256": "def456",
- "doc": "# F1 Retrospective Rating Framework\n\nEvery driver starts from Expected.",
+ "doc": "# F1 Retrospective Rating Framework\n\nEvery driver starts from Expected.\n\n## 1. Scoring flow\n\n1. **Fill the context card** first.\n2. Neutralise luck.\n\n| Controlled result | Starting point |\n| --- | --- |\n| Win | 8 |",
  "numbers": {
   "scale": {
    "min": 1,

@@ -1,0 +1,3 @@
+.head { color: var(--ink); }
+.head h1 { font: 400 clamp(46px, 5.4vw, 76px)/0.95 var(--f-hand); }
+.head p { margin-top: var(--s2); max-width: 70ch; font: 600 15px/1.5 var(--f-ui); color: var(--text-muted); }

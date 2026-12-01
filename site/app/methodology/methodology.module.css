@@ -1,0 +1,24 @@
+.page { color: var(--ink); }
+.head { margin-bottom: var(--s5); }
+.head h1 { font: 400 clamp(46px, 5.4vw, 76px)/0.95 var(--f-hand); }
+.meta { margin-top: var(--s2); max-width: 70ch; font: 600 15px/1.5 var(--f-ui); color: var(--text-muted); }
+
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.toc { position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow-y: auto; padding: var(--s4); background: var(--paper); box-shadow: 0 6px 16px rgba(36, 32, 22, 0.1); }
+.toc h2 { font: 400 22px/1.2 var(--f-hand); margin-bottom: var(--s2); }
+.toc ol { display: grid; gap: 2px; }
+.toc a { display: block; padding: 4px 6px; margin: 0 -6px; border-radius: var(--radius); font: 500 14px/1.35 var(--f-ui); color: var(--text); text-decoration: none; }
+.toc a:hover { background: color-mix(in oklab, var(--ink) 8%, var(--paper)); color: var(--ink); }
+
+.sheet { min-width: 0; padding: 36px 48px 48px; background: var(--paper); box-shadow: var(--shadow-tape); }
+.numbers { margin-top: var(--s7); padding-top: var(--s4); border-top: 2px dashed color-mix(in oklab, var(--ink) 30%, var(--paper)); }
+.numbers > summary { display: inline-flex; align-items: center; gap: 6px; font: 400 26px/1.2 var(--f-hand); cursor: pointer; list-style: none; }
+.numbers > summary::-webkit-details-marker { display: none; }
+.numbers[open] > summary svg { transform: rotate(180deg); }
+.numbers > :last-child { margin-top: var(--s4); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .toc { position: static; max-height: none; }
+  .sheet { padding: var(--s5) var(--s4); }
+}

@@ -1,0 +1,3 @@
+.page { color: var(--ink); }
+.lineage { display: grid; gap: 4px; font: 400 18px/1.5 var(--f-read); color: var(--ink); }
+.lineage a { font-weight: 600; }

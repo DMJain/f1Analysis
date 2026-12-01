@@ -1,0 +1,22 @@
+.body { min-height: 100vh; display: flex; flex-direction: column; }
+.page { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 28px 40px 0; }
+
+.skip { position: absolute; left: var(--s4); top: -60px; z-index: 20; padding: var(--s2) var(--s3); background: var(--ballpoint); color: #fff; font-weight: 600; }
+.skip:focus { top: var(--s2); }
+
+.foot {
+  margin-top: var(--s8); padding: 28px 40px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s3) 40px;
+  background: var(--footer); color: #d8dde8; font: 400 15px/1.5 var(--f-ui);
+}
+.foot a { color: #fff; }
+.foot :focus-visible { outline-color: #fff; }
+.footLogo { font: 400 22px/1 var(--f-hand); letter-spacing: 0.04em; text-decoration: none; }
+.footLinks { display: flex; flex-wrap: wrap; gap: var(--s4); }
+.footNote { margin-left: auto; color: #b9c1d3; }
+
+@media (max-width: 900px) {
+  .page { padding: var(--s4) var(--s4) 0; }
+  .foot { padding: var(--s5) var(--s4); }
+  .footNote { margin-left: 0; }
+}

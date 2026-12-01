@@ -1,0 +1,11 @@
+.page { color: var(--ink); }
+.count { margin-bottom: 10px; font: 600 14px/1.4 var(--f-ui); color: var(--text-muted); }
+
+.steps { display: grid; gap: var(--s3); }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; font: 400 16px/1.5 var(--f-ui); color: var(--text); }
+.steps b { font: 400 24px/1 var(--f-hand); color: var(--logo); }
+
+.best { display: grid; gap: var(--s2); }
+.best li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid color-mix(in oklab, var(--ink) 12%, var(--paper)); }
+.best a { font: 400 21px/1.2 var(--f-hand); color: var(--ink); text-decoration: none; }
+.best a:hover { text-decoration: underline; }

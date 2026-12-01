@@ -1,0 +1,65 @@
+/* The unfolded tape. Subject colours arrive as --spine/--hl/--ink from the page root (themeVars). */
+.tape {
+  display: grid; grid-template-columns: 80px minmax(0, 7fr) minmax(0, 9fr);
+  background: var(--paper); box-shadow: var(--shadow-tape); color: var(--ink);
+}
+.ruled { background: repeating-linear-gradient(var(--paper) 0 35px, var(--rule) 35px 36px); }
+
+.spine {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s5);
+  padding: 20px 0; writing-mode: vertical-rl; transform: rotate(180deg);
+  background: var(--spine); color: var(--spine-text);
+  font: 400 26px/1 var(--f-hand); letter-spacing: 0.1em; white-space: nowrap; overflow: hidden;
+}
+
+.front { padding: 26px 32px 32px; border-right: 2px dashed color-mix(in oklab, var(--ink) 30%, var(--paper)); min-width: 0; }
+.fold { padding: 22px 28px 28px; min-width: 0; }
+
+.title { font: 400 clamp(46px, 5.4vw, 76px)/0.95 var(--f-hand); color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.meta { margin: var(--s2) 0 var(--s4); font: 600 15px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 72%, var(--paper)); font-variant-numeric: tabular-nums; }
+.lede { font: 400 19px/36px var(--f-read); color: var(--ink); max-width: 62ch; }
+
+.plates { display: flex; flex-wrap: wrap; gap: var(--s2) 10px; align-items: center; margin-bottom: var(--s5); }
+.plate { display: inline-flex; gap: 6px; align-items: baseline; padding: 4px 10px; border-radius: var(--radius); font: 600 16px/1.3 var(--f-ui); font-variant-numeric: tabular-nums; }
+.plate b { font-weight: 700; font-size: 18px; }
+.hl { background: var(--hl); color: var(--hl-text); }
+.ink { background: var(--ink); color: var(--paper); }
+.plain { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--ink) 35%, var(--paper)); }
+
+.score {
+  display: inline-block; min-width: 46px; padding: 2px 8px; border-radius: var(--radius);
+  font: 700 17px/1.3 var(--f-ui); text-align: center; font-variant-numeric: tabular-nums;
+}
+.scoreLg { min-width: 64px; padding: 4px 10px; font-size: 22px; }
+.band_top { background: var(--score-top); color: var(--score-top-text); }
+.band_good { background: var(--score-good); color: var(--score-good-text); }
+.band_par { background: var(--score-par); color: var(--score-par-text); }
+.band_poor { background: var(--score-poor); color: var(--score-poor-text); }
+.band_nr { background: var(--score-nr); color: var(--score-nr-text); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
+.btn {
+  display: inline-flex; gap: var(--s2); align-items: center; min-height: 48px; padding: 12px 18px;
+  border: 2px solid var(--ink); border-radius: var(--radius);
+  background: var(--ink); color: var(--paper); font: 700 16px/1.2 var(--f-ui); text-decoration: none;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.btn svg { transition: transform 200ms var(--ease-out); }
+.btn:hover svg { transform: translateX(3px); }
+.btn:active { transform: translateY(1px); }
+.ghost { background: transparent; color: var(--ink); }
+.ghost:hover { background: color-mix(in oklab, var(--ink) 8%, var(--paper)); }
+
+.foldHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s4); border-bottom: 3px solid var(--ink); margin-bottom: var(--s2); }
+.foldHead h2 { font: 400 30px/1.2 var(--f-hand); color: var(--ink); }
+.foldHead p { font: 600 13px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); }
+
+@media (max-width: 900px) {
+  .tape { grid-template-columns: 1fr; }
+  .spine { writing-mode: horizontal-tb; transform: none; padding: 10px var(--s4); font-size: 20px; }
+  .spine span { overflow: hidden; text-overflow: ellipsis; }
+  .front { padding: var(--s5) var(--s4); border-right: 0; border-bottom: 2px dashed color-mix(in oklab, var(--ink) 30%, var(--paper)); }
+  .fold { padding: var(--s4) var(--s4) var(--s5); }
+  .lede { font-size: 18px; }
+  .actions .btn { flex: 1 1 auto; justify-content: center; }
+}

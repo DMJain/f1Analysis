@@ -1,0 +1,18 @@
+.sheets { display: grid; gap: 18px; margin-top: var(--s6); align-items: start; }
+.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sheet { min-width: 0; padding: 20px 24px 24px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 16px rgba(36, 32, 22, 0.1); scroll-margin-top: 88px; }
+.wide { grid-column: span 2; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s4); margin-bottom: var(--s3); border-bottom: 2px solid var(--ink); }
+.head h2 { font: 400 28px/1.25 var(--f-hand); color: var(--ink); }
+.head p { font: 600 13px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); }
+.awaits { font: 400 17px/1.5 var(--f-note); color: var(--pencil); }
+
+@media (max-width: 1100px) {
+  .c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .c3, .c2 { grid-template-columns: minmax(0, 1fr); }
+  .wide { grid-column: auto; }
+  .sheet { padding: var(--s4); }
+}
