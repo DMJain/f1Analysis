@@ -455,21 +455,26 @@ def _changes(n, season, race, grid=None):
 # ---- pit stops, track difficulty, stakes, pre-race --------------------------------------------------
 
 def _pit_stops(n, b, team, unknown):
-    """Each stop's pit-lane time against the era median (this season's earlier rounds), with the time lost; plus a §6 score per team."""
+    """Each stop's pit-lane time against the era median (this season's earlier rounds; round 1: this race's field), with the time lost; plus a §6 score per team."""
     if b["pit_stops"] is None:
         unknown["pit_stops"] = "pit stops unknown"
         return None
     earlier = [secs(s["duration"]) for r in b["history"]["season_pit_stops"] for s in (r["pit_stops"] or []) if s.get("duration")]
+    basis = "earlier rounds" if earlier else "race field"
+    if not earlier:  # §6: no earlier rounds this season, so this race's own field median
+        earlier = [secs(s["duration"]) for s in b["pit_stops"] if s.get("duration")]
     era = median(earlier) if earlier else None
     if era is None:
-        unknown["pit_era_median"] = "no pit stops in this season's earlier rounds: time lost is unknown"
+        unknown["pit_era_median"] = "no pit stop times: time lost is unknown"
     stops = [{"driver": s["driver_id"], "team": team.get(s["driver_id"]), "lap": s["lap"], "stop": s["stop"], "duration_s": secs(s["duration"]),
               "lost_s": None if era is None or s.get("duration") is None else _r(secs(s["duration"]) - era)} for s in b["pit_stops"]]
     teams = {}
     for t in sorted(set(team.values())):
         times = [s["duration_s"] for s in stops if s["team"] == t and s["duration_s"] is not None]
         teams[t] = None if era is None else scoring.pit_stop_score(n, times, era)
-    return {"era_median_s": _r(era), "era_sample": len(earlier), "stops": stops, "team_scores": teams}
+        if teams[t] and teams[t]["status"] == scoring.RATED:
+            teams[t]["breakdown"]["median_basis"] = basis
+    return {"era_median_s": _r(era), "median_basis": basis, "era_sample": len(earlier), "stops": stops, "team_scores": teams}
 
 
 def _track_difficulty(n, b):

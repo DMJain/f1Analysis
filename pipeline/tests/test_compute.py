@@ -363,11 +363,16 @@ def test_pit_stops_against_the_era_median_with_time_lost(env):
     assert pits["team_scores"]["red_bull"]["score"] == 4.0  # 6.5 + (22.5 - 23.75) x 2
 
 
-def test_first_round_has_no_era_median_yet(env):
+def test_round_1_uses_the_race_field_median(env):
     race = Race(rnd=1)
-    race.pits["perez"] = [6]
+    race.pits = {"perez": [6], "verstappen": [6], "leclerc": [6]}
+    race.pit_durations = {("perez", 6): 25.0, ("verstappen", 6): 22.5, ("leclerc", 6): 23.0}
     with ran(env, race) as (_, data):
-        assert data["pit_stops"]["era_median_s"] is None and "pit_era_median" in data["unknown"]
+        pits = data["pit_stops"]
+    assert (pits["era_median_s"], pits["median_basis"]) == (23.0, "race field")  # §6: no earlier rounds
+    assert "pit_era_median" not in data["unknown"]
+    assert pits["team_scores"]["red_bull"]["score"] == 5.0  # 6.5 + (23 - 23.75) x 2
+    assert pits["team_scores"]["red_bull"]["breakdown"]["median_basis"] == "race field"
 
 
 def test_track_difficulty_is_provisional_with_fewer_than_5_past_races(env):

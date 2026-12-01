@@ -136,8 +136,7 @@ def _score(n, data, p, j) -> dict:
     if pits is None:
         pit = scoring.unrated(scoring.NA, "no pit data for this round (2010: pit stops not recorded)")
     elif pits["team_scores"].get(p["team"]) is None:
-        # shortcut: the era median comes from this season's earlier rounds only, so round 1 has none; add last season's stops to the bundle if round 1 must be rated
-        pit = scoring.unrated(scoring.NA, "no era median yet (no earlier rounds this season)")
+        pit = scoring.unrated(scoring.NA, "no pit stop times to take a median from")
     else:
         pit = pits["team_scores"][p["team"]]
     assessed = {f["event"]: f for f in j["failures"]}
