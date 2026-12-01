@@ -11,7 +11,7 @@ See the spec: Further Notes (pilot and definition of done).
 
 **Blocked by:** 21
 
-**Status:** ready-for-human
+**Status:** wontfix
 
 - [ ] All three rounds run end to end on Haiku from the Calendar, with no manual steps.
 - [ ] Each produces every driver, team and race rating, the stewarding review, the Benchmark, reasons in the owner's voice, sources and an audit.
@@ -21,3 +21,7 @@ See the spec: Further Notes (pilot and definition of done).
 - [ ] All automated tests pass.
 - [ ] Confirmed during the build and recorded in the spec's Further Notes: the `claude` usage-limit signal, the F1.com Power Rankings blocklist path, and whether Jolpica pit data covers 2011.
 - [ ] The owner's calibration review is written down, and the numbers file and prompts are updated with targeted edits only. The framework doc is updated too, if the owner changes a rule.
+
+## Comments
+
+Superseded by `.scratch/council-review/issues/14-live-acceptance.md` (council redesign, ADR 0004).

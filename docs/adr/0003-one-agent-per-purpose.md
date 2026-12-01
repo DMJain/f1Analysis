@@ -1,6 +1,6 @@
 # 3. One agent per purpose, in a fixed workflow
 
-Date: 2026-11-29 · Status: accepted
+Date: 2026-11-29 · Status: superseded by 0004
 
 ## Context
 

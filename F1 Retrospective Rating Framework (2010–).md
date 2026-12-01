@@ -1,50 +1,41 @@
 # F1 Retrospective Rating Framework (2010–)
 
-Nov 22, 2026 · @Darshan
+Nov 22, 2026 · revised Dec 2, 2026 (council scoring, ADR 0004) · @Darshan
 
 ## 1. Scoring flow
 
-Each score starts from the result the driver or team actually controlled. It then moves up for difficulty overcome and down for mistakes, all judged against the Benchmark (§3).
+A score is a judgment on the §9 scale of what the driver or team did with what they had. It is not built from a starting point plus additions: facts come first, then the judgment, and the reason says which facts decided it.
 
-1. **Fill the context card** (§2) before looking at scores or opinions.
-2. **Neutralise uncontrollable events** (§2) in both directions: bad luck is removed, and so is good luck.
-3. **Set Expected** (pace model, §2) and **Ceiling** (Benchmark, §3) as position ranges.
-4. **Take the starting point** from the controlled result (table below).
-5. **Add** for difficulty: beating Expected on merit, strong racecraft, managing damage or problems.
-6. **Deduct** for mistakes: impact × fault share (§5).
-7. **Eye test**: ±1 maximum, with a written reason.
+1. **Fill the context card** (§2) before looking at results or opinions.
+2. **Fill the incident and luck ledgers** (§2.4): every incident with its fault split and source, and every position gained or lost to things the driver didn't control, **in both directions**.
+3. **Set Car potential** (pace model, §2.3) and **Ceiling** (Benchmark, §3) as position ranges.
+4. **Find the on-course result**: where the driver would have finished with the luck ledger removed.
+5. **Judge the score** on the §9 scale from four parts, each named in the reason:
+   - **Car potential**: where this car could realistically qualify or finish that weekend.
+   - **Execution**: what the driver did with it: the lap, the start, race pace, tyres, racecraft, mistakes (§5).
+   - **Difficulty**: conditions, damage, being out of position, pressure.
+   - **Occasion**: see below. Most weekends have none.
+6. **Check against the anchors** (§9): would this drive sit naturally next to the anchor for that score?
+7. **Eye test**: the owner's ±1 at most, with a written reason. Never the AI's.
 
-| Controlled result | Starting point | Can rise to |
-| --- | --- | --- |
-| Win | 8 | 10 (clean, contested, at Ceiling) |
-| Clearly beat Expected on merit | 7.5 | 10 |
-| Matched Expected | 6.5 | 8 |
-| Below Expected | 5 or lower, by size of gap | 6.5 |
+**On-course result rule:** an uncontrollable loss or gain is removed: the driver is judged on the result they were on course for. A self-inflicted loss is judged from the on-course result, with the mistake weighed once (§5). A mistake is never counted twice, and never again as negative Occasion.
 
-**Inherited wins** (won only because faster cars hit trouble the driver didn't cause) still start at 8. They earn additions only if the driver also matched the leaders' pace (race pace no slower than theirs; unknown pace counts as not matched).
+**Inherited results:** a win or podium handed over by faster cars' trouble is judged as the on-course result (an inherited win from a clear P2 is a P2 drive). It rises above that only if the driver also matched the leaders' pace (unknown pace counts as not matched).
 
-**Expected wins:** if Expected was P1 and the teammate finished close behind (P2), the win starts at 7.5. Wins against a faster car or a strong teammate keep 8 and can earn additions.
+**Occasion** moves a score by at most ±0.5 and must be named:
+- It applies only to a drive whose quality the stakes raised: a title decider, a first win earned on merit, a rain masterclass, holding off a much faster car with the race on the line. Negative: a self-inflicted collapse under that same pressure that is not already weighed as a mistake.
+- It never applies to storylines, season statistics, reputation, sympathy, post-race demeanour, an ordinary podium, or a result luck created.
+- It never takes a score past the Ceiling cap (§9), and never applies as a minus for failing something the review itself calls near-impossible.
 
-**On-course result rule:** a self-inflicted loss starts from the result the driver was on course for, then takes the §5 deduction once. An uncontrollable loss starts from the on-course result with no deduction. A mistake is never counted twice. The win checks above use this same controlled result: a driver on course for the win counts as the winner.
+**Sessions are judged separately.** Qualifying, sprint and race each get their own score against their own Car potential (one-lap for qualifying). The weekend score is a judgment of the whole weekend, not a fixed weighting (§11). Example: pole in a car that should have been fourth, then a race where the car fell back to where it belonged, is an outstanding qualifying, a race judged on what the car could hold, and a strong weekend.
 
-**Below Expected, by gap** (positions below the bottom of the Expected range): 1–2 → 5 · 3–4 → 4.5 · 5–6 → 4 · 7+ → 3.5. Mistake deductions come on top.
+**Rate the driver, not the car.** Beating Car potential is the heart of a high score; matching it is par (§9). A driver is never marked down for the car falling back to its level, and never marked up for a faster car's advantage.
 
-**Addition sizes** (starting values, to tune in the pilot). The value inside each range is a judgment of how the weekend actually went, with a written reason:
-
-| Addition | Range |
-| --- | --- |
-| Beat Expected on merit | +0.5 per position above the top of the Expected range, max +1.5 |
-| Racecraft (attacking, defending, battle management) | 0 to +1 |
-| Managing damage or a car problem | 0 to +1 |
-| Tyre & energy management, adaptability, racing IQ | 0 to +0.5 each |
-
-Additions stop at the "Can rise to" cap. The eye test is applied after the cap and may pass it, by ±1 at most, with a written reason.
-
-**Qualifying and sprint** use the same table: for qualifying the controlled result is the grid slot vs the one-lap Expected range, and pole counts as the "Win" row. The sprint uses the race rows.
+**Teammates side by side.** Rank the grid by how well each driver used their car before giving numbers. A driver who clearly beat their teammate in equal machinery should not score below them without a named reason.
 
 ## 2. Context card
 
-The card is filled before rating. It separates what a driver or team controlled from what happened to them, and sets Expected from several pace signals rather than gap to pole alone.
+The card is filled before rating. It separates what a driver or team controlled from what happened to them, and sets Car potential from several pace signals rather than gap to pole alone.
 
 ### 2.1 Base context
 
@@ -76,9 +67,9 @@ The reaction to an event is always rated: how the driver recovered, how the team
 
 **Ignored team orders:** the driving is rated on merit. The disobedience is flagged in the driver's rating notes, and under driver management for the team.
 
-### 2.3 Pace model (sets Expected)
+### 2.3 Pace model (sets Car potential)
 
-Gap to pole alone misleads, because a car can be set up for qualifying or for the race. Expected combines these signals:
+Gap to pole alone misleads, because a car can be set up for qualifying or for the race. Car potential combines these signals:
 
 | Signal | What it shows |
 | --- | --- |
@@ -97,11 +88,43 @@ Gap to pole alone misleads, because a car can be set up for qualifying or for th
 - Race-biased: a weak qualifying is partly a choice. Judge qualifying against what that setup allowed, using the teammate on the same setup.
 - Balanced.
 
-**Expected** is a position range. For race ratings it leans on race pace, and for qualifying ratings on one-lap pace.
+**Car potential** is a position range. For race ratings it leans on race pace, and for qualifying ratings on one-lap pace.
 
 **Separating driver from car:** car pace comes from **both** drivers (the faster of the two per session) plus the car's season form, never from one driver's laps alone.
 
 **Teammate strength adjustment:** beating a weak teammate is worth less than beating a strong one. Build a teammate strength rating by linking teammate comparisons across seasons.
+
+### 2.4 Ledgers and checklist
+
+Most wrong scores come from a wrong or missing fact, not a wrong judgment. So the facts are settled before anyone scores.
+
+**Incident ledger:** every contact, off, spin, penalty, failure and damage, with lap, who was involved, the fault split (§5) and its source. A fault split without a source (stewards' wording, a driver's admission, footage, timing) is marked low confidence.
+
+**Luck ledger:** for each driver, every position gained or lost to safety car, VSC or red-flag timing, attrition ahead, a rival's mistake, a team error, a failure or another driver's fault. Gains are listed as carefully as losses.
+
+**Owner of each call:** every strategy call (tyre choice, stop lap, staying out) names who made it, the team or the driver, with evidence. If nobody can show whose call it was, it moves neither score and is marked unknown.
+
+**Checklist, every driver:**
+
+- Car potential on one lap and on long runs, and whether the car was qualifying- or race-biased
+- Gap to teammate in qualifying and race pace, and whether the machinery was equal (engine age, upgrades, damage)
+- On-track qualifying position vs grid, and any penalties, labelled (on-track, after disqualification, after penalty)
+- Start tyre and why; the start and lap 1: positions gained or lost, and who caused it
+- Each stop: lap, whose call, and whether under SC/VSC
+- Every incident, with fault split and source; every penalty served and what it changed
+- Luck gained and luck lost, in positions
+- Damage, illness, practice time lost, reliability problems (claims verified against data, §10.3)
+- Passes made with or without a tyre or DRS advantage, and how hard passing was here
+- Role: team orders, wingman duties, tows; stakes in the championship or for the seat
+- Laps of green-flag running (for NR, §11)
+
+**Checklist, every team:**
+
+- Car pace vs expectation; upgrades, rulings and setup direction
+- Every strategy call, judged on what was known at the time
+- Pit stops (stationary and pit-lane times) and race operations
+- Reliability, in practice and the race
+- Whether both cars got equal treatment and clear orders
 
 ## 3. Benchmark persona
 
@@ -180,7 +203,9 @@ A category is rated only if it was relevant that weekend; otherwise it is N/A, n
 
 ## 5. Fault split and mistake impact
 
-Fault is split as any percentage that adds up to 100% across those involved, in 10% steps (e.g. 60/40, 70/30, 85/15). Deduction = impact band × fault share × stakes.
+Fault is split as any percentage that adds up to 100% across those involved, in 10% steps (e.g. 60/40, 70/30, 85/15). How much a mistake weighs is roughly impact band × fault share × stakes. This guides the Execution judgment (§1); it is not subtracted from a starting point.
+
+Every fault split names its source (stewards' wording, a driver's admission, footage, timing). Without one it is marked low confidence.
 
 ### 5.1 Deciding the split
 
@@ -194,9 +219,9 @@ Fault is split as any percentage that adds up to 100% across those involved, in 
 
 Stewards' verdicts are an input, not the answer (§8). A self-inflicted solo error is 100% on that driver.
 
-### 5.2 Impact bands (deduction at 100% fault)
+### 5.2 Impact bands (weight at 100% fault)
 
-| Impact | Typical case | Deduction |
+| Impact | Typical case | Weight, in score points |
 | --- | --- | --- |
 | Minor | Lock-up or small off, no position lost | 0.25–0.5 |
 | Moderate | Spin or off that cost 1–2 positions or recoverable time | 0.5–1.5 |
@@ -205,9 +230,9 @@ Stewards' verdicts are an input, not the answer (§8). A self-inflicted solo err
 
 **Stakes multiplier:** ×1.0 normally, up to ×1.25 when the mistake swung a title fight.
 
-**Human allowance:** softens a deduction only for listed, verified conditions: sudden rain or changing grip (−25%), confirmed damage or car problem (−25 to −50%), confirmed illness or extreme heat (−25 to −50%). Combined cap −50%. Starting values, to test in the pilot. The Benchmark doesn't change.
+**Human allowance:** softens a mistake's weight only for listed, verified conditions: sudden rain or changing grip (−25%), confirmed damage or car problem (−25 to −50%), confirmed illness or extreme heat (−25 to −50%). Combined cap −50%. Starting values, to test in the pilot. The Benchmark doesn't change.
 
-**Teammate incidents:** each driver's deduction also reflects the cost to the team (lost points, lost win), not only their own result.
+**Teammate incidents:** each driver's mistake weight also reflects the cost to the team (lost points, lost win), not only their own result.
 
 **Pattern rule:** a repeated mistake type across a season is flagged in the season rating as a weakness (starting value: the same mistake type 3 or more times in a season).
 
@@ -224,7 +249,9 @@ Per race, a team is rated on execution against the Benchmark Team. Raw car pace 
 | Car fit & upgrades | Setup suited to the track; did the upgrades deliver | Lower weight per race |
 | Driver management | Team orders clear and fair, equal machinery | Note any unequal parts |
 
-**Scoring:** each category is scored 1–10. Pit stops are scored from data against the era median: 6.5 at the median, ±2 per second the team's mean stop is faster or slower (the era median comes from that season's earlier rounds; round 1 uses that race's own field median). Reliability is 10 minus 4 per failure the team controls (a customer-PU failure counts half). These are starting values, to tune in the pilot. The other categories are judged from the evidence. The team score is the weighted mean (equal weights, car fit & upgrades at half weight), rounded to the nearest half point.
+**Scoring:** each category is judged 1–10 from the evidence. Two have a data guide: pit stops sit around 6.5 at the era median, about ±2 per second the team's mean stop is faster or slower (the era median comes from that season's earlier rounds; round 1 uses that race's own field median), and reliability loses about 4 per failure the team controls (a customer-PU failure counts half). The team score is a judgment of the whole weekend on the §9 scale, informed by the categories (car fit & upgrades count for less), not a fixed mean.
+
+**What a team is charged with:** strategy and pit-wall calls (wrong tyres, a missed SC stop, leaving a car out) are charged to the team and removed from the driver (§2.2). A driver's own crash does not lower the team score. A call whose owner can't be shown moves neither score and is marked unknown (§2.4).
 
 **Season-level context:** budget (before and after the 2021 cost cap), wind-tunnel allocation (2021 on), staff changes, works vs customer status.
 
@@ -243,9 +270,9 @@ A race is rated on the quality of its racing and what was at stake. Chaos counts
 
 **Pre-race expectation** (for Unpredictability): expected top 3 from grid (50%), practice long-run pace rank (25%, when available) and average finish over the last 5 races (25%).
 
-**Scoring:** each category is scored 1–10 from the evidence; the race score is the equal-weight mean, rounded to the nearest half point.
+**Scoring:** each category is scored 1–10 from the evidence; the race score is a judgment of the whole race on the §9 scale, informed by the categories, rounded to the nearest half point.
 
-The stewarding review (§8) is shown alongside the race score but doesn't change it.
+The stewarding review (§8) is shown alongside the race score but doesn't change it. A race decided by a disputed race-control call keeps a race score for its racing and carries a separate **integrity flag**.
 
 ## 8. Stewarding and controversy review
 
@@ -254,7 +281,7 @@ Every penalty, non-penalty and race-control decision that changed a result gets 
 **Process per decision:**
 
 1. Rate the incident on its merits first (§5), before reading the verdict.
-2. Find 2–3 comparable incidents, same season first, then nearby seasons. Fewer than 2 found: mark "insufficient precedent" and neutralise nothing. Steward panels change race to race, so note who sat on each.
+2. Find 2–3 comparable incidents **from before this race**, same season first, then earlier seasons. Later cases are never precedent. Fewer than 2 found: mark "insufficient precedent" and neutralise nothing. Steward panels change race to race, so note who sat on each.
 3. Check the regulations and driving guidelines in force at the time.
 4. Check procedure: was the decision applied the way the rules and past practice describe?
 5. Classify the decision.
@@ -266,6 +293,10 @@ Every penalty, non-penalty and race-control decision that changed a result gets 
 | Too lenient | Lighter than precedent | Positions gained from the leniency are neutralised |
 | Missed | Should have been penalised, wasn't | Gain neutralised; flagged |
 | Procedurally inconsistent | Allowed by the rules but applied unlike past practice | Effect neutralised for those affected; flagged in the race video |
+
+**What was learned later** (an FIA review, a rule change the next season) is recorded in its own field, never used to judge the call, and stated in the review: "allowed by the rules at the time, applied unlike past practice, and changed afterwards" is a complete verdict.
+
+**A race-control call that decided the result** (Abu Dhabi 2021 type): classify it against the rules and practice of that time; state what the normal procedure would have produced; neutralise its effect for every driver it moved, in both directions, so no driver's score is raised or lowered by it; rate each driver on their own driving. Loaded words ("robbed", "gifted") are kept out of verdicts; how it felt to fans may be told, framed as their reaction.
 
 **Post-session penalties:** the positions a verdict neutralises are limited to what the penalty actually moved, measured from the on-track order before it. Where that order isn't in the data (qualifying, sprint, or missing laps), nothing is neutralised and the decision is flagged.
 
@@ -284,11 +315,31 @@ Scores use half points, from 1 to 10, with no cap on how many high scores a seas
 | 7–7.5 | Solid, did the job |
 | 6–6.5 | Par, unremarkable |
 | 5–5.5 | Below par |
-| 3–4.5 | Poor: clear errors or well below Expected |
+| 3–4.5 | Poor: clear errors or well below Car potential |
 | 1–2.5 | Disastrous and self-inflicted |
 | NR | Not rated: too little seen to judge (§11) |
 
-**Ceiling caps** apply to race ratings only: a race result short of the Ceiling caps at 9, one at the Ceiling at 9.5, and only beating it (or hitting it in exceptionally hard conditions) reaches 10. Qualifying and the sprint have no Benchmark Ceiling; their §1 caps apply.
+**Ceiling caps** apply to race ratings only: a race result short of the Ceiling caps at 9, one at the Ceiling at 9.5, and only beating it (or hitting it in exceptionally hard conditions) reaches 10. Qualifying and the sprint have no Benchmark Ceiling. A 10 is never reached by a driver whose car was clearly the fastest, unless they beat the Ceiling in exceptionally hard conditions.
+
+**Par is 6–6.5:** a clean weekend that finished where the car belonged. A grid's scores naturally centre around 6.5; that is a check, never a quota.
+
+### 9.1 Anchors
+
+Reference drives for each band, drawn from the calibration races. A score should sit naturally next to its anchor; if it doesn't, the reason must say why.
+
+| Score | Anchor |
+| --- | --- |
+| 9.5–10 | Clean pole-to-win in a title decider in a car that wasn't clearly fastest; a rain drive that beat the car by several places with no errors |
+| 9 | A win with no errors and a decisive part in the strategy, in a car that was not clearly fastest. Clean pole-to-win in the fastest car in a title decider (occasion included) |
+| 8.5–9 | Fastest car, pole, a clean lead lost to a failure. Held off a much faster car for 35–40 laps cleanly with the race on the line |
+| 8–8.5 | Inherited win from a clear P2 with a flawless drive. A win despite two or more of their own contacts and a penalty, rescued by safety cars |
+| 7–7.5 | Recovery from an innocent lap-1 hit to just outside the points. A car maximised a place or two above its level |
+| 6.5–7 | A backmarker car maximised with no errors, teammate beaten, result partly from attrition (7.5 or more only if it beat faster cars on pace) |
+| 6–6.5 | Par: finished where the car belonged, nothing notable. "Did what the car allowed" is 6, never below 5.5 |
+| 5–5.5 | In the same top car as the teammate, half a second or more off in qualifying, no recovery |
+| 4.5–5.5 | Own crash that threw away a podium in a top-two car (race score; weekend 5–6) |
+| 4–4.5 | Lapped in the race-winning car with no mechanical cause. Rookie unforced error that cost a lap (race 4–5) |
+| 2.5–3.5 | At-fault lap-1 retirement (race score; weekend about 4). Rated, never NR |
 
 **Season-end check:** if high scores cluster, re-check the evidence behind them. Scores are never forced down to fit a quota.
 
@@ -327,21 +378,30 @@ Data decides the score; opinion can only add context. Web research is filtered t
 
 | Case | Treatment |
 | --- | --- |
-| Out on lap 1, not at fault (other driver 100% at fault) | NR for the race; qualifying still rated. Partly at fault: rated, with the §5 deduction for their share |
-| Mechanical DNF | Rate laps completed if enough to judge (suggested: ≥ 25% of race distance), else NR |
-| Grid penalty | Expected comes from pace, not grid slot |
-| Pit-lane start / setup change under parc fermé | Expected adjusted; note the reason |
+| Out on lap 1, not at fault (other driver 100% at fault) | NR for the race; qualifying still rated, and the weekend is judged on it. Partly or fully at fault: rated, with the mistake weighed for their share (§5) |
+| Mechanical DNF | Rate the laps completed if there is readable pace and at least about 25% of green-flag laps, else NR |
+| NR in general | Only for: did not start; under about 25% of green-flag laps and not at fault; or no readable pace. Never for missing research: a gap in the facts is researched or the score is given with low confidence |
+| Grid penalty | Car potential comes from pace, not grid slot |
+| Pit-lane start / setup change under parc fermé | Car potential adjusted; note the reason |
 | Rookie or substitute | Same scale, context shown; no grading on a curve. Rated only for the sessions they drove |
 | Regular driver who drove no session | No rating for that weekend; the season view counts only weekends driven |
 | Shortened or red-flagged race | Rate what was run; note reduced points |
 | Sprint weekends | Sprint rated as its own session, feeding the weekend score |
-| Weekend score | Normal weekend: race 70%, qualifying 30%. Sprint weekend: race 60%, qualifying 25%, sprint 15% (sprint qualifying folds into the sprint). N/A or NR sessions drop out and the rest are scaled back to 100%; then round to the nearest half point |
+| Weekend score | A judgment of the whole weekend on the §9 scale, not a fixed weighting. The race usually matters most, but an outstanding qualifying in a car that then fell back to its level keeps its weight (§1). On a sprint weekend the sprint is one more session (sprint qualifying folds into it). NR sessions drop out. The reason names which sessions decided it |
 | Season rating | Median, peak performances and consistency, with the §5 pattern flags; not a plain average |
 | Points-system changes | Fastest-lap point 2019–2024, sprints from 2021, double points Abu Dhabi 2014: feed the stakes and impact factors |
 
 ## 12. Per-race data checklist
 
 This is the list of what to collect for every race. APIs come first, and the web fills gaps under the §10 rules. FastF1 detailed timing covers 2018 on; 2010–2017 needs more web research.
+
+**Data hygiene** (where the calibration reviews went wrong most):
+
+- **One classification per session**, with every position labelled: on track, after disqualification, or after penalty. Never mix them.
+- **One lap-counting convention** (the leader's lap, as in the timing data) for stops, incidents and safety cars.
+- **Safety-car drive-throughs and penalties are not pit stops.** Check the stop list against the timing before reading strategy from it.
+- **Gaps for "what if" questions** (would a stop have kept the lead?) come from summed lap times, never from estimates.
+- **Facts from research are marked as such**, with their source, wherever timing data doesn't cover them (pit stops and tyres before 2011–2018, §13.2).
 
 | Data item | Feeds | Source |
 | --- | --- | --- |

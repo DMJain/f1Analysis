@@ -14,7 +14,7 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Data confidence**: how complete the data was for a round (full / partial / thin), set by the era coverage table in the framework (§13.2).
 
-**Judgment call**: any decision the framework leaves to judgment: pass classification, fault split, impact band, Benchmark decisions, stewarding verdict. The AI proposes these. It never invents a number the data can compute.
+**Judgment call**: any decision the framework leaves to judgment: the scores themselves, fault split, Benchmark decisions, stewarding verdict. The Council makes these. It never invents a number the data can compute.
 
 **Reason**: the plain-English explanation attached to a score, written in the owner's voice. Every score has a one-line reason.
 
@@ -28,9 +28,31 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Owner observation**: an optional note the owner adds to a round before running it. It is only a hint for research. Like any claim, it must be backed by data or sources before it can affect a score.
 
-**Research request**: what a judge asks for when it lacks the evidence to decide. It triggers another targeted round of web research.
-
 **Provisional**: a value the framework wants built from many races (e.g. teammate strength) that is only estimated until enough rounds are rated.
+
+**Council**: a panel of AI reviewers, each with a different point of view (one of them a die-hard fan who remembers the context), who rate the same round independently before their views are merged. Disagreements between them are kept and shown.
+
+**Council member**: one reviewer on the Council, with a fixed point of view: Analyst (the data), Racer (what the car allowed), Engineer (strategy, reliability, car development), Fan (the season's context and history, no favourite team or driver) or Contrarian (bias, hype and what the others missed).
+
+**Cross-examination**: the Council's second pass, where each member sees the others' scores and must defend or change any score far from the rest, citing a fact.
+
+**Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible.
+
+**Data sheet**: the facts about a round that come from timing data alone (results, gaps, stints, stops, retirements), with no opinion in them.
+
+**Season dossier**: the context of a whole season (pecking order, driver moves, team storylines) plus the story of the rounds already rated. Built once per season and extended after each round.
+
+**Weekend dossier**: the researched context of one round, with a source for every claim.
+
+**Evidence pack**: everything known about one driver, team or the race for one round (facts, ledger entries, sourced claims and quoted passages), gathered and ordered for the Council.
+
+**Car potential**: where a car could realistically qualify or finish that weekend. A driver is judged against it, not against the result alone.
+
+**Occasion**: a performance that matters to the sport (a first win, a title decider, a rain masterclass). It can move a score by half a point at most, either way, and must be named.
+
+**Headline**: the short title that names a round's defining story, the way a fan would remember it ("Hamilton masterclass", "Mercedes takes it all"). It must be true, and it is never a verdict on a disputed call.
+
+**Calibration race**: a round the owner also has reviewed by other AI models in plain chat, used as a reference to check the pipeline's ratings against, not as answers to copy.
 
 ## Apps
 

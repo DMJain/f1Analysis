@@ -1,6 +1,6 @@
 # 1. Code computes scores; the AI only makes judgment calls and writes reasons
 
-Date: 2026-11-29 · Status: accepted
+Date: 2026-11-29 · Status: superseded by 0004
 
 ## Context
 
