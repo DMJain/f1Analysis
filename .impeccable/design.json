@@ -1,0 +1,732 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T14:30:30.059Z",
+  "title": "Design System: F1 Analysis",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(98.4% 0.007 97.3)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#464542",
+          "#676662",
+          "#8a8985",
+          "#afaeaa",
+          "#d1d1ce",
+          "#efeeec"
+        ]
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "oklch(90.4% 0.017 88.0)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#292620",
+          "#48453d",
+          "#6a665c",
+          "#8d897f",
+          "#b1aea5",
+          "#d4d1c9",
+          "#f1eee9"
+        ]
+      },
+      "desk-admin": {
+        "role": "neutral",
+        "displayName": "Admin Desk",
+        "canonical": "oklch(93.1% 0.015 90.2)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#282621",
+          "#47453e",
+          "#69665d",
+          "#8c8980",
+          "#b1aea6",
+          "#d3d1ca",
+          "#f0eee9"
+        ]
+      },
+      "inlay-rule": {
+        "role": "neutral",
+        "displayName": "Inlay Rule",
+        "canonical": "oklch(87.2% 0.031 258.9)",
+        "tonalRamp": [
+          "#080b11",
+          "#202730",
+          "#3d4653",
+          "#5c6777",
+          "#7f8a9b",
+          "#a5afbd",
+          "#cad2de",
+          "#e9eff8"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(87.0% 0.020 90.6)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#29261f",
+          "#48453b",
+          "#6a665a",
+          "#8d897d",
+          "#b1aea3",
+          "#d4d1c8",
+          "#f1eee8"
+        ]
+      },
+      "hairline-soft": {
+        "role": "neutral",
+        "displayName": "Soft Hairline",
+        "canonical": "oklch(92.8% 0.015 90.2)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#282621",
+          "#47453e",
+          "#69665d",
+          "#8c8980",
+          "#b1aea6",
+          "#d3d1ca",
+          "#f0eee9"
+        ]
+      },
+      "logo-red": {
+        "role": "primary",
+        "displayName": "Logo Red",
+        "canonical": "oklch(53.0% 0.207 22.3)",
+        "tonalRamp": [
+          "#270000",
+          "#570002",
+          "#890014",
+          "#bd112c",
+          "#e54c52",
+          "#ff817f",
+          "#ffafab",
+          "#ffd6d1"
+        ]
+      },
+      "ballpoint": {
+        "role": "primary",
+        "displayName": "Ballpoint Ink",
+        "canonical": "oklch(38.7% 0.150 266.4)",
+        "tonalRamp": [
+          "#020727",
+          "#102155",
+          "#263f86",
+          "#4060b7",
+          "#6385dc",
+          "#8cacf7",
+          "#b5d0ff",
+          "#d9eeff"
+        ]
+      },
+      "ui-text": {
+        "role": "neutral",
+        "displayName": "UI Text",
+        "canonical": "oklch(31.7% 0.057 265.5)",
+        "tonalRamp": [
+          "#060b16",
+          "#1e2639",
+          "#39455e",
+          "#576686",
+          "#7a89a9",
+          "#a1aeca",
+          "#c6d1e8",
+          "#e6efff"
+        ]
+      },
+      "muted-text": {
+        "role": "neutral",
+        "displayName": "Muted Text",
+        "canonical": "oklch(52.5% 0.049 265.9)",
+        "tonalRamp": [
+          "#070b15",
+          "#1f2636",
+          "#3b455b",
+          "#596681",
+          "#7d89a5",
+          "#a3aec6",
+          "#c8d1e5",
+          "#e7effe"
+        ]
+      },
+      "pencil": {
+        "role": "neutral",
+        "displayName": "Pencil Grey",
+        "canonical": "oklch(61.4% 0.028 268.7)",
+        "tonalRamp": [
+          "#090b11",
+          "#232630",
+          "#404552",
+          "#5f6676",
+          "#828999",
+          "#a8aebc",
+          "#ccd1dd",
+          "#ebeef8"
+        ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Championship Gold",
+        "canonical": "oklch(67.4% 0.121 85.5)",
+        "tonalRamp": [
+          "#150800",
+          "#382200",
+          "#5d3f00",
+          "#845f00",
+          "#a7832e",
+          "#c8aa67",
+          "#e7ce9a",
+          "#ffedc5"
+        ]
+      },
+      "gold-ink": {
+        "role": "tertiary",
+        "displayName": "Gold Ink",
+        "canonical": "oklch(54.2% 0.103 85.8)",
+        "tonalRamp": [
+          "#140900",
+          "#352300",
+          "#594100",
+          "#7f6110",
+          "#a38541",
+          "#c4ab73",
+          "#e3cfa2",
+          "#fdedcb"
+        ]
+      },
+      "footer-night": {
+        "role": "neutral",
+        "displayName": "Footer Night",
+        "canonical": "oklch(27.8% 0.037 266.5)",
+        "tonalRamp": [
+          "#080b12",
+          "#212633",
+          "#3e4556",
+          "#5d667b",
+          "#80899e",
+          "#a6aec1",
+          "#cad1e0",
+          "#e9eefa"
+        ]
+      },
+      "score-top": {
+        "role": "secondary",
+        "displayName": "Sage",
+        "canonical": "oklch(49.9% 0.070 175.4)",
+        "tonalRamp": [
+          "#000f0a",
+          "#062e25",
+          "#1e4f43",
+          "#387364",
+          "#5e9687",
+          "#8bb9ac",
+          "#b5dbd0",
+          "#d9f6ed"
+        ]
+      },
+      "score-good": {
+        "role": "secondary",
+        "displayName": "Pale Sage",
+        "canonical": "oklch(73.9% 0.049 165.2)",
+        "tonalRamp": [
+          "#030e09",
+          "#162c23",
+          "#304c40",
+          "#4c6f5f",
+          "#709282",
+          "#99b6a8",
+          "#c0d8cc",
+          "#e1f4eb"
+        ]
+      },
+      "score-par": {
+        "role": "secondary",
+        "displayName": "Sand",
+        "canonical": "oklch(86.0% 0.030 85.6)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#2b261b",
+          "#4b4436",
+          "#6e6553",
+          "#918877",
+          "#b5ad9e",
+          "#d6d0c4",
+          "#f3eee4"
+        ]
+      },
+      "score-poor": {
+        "role": "secondary",
+        "displayName": "Terracotta",
+        "canonical": "oklch(58.0% 0.100 40.7)",
+        "tonalRamp": [
+          "#1a0400",
+          "#40190b",
+          "#693421",
+          "#93523a",
+          "#b8765e",
+          "#d89e89",
+          "#f5c5b3",
+          "#ffe5d8"
+        ]
+      },
+      "score-nr": {
+        "role": "secondary",
+        "displayName": "Stone",
+        "canonical": "oklch(87.0% 0.008 91.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272623",
+          "#464541",
+          "#686661",
+          "#8b8984",
+          "#afaea9",
+          "#d2d1cd",
+          "#efeeec"
+        ]
+      },
+      "state-paused": {
+        "role": "state",
+        "displayName": "Paused Amber",
+        "canonical": "oklch(91.4% 0.067 91.5)",
+        "tonalRamp": [
+          "#100a00",
+          "#2e260a",
+          "#504420",
+          "#746539",
+          "#97885e",
+          "#baad89",
+          "#dbd1b3",
+          "#f6eed8"
+        ]
+      },
+      "state-paused-line": {
+        "role": "state",
+        "displayName": "Paused Line",
+        "canonical": "oklch(70.9% 0.138 86.3)",
+        "tonalRamp": [
+          "#160700",
+          "#392100",
+          "#5f3e00",
+          "#875e00",
+          "#aa830f",
+          "#cba95b",
+          "#e9ce91",
+          "#ffecbf"
+        ]
+      },
+      "state-paused-text": {
+        "role": "state",
+        "displayName": "Paused Text",
+        "canonical": "oklch(40.2% 0.082 85.6)",
+        "tonalRamp": [
+          "#120900",
+          "#322401",
+          "#554214",
+          "#7a632c",
+          "#9e8653",
+          "#c0ac80",
+          "#e0cfac",
+          "#faedd3"
+        ]
+      },
+      "state-failed": {
+        "role": "state",
+        "displayName": "Failed Clay",
+        "canonical": "oklch(89.4% 0.035 28.7)",
+        "tonalRamp": [
+          "#110907",
+          "#312220",
+          "#543f3c",
+          "#785f5b",
+          "#9c827e",
+          "#bfa8a4",
+          "#dfccc9",
+          "#f9ebe8"
+        ]
+      },
+      "state-failed-line": {
+        "role": "state",
+        "displayName": "Failed Line",
+        "canonical": "oklch(55.9% 0.134 34.4)",
+        "tonalRamp": [
+          "#1f0000",
+          "#481004",
+          "#742918",
+          "#a24530",
+          "#c86b56",
+          "#e79682",
+          "#ffbeae",
+          "#ffe1d3"
+        ]
+      },
+      "state-failed-text": {
+        "role": "state",
+        "displayName": "Failed Text",
+        "canonical": "oklch(38.7% 0.127 30.5)",
+        "tonalRamp": [
+          "#1e0100",
+          "#47110a",
+          "#722b21",
+          "#a04739",
+          "#c56c5e",
+          "#e59789",
+          "#ffbfb3",
+          "#ffe1d7"
+        ]
+      },
+      "state-review": {
+        "role": "state",
+        "displayName": "Needs-review Butter",
+        "canonical": "oklch(96.2% 0.062 95.4)",
+        "tonalRamp": [
+          "#0f0b01",
+          "#2c260d",
+          "#4d4524",
+          "#70663e",
+          "#938962",
+          "#b7ae8d",
+          "#d8d1b6",
+          "#f4efda"
+        ]
+      },
+      "flag-green": {
+        "role": "state",
+        "displayName": "Green Flag",
+        "canonical": "oklch(61.5% 0.120 152.3)",
+        "tonalRamp": [
+          "#001102",
+          "#003112",
+          "#085329",
+          "#247844",
+          "#509c68",
+          "#81bf92",
+          "#aedfba",
+          "#d4fadd"
+        ]
+      },
+      "flag-yellow": {
+        "role": "state",
+        "displayName": "Yellow Flag",
+        "canonical": "oklch(78.5% 0.130 90.2)",
+        "tonalRamp": [
+          "#150800",
+          "#362300",
+          "#5b4100",
+          "#816100",
+          "#a58521",
+          "#c6ab61",
+          "#e5cf95",
+          "#feeec2"
+        ]
+      },
+      "flag-red": {
+        "role": "state",
+        "displayName": "Red Flag",
+        "canonical": "oklch(57.9% 0.131 26.0)",
+        "tonalRamp": [
+          "#1e0001",
+          "#48100e",
+          "#732925",
+          "#a1443f",
+          "#c76a63",
+          "#e6958d",
+          "#ffbdb6",
+          "#ffe0da"
+        ]
+      }
+    },
+    "subjectTheme": {
+      "source": "packages/ui/src/palette.ts (generated from .impeccable/research; do not edit by hand)",
+      "setBy": "themeVars(theme) on the page root",
+      "properties": {
+        "--spine": "spine field: tape spine, shelf spines, admin proof spine, calendar tile number block",
+        "--spine-text": "lettering on the spine",
+        "--hl": "highlight plate; mixed 16-22% into paper for analysed rows and notes",
+        "--hl-text": "text on the highlight plate",
+        "--edge": "edge contrast colour",
+        "--card": "deep card shade",
+        "--ink": "all text, rules, outlines and focus on a subject page; deep shade of the subject hue, 11:1+ on paper"
+      },
+      "neutralDefault": {
+        "--spine": "#1f3a93",
+        "--spine-text": "#f3f1ec",
+        "--hl": "#c8102e",
+        "--hl-text": "#ffffff",
+        "--edge": "#f3f1ec",
+        "--card": "#1b2a52",
+        "--ink": "#1f3a93"
+      },
+      "coverage": "29 countries (researched flag colours), 23 teams (livery colours), score scale, race-control flags",
+      "contrast": "WCAG 4.5:1 text, 3:1 shapes; ink 11:1+",
+      "scoreBands": {
+        "top": ">= 9",
+        "good": ">= 7",
+        "par": ">= 5",
+        "poor": "< 5",
+        "nr": "not rated"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Tape Title",
+        "purpose": "Front-flap title of a tape (Patrick Hand SC)."
+      },
+      "headline": {
+        "displayName": "Fold Head",
+        "purpose": "Fold, shelf, sheet and liner-note headings, usually on an ink rule."
+      },
+      "title": {
+        "displayName": "Track",
+        "purpose": "Tracklist rows, driver names in the working, spine lettering."
+      },
+      "reading": {
+        "displayName": "Liner Notes",
+        "purpose": "Story paragraphs and methodology; the front-flap lede sits on the 36px ruled line."
+      },
+      "body": {
+        "displayName": "Interface",
+        "purpose": "Interface prose and controls (Barlow)."
+      },
+      "note": {
+        "displayName": "Margin Note",
+        "purpose": "Short Kalam notes only: row notes, verdict notes, the admin proof's story excerpt."
+      },
+      "label": {
+        "displayName": "Meta",
+        "purpose": "Meta lines and counts beside headings, muted ink."
+      },
+      "data": {
+        "displayName": "Plate Number",
+        "purpose": "Score plates and totals, tabular numerals."
+      },
+      "admin-body": {
+        "displayName": "Admin Body",
+        "purpose": "Admin base type at working density."
+      },
+      "admin-label": {
+        "displayName": "Admin Header",
+        "purpose": "Admin table headers and metadata lines, tracked uppercase."
+      }
+    },
+    "shadows": [
+      {
+        "name": "tape",
+        "value": "0 14px 34px rgba(36, 32, 22, 0.14), 0 2px 6px rgba(36, 32, 22, 0.08)",
+        "purpose": "The unfolded tape on the desk."
+      },
+      {
+        "name": "sheet",
+        "value": "0 6px 16px rgba(36, 32, 22, 0.1)",
+        "purpose": "Secondary sheets beneath a tape."
+      },
+      {
+        "name": "spine-rest",
+        "value": "0 -3px 8px rgba(36, 32, 22, 0.14)",
+        "purpose": "Spines resting on the shelf."
+      },
+      {
+        "name": "lift",
+        "value": "0 18px 30px rgba(36, 32, 22, 0.2)",
+        "purpose": "The current spine lifted off the shelf."
+      },
+      {
+        "name": "working",
+        "value": "0 0 0 2px var(--ink), 0 8px 18px rgba(36, 32, 22, 0.12)",
+        "purpose": "The opened score breakdown."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All transitions."
+      },
+      {
+        "name": "state",
+        "value": "160ms (site) / 120ms (admin)",
+        "purpose": "Colour, outline and underline changes."
+      },
+      {
+        "name": "nudge",
+        "value": "200ms translateX(3px)",
+        "purpose": "Arrow icons on hover; chevron rotates 180deg when a working opens."
+      },
+      {
+        "name": "shelf-lift",
+        "value": "520ms, spine rises 14px (hover 6px, 260ms)",
+        "purpose": "The one authored motion: the current spine lifts off the shelf."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "durations 0.01ms",
+        "purpose": "Everything holds still under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-hint",
+        "value": "560px"
+      },
+      {
+        "name": "sheets-1col",
+        "value": "760px"
+      },
+      {
+        "name": "tape-stack",
+        "value": "900px"
+      },
+      {
+        "name": "sheets-2col",
+        "value": "1100px"
+      },
+      {
+        "name": "admin-min",
+        "value": "1280px"
+      }
+    ],
+    "adminVariant": "Same paper, ink, spines and plates on desk #ece8dd at 14px base; sticky 52px app bar; standard controls (white buttons with 1px ballpoint border, ballpoint primary, logo-red Publish); panels bordered by a 1px hairline instead of shadowed; Patrick Hand SC only for screen/panel headings and the proof."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The tape's main action: solid ink, square card-stock corners, arrow nudges on hover.",
+      "html": "<a class=\"ds-btn\" href=\"#\">Open the race <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a>",
+      "css": ".ds-btn { display: inline-flex; gap: 8px; align-items: center; min-height: 48px; padding: 12px 18px; border: 2px solid var(--ink, #1f3a93); border-radius: 2px; background: var(--ink, #1f3a93); color: var(--paper, #fbfaf5); font: 700 16px/1.2 Barlow, system-ui, sans-serif; text-decoration: none; transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn svg { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:hover svg { transform: translateX(3px); } .ds-btn:active { transform: translateY(1px); } .ds-btn:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary tape action: ink outline on paper.",
+      "html": "<a class=\"ds-btn-ghost\" href=\"#\">The season</a>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 18px; border: 2px solid var(--ink, #1f3a93); border-radius: 2px; background: transparent; color: var(--ink, #1f3a93); font: 700 16px/1.2 Barlow, system-ui, sans-serif; text-decoration: none; transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-ghost:hover { background: color-mix(in oklab, var(--ink, #1f3a93) 8%, #fbfaf5); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ink, #1f3a93); outline-offset: 2px; }"
+    },
+    {
+      "name": "Score Plates",
+      "kind": "chip",
+      "refersTo": "score-plate-top",
+      "description": "Every score as a calm band plate with the number printed on it.",
+      "html": "<span class=\"ds-plate ds-top\">9.2</span> <span class=\"ds-plate ds-good\">7.8</span> <span class=\"ds-plate ds-par\">6.1</span> <span class=\"ds-plate ds-poor\">4.3</span> <span class=\"ds-plate ds-nr\">NR</span>",
+      "css": ".ds-plate { display: inline-block; min-width: 46px; padding: 2px 8px; border-radius: 2px; font: 700 17px/1.3 Barlow, system-ui, sans-serif; text-align: center; font-variant-numeric: tabular-nums; } .ds-top { background: #317061; color: #f3f1ec; } .ds-good { background: #8eb5a3; color: #2a2b30; } .ds-par { background: #dad0bb; color: #2a2b30; } .ds-poor { background: #ac654b; color: #f3f1ec; } .ds-nr { background: #d6d4ce; color: #2a2b30; }"
+    },
+    {
+      "name": "Site Top Bar",
+      "kind": "nav",
+      "refersTo": "nav-rate",
+      "description": "Paper top bar: red logo stamp, Barlow links with a 3px underline, ballpoint rate button.",
+      "html": "<nav class=\"ds-top\"><a class=\"ds-logo\" href=\"#\">F1 Analysis</a><a class=\"ds-link\" href=\"#\" aria-current=\"page\">Home</a><a class=\"ds-link\" href=\"#\">Seasons</a><a class=\"ds-link\" href=\"#\">Races</a><a class=\"ds-rate\" href=\"#\">How we rate</a></nav>",
+      "css": ".ds-top { display: flex; align-items: center; gap: 4px; min-height: 68px; padding: 0 24px; background: #fbfaf5; border-bottom: 1px solid #d9d4c6; } .ds-logo { margin-right: 28px; padding: 6px 14px; background: #c8102e; color: #fff; text-decoration: none; font: 400 24px/1.1 'Patrick Hand SC', cursive; letter-spacing: 0.06em; } .ds-link { padding: 22px 14px 19px; border-bottom: 3px solid transparent; font: 600 16px/1 Barlow, system-ui, sans-serif; color: #24314f; text-decoration: none; transition: border-color 160ms, color 160ms; } .ds-link:hover { border-bottom-color: #d9d4c6; color: #1f3a93; } .ds-link[aria-current='page'] { border-bottom-color: #c8102e; color: #1f3a93; } .ds-rate { margin-left: auto; padding: 8px 14px; border: 2px solid #1f3a93; border-radius: 2px; font: 600 15px/1.2 Barlow, system-ui, sans-serif; color: #1f3a93; text-decoration: none; transition: background-color 160ms, color 160ms; } .ds-rate:hover { background: #1f3a93; color: #fff; } .ds-link:focus-visible, .ds-rate:focus-visible { outline: 2px solid #1f3a93; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tracklist Rows",
+      "kind": "custom",
+      "description": "The inner fold: analysed rows on a highlight tint with stripe, score and arrow; unanalysed rows in pencil grey.",
+      "html": "<ol class=\"ds-tl\"><li><a class=\"ds-row ds-done\" href=\"#\"><span class=\"ds-n\">01</span><span>Bahrain Grand Prix<br><small class=\"ds-note\">a clean getaway</small></span><span class=\"ds-plate-s\">8.4</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></a></li><li><span class=\"ds-row ds-todo\"><span class=\"ds-n\">02</span><span>Saudi Arabian Grand Prix</span><span class=\"ds-sub\">not analysed yet</span></span></li></ol>",
+      "css": ".ds-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; } .ds-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 18px; gap: 4px 10px; align-items: center; min-height: 36px; padding: 2px 8px; border-radius: 2px; font: 400 19px/1.2 'Patrick Hand SC', cursive; color: #1f3a93; text-decoration: none; } .ds-n { font: 600 13px/1 Barlow, sans-serif; font-variant-numeric: tabular-nums; } .ds-note { font: 400 15px/1.35 Kalam, cursive; opacity: 0.8; } .ds-done { background: color-mix(in oklab, #c8102e 20%, #fbfaf5); transition: box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-done:hover { box-shadow: inset 0 0 0 2px #1f3a93; } .ds-done svg { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-done:hover svg { transform: translateX(3px); } .ds-done:focus-visible { outline: 2px solid #1f3a93; outline-offset: 2px; } .ds-todo { color: #7d8496; grid-template-columns: 30px minmax(0, 1fr) auto; } .ds-sub { font: 400 15px/1.2 Kalam, cursive; } .ds-plate-s { min-width: 46px; padding: 2px 8px; border-radius: 2px; background: #8eb5a3; color: #2a2b30; font: 700 17px/1.3 Barlow, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Shelf of Spines",
+      "kind": "custom",
+      "description": "Upright subject-coloured spines; the current one lifts off the shelf, hovered ones rise.",
+      "html": "<ul class=\"ds-shelf\"><li><a class=\"ds-spine\" href=\"#\" style=\"--spine:#2a633a;--spine-text:#f3f1ec\"><b>Australia</b><small>R3 · 7.9</small></a></li><li><a class=\"ds-spine ds-on\" href=\"#\" style=\"--spine:#8f3126;--spine-text:#f3f1ec\"><b>Bahrain</b><small>R1 · 8.4</small></a></li><li><span class=\"ds-spine ds-empty\"><b>Japan</b><small>not yet</small></span></li></ul>",
+      "css": ".ds-shelf { list-style: none; margin: 0; padding: 20px 0 0; display: flex; align-items: flex-end; gap: 4px; } .ds-spine { width: 50px; height: 176px; display: flex; justify-content: space-between; align-items: center; padding: 10px 0; writing-mode: vertical-rl; transform: rotate(180deg); overflow: hidden; background: var(--spine); color: var(--spine-text); text-decoration: none; border-radius: 2px; box-shadow: 0 -3px 8px rgba(36, 32, 22, 0.14); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-spine b { font: 400 23px/1 'Patrick Hand SC', cursive; letter-spacing: 0.04em; } .ds-spine small { font: 600 12px/1.25 Barlow, sans-serif; font-variant-numeric: tabular-nums; } a.ds-spine:hover { transform: rotate(180deg) translateY(6px); } a.ds-spine:focus-visible { outline: 3px solid #1f3a93; outline-offset: 2px; } .ds-on, a.ds-on:hover { transform: rotate(180deg) translateY(14px); box-shadow: 0 -18px 30px rgba(36, 32, 22, 0.2); } .ds-empty { background: #fbfaf5; color: #7d8496; box-shadow: inset 0 0 0 1px #d9d4c6; }"
+    },
+    {
+      "name": "Admin Buttons",
+      "kind": "button",
+      "refersTo": "admin-button",
+      "description": "Standard admin controls: white outline, ballpoint primary, logo-red Publish.",
+      "html": "<div class=\"ds-admin-row\"><button class=\"ds-abtn\">Compare</button><button class=\"ds-abtn ds-aprimary\">Run selected</button><button class=\"ds-abtn ds-apublish\">Publish</button><button class=\"ds-abtn\" disabled>Retry</button></div>",
+      "css": ".ds-admin-row { display: flex; gap: 8px; } .ds-abtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: #fff; color: #1f3a93; border: 1px solid #1f3a93; border-radius: 2px; font: 600 14px/1.2 Barlow, system-ui, sans-serif; cursor: pointer; transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-abtn:hover { background: #e6e9f5; } .ds-abtn:focus-visible { outline: 2px solid #1f3a93; outline-offset: 2px; } .ds-aprimary { background: #1f3a93; color: #fff; } .ds-aprimary:hover { background: #182f7a; } .ds-apublish { background: #c8102e; color: #fff; border-color: #c8102e; } .ds-apublish:hover { background: #a90d26; } .ds-abtn:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Admin Input",
+      "kind": "input",
+      "refersTo": "admin-input",
+      "description": "White field, warm grey border, ballpoint focus.",
+      "html": "<input class=\"ds-ainput\" placeholder=\"Feedback for this score\">",
+      "css": ".ds-ainput { padding: 6px 8px; background: #fff; color: #24314f; border: 1px solid #b9b3a3; border-radius: 2px; font: 400 14px/1.4 Barlow, system-ui, sans-serif; caret-color: #1f3a93; } .ds-ainput::placeholder { color: #5d6a87; } .ds-ainput:focus-visible { outline: 2px solid #1f3a93; outline-offset: 0; border-color: #1f3a93; }"
+    },
+    {
+      "name": "Admin State Chips",
+      "kind": "chip",
+      "refersTo": "admin-chip-paused",
+      "description": "Run and round states: fill, line and text from the state tokens.",
+      "html": "<span class=\"ds-chip ds-queued\">Queued</span> <span class=\"ds-chip ds-running\">Running</span> <span class=\"ds-chip ds-paused\">Paused</span> <span class=\"ds-chip ds-failed\">Failed</span> <span class=\"ds-chip ds-review\">Needs review</span> <span class=\"ds-chip ds-published\">Published</span>",
+      "css": ".ds-chip { display: inline-block; font: 600 11px/1 Barlow, system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 6px; border: 1px solid; border-radius: 2px; } .ds-queued { background: #fff; color: #1f3a93; border-color: #1f3a93; } .ds-running { background: #1f3a93; color: #fff; border-color: #1f3a93; } .ds-paused { background: #f3e2b0; color: #5c4400; border-color: #c79a1e; } .ds-failed { background: #f3d4cf; color: #7a1f14; border-color: #b5523b; } .ds-review { background: #fff3c4; color: #1f3a93; border-color: #1f3a93; } .ds-published { background: #317061; color: #fff; border-color: #317061; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Season Mixtape",
+    "overview": "Every subject (a race, a driver, a team, a season) is a hand-labelled cassette insert. The spine carries identity in the subject's own colours; the front flap carries the headline (title, key plates, the opening of the story, the primary action); the inner fold is the tracklist of ratings; and a shelf of spines holds the related tapes. The page is paper on a desk: warm off-white paper, ruled inlay lines, ballpoint ink, a red logo stamp, hand-lettered headings. It refuses the category default of a dark broadcast header, a red accent and stat cards.\n\nThe public site and the admin are one system. The site is the finished tape at reading density; the admin is the bench the tapes are made on: the same paper, ink, spines and score plates on a lighter desk, at working density, with standard web controls (buttons, tabs, selects, inputs, tables, checkboxes) and Patrick Hand SC kept to screen and panel headings.\n\nColour is per subject. A page sets one subject's theme on its root as CSS custom properties, and every subject-coloured surface reads those properties. Hue carries the identity (a country's researched flag colours, a team's livery); chroma and lightness are calmed in OKLCH so a whole shelf of different countries sits together on the paper.",
+    "keyCharacteristics": [
+      "Paper (`#fbfaf5`) on a desk (`#e4dfd3`; admin `#ece8dd`), with tapes lifted by a soft ambient shadow.",
+      "One subject's colours per page, injected as `--spine`, `--spine-text`, `--hl`, `--hl-text`, `--edge`, `--card`, `--ink`.",
+      "Four faces, each with one job: Patrick Hand SC for headings and plates' labels, Kalam for short notes, Barlow for UI and data, Source Serif 4 for long reading.",
+      "Every score is a calm coloured plate with its number printed on it.",
+      "Near-square corners (2px) everywhere; dashed fold lines; hairline rules.",
+      "One drawn line-icon set; motion limited to the shelf lift, hover nudges and state transitions."
+    ],
+    "rules": [
+      {
+        "name": "The One Tape Rule",
+        "body": "One subject's colours per page. A page sets a single theme on its root; other subjects on that page (shelf spines, team stripes) carry only their own small mark.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calm Hue Rule",
+        "body": "Hue carries identity; chroma and lightness are calmed in OKLCH. Text meets WCAG 4.5:1, shapes 3:1, and subject ink reaches 11:1 on paper. New subjects go through the palette generator, never a hand-picked hex.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gold Rule",
+        "body": "Gold means a championship. It is never a highlight, a rating or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pencil Rule",
+        "body": "Pencil grey means \"not analysed yet\". An unanalysed round is visibly coming, never broken and never hidden.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four Voices Rule",
+        "body": "Each face has one job. Patrick Hand SC never sets UI controls or data; Kalam never runs longer than a short note; Source Serif 4 is only for long reading; every number is Barlow with tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Admin Hand Rule",
+        "body": "In the admin, Patrick Hand SC appears only in screen and panel headings and on the proof; everything else is Barlow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Paper On Desk Rule",
+        "body": "Only paper lifts. Shadows are warm (rgba 36, 32, 22), never neutral grey, and never sit on controls or plates.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** set exactly one subject theme on the page root with `themeVars()` and read colour through `--spine`, `--hl`, `--ink` and their text pairs.",
+      "**Do** add new countries and teams through the palette generator and the colour research, keeping WCAG 4.5:1 text, 3:1 shapes and 11:1 ink.",
+      "**Do** print the number on every score plate and use Barlow tabular numerals for every figure.",
+      "**Do** show unanalysed subjects in pencil grey (`#7d8496`) as \"not analysed yet\".",
+      "**Do** keep corners at 2px and lift only paper, with warm shadows.",
+      "**Do** use the shared drawn icon set (24px grid, 2px round stroke, currentColor) and hold still under reduced motion."
+    ],
+    "donts": [
+      "**Don't** use gold for anything but championships.",
+      "**Don't** put two subjects' theme colours on one page.",
+      "**Don't** add eyebrow or kicker labels above headings.",
+      "**Don't** use glyph or emoji characters as icons.",
+      "**Don't** put a one-sided coloured bar on a box (a border on one side of a card or row); team identity is the separate 4px stripe beside the name.",
+      "**Don't** set UI controls or data in Patrick Hand SC or Kalam, or long reading in Barlow.",
+      "**Don't** default to a dark broadcast header, a red accent on grey, or stat cards."
+    ]
+  }
+}

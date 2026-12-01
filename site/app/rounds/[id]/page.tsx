@@ -6,7 +6,7 @@ import { Awaits, Sheet, Sheets } from "../../../components/Sheet";
 import { Actions, Button, FoldHead, Lede, Meta, Plate, Plates, Score, Tape, Title } from "../../../components/Tape";
 import { Owner, RatedRow, Working } from "../../../components/Working";
 import { ids, params, read, readSeason, shortName, type Driver, type Round } from "../../../lib/data";
-import { fmt, longDate, opening, paragraphs, plural, scoreOf } from "../../../lib/format";
+import { fmt, longDate, paragraphs, plural, scoreOf } from "../../../lib/format";
 import s from "./round.module.css";
 
 export const dynamicParams = false;
@@ -44,10 +44,13 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
             <Plate label="Drivers rated" value={r.drivers.length} />
             <Plate tone="plain" label="Version" value={r.version} />
           </Plates>
-          {opening(r.race.story) ? <Lede>{opening(r.race.story)}</Lede> : <Awaits>The race story is still being written.</Awaits>}
+          {/* the whole story lives on the front flap, beside the tracklist, as on a real inlay card */}
+          <section id="story" aria-label="Race story" className={s.story}>
+            {story.length ? story.map((t, i) => (i === 0 ? <Lede key={i}>{t}</Lede> : <p key={i}>{t}</p>)) : <Awaits>The race story is still being written.</Awaits>}
+          </section>
           {r.race.one_liner && <p className={s.oneLiner}>{r.race.one_liner}</p>}
           <Actions>
-            <Button href="#story">Read the race story</Button>
+            <Button href="#drivers">See the driver ratings</Button>
             <Button ghost href="#stewarding">Stewarding · {plural(r.stewarding.length, "decision")}</Button>
           </Actions>
           <section id="race" className={s.scored} aria-labelledby="race-h">
@@ -86,9 +89,6 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
       />
 
       <Sheets>
-        <Sheet wide id="story" title="Race story">
-          <div className={s.story}>{story.length ? story.map((t, i) => <p key={i}>{t}</p>) : <Awaits>The race story is still being written.</Awaits>}</div>
-        </Sheet>
         <Sheet id="teams" title="Teams" note={plural(r.teams.length, "team")}>
           {r.teams.length ? (
             <ol className={s.rows}>
@@ -129,7 +129,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
         <Shelf id="season-shelf" title={`${r.season}, round by round`} note={`${season.rounds.filter((x) => x.published).length} of ${season.rounds.length} analysed`}
           volumes={season.rounds.map((x) => ({
             href: x.published ? `/rounds/${r.season}-${x.round}` : undefined, title: `R${x.round}`, on: x.round === r.round, empty: !x.published,
-            sub: x.published ? `${shortName(x.name)} · ${fmt(x.published.race_score)}` : `${shortName(x.name)} · not analysed yet`, vars: x.published ? themeVars(countryTheme(x.country)) : undefined,
+            sub: x.published ? `${shortName(x.name)} · ${fmt(x.published.race_score)}` : <>{shortName(x.name)}<span className="visually-hidden"> · not analysed yet</span></>, vars: x.published ? themeVars(countryTheme(x.country)) : undefined,
           }))} />
       )}
 

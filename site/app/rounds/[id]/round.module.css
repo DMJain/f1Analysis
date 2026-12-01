@@ -2,8 +2,8 @@
 .oneLiner { margin-top: var(--s3); font: 400 18px/1.4 var(--f-note); color: var(--ink); }
 .rows { display: grid; }
 
-.story { display: grid; gap: var(--s4); max-width: 68ch; }
-.story p { font: 400 19px/1.65 var(--f-read); color: var(--ink); }
+.story { display: grid; gap: 0; max-width: 68ch; }
+.story p { font: 400 18px/36px var(--f-read); color: var(--ink); }
 
 .cats { display: grid; gap: var(--s2); }
 .cat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); align-items: center; padding-bottom: var(--s2); border-bottom: 1px solid color-mix(in oklab, var(--ink) 12%, var(--paper)); }
