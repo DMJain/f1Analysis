@@ -120,6 +120,7 @@ class Known:
 
     def pool(self, named: set, kind: str) -> set:
         subjects = named or set(self.by)
+        subjects |= {self.drivers[d]["team"] for d in subjects if d in self.drivers}  # a driver's car: their team's facts (car potential)
         return set().union(*(self.of(x)[kind] for x in subjects | {"race"}))
 
     def wrong(self, sentence: str, about) -> list[dict]:

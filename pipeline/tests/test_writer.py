@@ -136,3 +136,16 @@ def test_a_correction_call_that_hangs_past_the_checks_budget_leaves_the_code_onl
     assert w["story"] == "Perez never got close."  # the wrong sentence removed by code, the hung correction ignored
     assert [(f["figure"], f["outcome"]) for f in w["numbers"]["flagged"]] == [("8 seconds", "removed")]
     assert [x["owner"] for x in w["numbers"]["log"]] == ["writer"] and "budget" in w["numbers"]["log"][0]["reason"]
+
+
+def test_a_drivers_car_potential_position_is_checked_against_their_teams_car_potential(env, ai):
+    # live 2010 Bahrain: "One-lap P5-6, long-run P1-2" for Hamilton was left unverified, as the ranges belong to McLaren's fact
+    reply = chair_drivers()
+    for d in reply["drivers"]:
+        if d["driver"] == "sargeant":
+            d["car_potential"] = "A P5 car on one lap (D001)."  # Williams: one-lap positions 5-6 (tests.test_data_sheet)
+    ai.reply(CHAIR_DRIVERS, claude_result(reply))
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        w = writing(c)
+    assert [f for f in w["numbers"]["flagged"] if f["path"] == "drivers/sargeant/car_potential"] == []
