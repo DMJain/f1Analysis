@@ -40,7 +40,7 @@ def test_feedback_on_a_rating_reruns_the_council_with_the_note_and_the_new_versi
     calls = council_calls(ai)
     assert len(calls) == 10 and all("owner_feedback" not in agent_input(x) for x in calls[:5])
     assert all(agent_input(x)["owner_feedback"] == [NOTE] and "owner feedback" in x["stdin"].lower() for x in calls[5:])  # every member gets it
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "outlier_recheck": 1, "chair": 1, "save": 1}  # the data sheet is copied
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "outlier_recheck": 1, "chair": 1, "writer": 1, "checks": 1, "save": 1}  # the data sheet is copied
     assert [(f["run_id"], f["on_run_id"], f["subject"], f["session"], f["text"]) for f in history] == [(run["id"], 1, "verstappen", "weekend", NOTE)]
     changed = {(r["subject"], r["session"]): r for r in compare["rows"] if r["changed"]}
     assert changed[("verstappen", "weekend")]["b"]["score"] < changed[("verstappen", "weekend")]["a"]["score"]

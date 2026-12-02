@@ -54,7 +54,7 @@ def test_publishing_marks_the_run_published_supersedes_the_old_one_and_exports_o
     assert detail["version"] == 2 and detail["data_confidence"]
     ver = next(d for d in detail["drivers"] if d["driver"] == "verstappen")
     assert ver["one_liner"] and ver["sessions"]["weekend"]["breakdown"]["council"] == {m: 6.5 for m in ("analyst", "racer", "engineer", "fan", "bias_auditor")}
-    assert len(detail["teams"]) == 3 and detail["race"]["score"] == 6.5 and detail["race"]["story"] is None  # no Writer stage yet
+    assert len(detail["teams"]) == 3 and detail["race"]["score"] == 6.5 and detail["race"]["story"] == "Verstappen controlled the race from the front and the car did the rest."  # the Writer's race story
     assert {"stewarding", "benchmark", "sources"} <= detail.keys()
     history = read(config, "drivers/verstappen.json")
     assert [(e["season"], e["round"]) for e in history["entries"]] == [(2018, 2)] and history["entries"][0]["score"] is not None

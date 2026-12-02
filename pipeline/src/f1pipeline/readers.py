@@ -97,13 +97,31 @@ def _count(rows, by) -> dict:
 def verdicts(conn, run_id: int) -> dict | None:
     """The Chair's round verdicts (council-review runs): the headline and integrity flag kept with the run, stewarding verdicts,
     the Benchmark divergences, three things a casual viewer missed and the Chair's log. None for a run without a Chair."""
-    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'chair' AND subject = 'round' AND status = 'succeeded'",
-                       (run_id,)).fetchone()  # the stage's record, not its two calls (agent "chair", subjects drivers and verdicts)
+    row = _stage(conn, run_id, "chair")
     if row is None:
         return None
-    out = json.loads(row["output"])
+    checked = _stage(conn, run_id, "checks")  # its texts after the number check, when the run has one
+    out = checked["chair"] if checked else row
     run = conn.execute("SELECT headline, integrity_flag FROM runs WHERE id = ?", (run_id,)).fetchone()
     return {"headline": run["headline"], "integrity_flag": run["integrity_flag"], **{k: out[k] for k in ("stewarding", "benchmark", "missed", "log")}}
+
+
+def _stage(conn, run_id: int, name: str) -> dict | None:
+    """A stage's saved output: its step record (subject "round"), not its calls (e.g. agent "chair", subject "drivers")."""
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = ? AND subject = 'round' AND status = 'succeeded'",
+                       (run_id, name)).fetchone()
+    return None if row is None else json.loads(row["output"])
+
+
+def writing(conn, run_id: int) -> dict | None:
+    """What the Writer wrote, after the checks (spec: Writer, Checks): headline, race story, video script, article, evidence
+    file, the numbers-check summary and the wording flags. None for a run without a checks stage."""
+    out = _stage(conn, run_id, "checks")
+    if out is None:
+        return None
+    w = out["writer"]
+    return {"headline": out["chair"]["headline"], "story": w["story"], "script": out["script"], "article": w["article"],
+            "evidence_file": w["evidence_file"], "numbers": out["numbers"], "wording": out["wording"], "log": w["log"]}
 
 
 def benchmark(conn, run_id: int) -> dict | None:

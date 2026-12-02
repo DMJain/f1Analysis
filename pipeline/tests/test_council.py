@@ -33,7 +33,7 @@ def test_the_median_of_five_members_is_the_score_and_min_max_and_each_members_sc
     with ran(env, Race()) as (c, _):
         drivers = by_driver(c)
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "save"]
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save"]
     w = weekend(drivers, "verstappen")
     assert w["score"] == 8 and w["status"] == "rated"
     b = w["breakdown"]

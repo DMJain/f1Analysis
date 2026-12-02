@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import CHAIR_DRIVERS, CHAIR_ROUND, COUNCIL, RESEARCH, RETRIEVER, SEASON, SIX, chair_drivers, chair_round, claude_result, council, research, retriever, season
+from tests.fakes.ai_cli import CHAIR_DRIVERS, CHAIR_ROUND, COUNCIL, RESEARCH, RETRIEVER, SEASON, SIX, WRITER_STORY, chair_drivers, chair_round, claude_result, council, research, retriever, season, story
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_publish import publish, read
@@ -23,18 +23,19 @@ def script(c, run_id):
 
 
 def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_what_is_not_in_this_run_and_names_its_version(env, ai):
-    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers(why={d: f"{d.upper()}-LINE: used the car well" for d in SIX})))  # the Chair writes the why
+    ai.reply(WRITER_STORY, claude_result(story(drivers={d: f"{d.upper()}-LINE: used the car well" for d in SIX})))  # the Writer's lines
     finish(ai)
     config = env[0]
     with ran(env, Race()) as (c, _):
         res, md = script(c, 1)
         assert res["path"].endswith("2018-2.md") and res["path"].startswith(str(config.scripts_dir))
-        assert "v1 (draft)" in md
+        assert "v1 (draft)" in md and md.startswith("# Verstappen in a class of his own")  # the headline
         heads = [line for line in md.splitlines() if line.startswith("## ")]
-        assert heads == ["## Race story", "## What should have happened (Benchmark)", "## Drivers", "## Teams", "## Stewarding verdicts"]
+        assert heads == ["## Race story", "## What should have happened", "## Drivers (finishing order)", "## Teams", "## Stewarding verdicts",
+                         "## Three things you missed"]
         lines = [md.index(f"{d.upper()}-LINE") for d in SIX]
         assert lines == sorted(lines)  # finishing order
-        assert md.count("Not in this run.") == 3  # story, Benchmark, stewarding: no stage makes them yet
+        assert "Not in this run." not in md
         ok(publish(c, 1))
         res2, md2 = script(c, 1)
         assert res2["path"] == res["path"] and "v1 (published)" in md2  # one file per round, rewritten
@@ -127,7 +128,7 @@ def test_an_older_run_opens_read_only_its_review_screens_publish_and_script_work
         for path in ("stewarding", "benchmark", "events", "incidents"):  # the council run doesn't have these
             res = c.get(f"/runs/1/{path}")
             assert res.status_code == 404 and "not in this run" in res.json()["detail"], path
-        assert ok(c.get("/runs/1/race"))["story"] is None  # the council scores the race; the Writer tells its story
+        assert ok(c.get("/runs/1/race"))["story"].startswith("Verstappen controlled")  # the Writer tells its story
         assert len(ok(c.get("/runs/1/teams"))["teams"]) == 3 and ok(c.get("/runs/1/audit"))["open"] == 0
         run_rounds(c, 2, season=2018)  # run 2: made old below
         wait_until(c, idle)

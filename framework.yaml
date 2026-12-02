@@ -19,6 +19,10 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
   checks: 30
   save: 30
 
+# spec: Checks (wording check). Loaded words in the Chair's and the Writer's texts are flagged for the owner, never removed
+# (§8: no "robbed" or "gifted" in verdicts). Whole words, any case.
+loaded_words: [robbed, robbery, gifted, choked, choke, bottled, stolen, stole, cheated, fluke, disgrace, scandal, farce]
+
 council:                     # spec: Aggregation, Chair; §1 Occasion
   outlier_distance: 1.5      # a member further than this from the median re-checks that score (strictly more than)
   big_split: 1.5             # max - min at or above this is a council split, shown on the review and the site

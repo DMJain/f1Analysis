@@ -15,10 +15,13 @@ def write(config, conn, run_id: int) -> dict:
     run = runs.get_run(conn, run_id)
     if run["status"] not in EXPORTABLE:
         raise runs.Refused(409, f"run {run_id} is {run['status']}; export the script of a reviewed run")
-    # shortcut: a council run has no race story until the Writer stage exists; the script says so
-    rt = readers.race(conn, run_id) or {"status": "not in this run", "score": None, "one_liner": None, "story": None}
     s, rnd = run["season"], run["round"]
     info = conn.execute("SELECT name FROM rounds WHERE season = ? AND round = ?", (s, rnd)).fetchone()
+    head = f"From run {run_id}, v{run['version']} ({EXPORTABLE[run['status']]})."
+    if written := readers.writing(conn, run_id):  # a run with the Writer: its script, numbers checked
+        return _save(config, run, [written["script"].rstrip(), "", f"_{s} round {rnd}: {info['name']}. {head}_"])
+    # an older run (the removed judges, or a council run from before the Writer): built from what it saved
+    rt = readers.race(conn, run_id) or {"status": "not in this run", "score": None, "one_liner": None, "story": None}
     order = {r["driver_id"]: i for i, r in enumerate((runs.bundle_of(conn, run_id) or {}).get("results") or [])}  # classified order
     score = lambda status, value: value if status == "rated" else status
 
@@ -42,7 +45,11 @@ def write(config, conn, run_id: int) -> dict:
     md += [f"- {x['id']}, {x['session']} lap {x['lap']} ({', '.join(x['drivers'])}): {x['decision']}. Verdict: {x['verdict']}."
            for x in (review or {}).get("decisions", [])] or (["No stewarding decisions."] if review else [NOT_IN])
 
-    path = config.scripts_dir / f"{s}-{rnd}.md"
+    return _save(config, run, md)
+
+
+def _save(config, run: dict, md: list[str]) -> dict:
+    path = config.scripts_dir / f"{run['season']}-{run['round']}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(md) + "\n", encoding="utf-8")
-    return {"path": str(path), "run_id": run_id, "version": run["version"], "state": EXPORTABLE[run["status"]]}
+    return {"path": str(path), "run_id": run["id"], "version": run["version"], "state": EXPORTABLE[run["status"]]}

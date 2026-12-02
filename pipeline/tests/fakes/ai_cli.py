@@ -143,7 +143,7 @@ def chair_drivers(drivers=(*SIX, *TWO), why=None, facts=None, **scores) -> dict:
 
     return {"drivers": [{"driver": d, "scores": {s: cell(d, s) for s in ("qualifying", "sprint", "race", "weekend")},
                          "paragraph": f"{d.title()} had a quiet weekend. The car was where it was. Nothing went wrong.",
-                         "car_potential": "P3-P4 on pace (D001)", "on_course_result": "P3", "luck_removed": "none", "mistakes": [],
+                         "car_potential": "A top-four car on pace (D001)", "on_course_result": "as classified", "luck_removed": "none", "mistakes": [],
                          "occasion": None} for d in drivers]}
 
 
@@ -214,8 +214,37 @@ def retriever(*packs) -> dict:
     return {"packs": [given.pop(s, None) or pack(s) for s in (*SIX, *TWO, *teams, "race")] + list(given.values())}
 
 
+WRITER = "You are the Writer"
+WRITER_STORY = f"{WRITER}, writing the race story"
+WRITER_ARTICLE = f"{WRITER}, writing the long-form article"
+FIX = "code checked their numbers"  # the number check's correction call (to the Chair or the Writer)
+
+
+def story(text="Verstappen controlled the race from the front and the car did the rest.", drivers=None, teams=None, stewarding=None,
+          should="Every pit-wall call held up on the day.", missed=("The timing told a quieter story.",) * 3) -> dict:
+    """The Writer's story reply: the race story, "what should have happened", a line per driver of either recorded grid
+    (drivers: {driver: line}), per team (teams: {team: line}), per stewarding decision ({R id: line}) and three missed lines."""
+    drivers, teams = drivers or {}, teams or {}
+    return {"story": text, "should_have_happened": should,
+            "drivers": [{"driver": d, "line": drivers.get(d, f"{d.title()} got what the car had.")} for d in (*SIX, *TWO)],
+            "teams": [{"team": t, "line": teams.get(t, f"{t} ran a tidy weekend.")} for t in TEAMS],
+            "stewarding": [{"decision": k, "line": v} for k, v in (stewarding or {}).items()], "missed": list(missed)}
+
+
+def article(text="## The race\n\nVerstappen led every lap and the car did the rest.") -> dict:
+    return {"article": text}
+
+
+def fix(*texts) -> dict:
+    """A correction reply: (path, text) pairs, the texts rewritten."""
+    return {"texts": [{"path": p, "text": t} for p, t in texts]}
+
+
 def default_agents(ai: FakeAICli) -> None:
     """A valid season dossier, plain research and council reply for either recorded grid (record specific replies before calling this)."""
+    ai.reply(WRITER_STORY, claude_result(story()))  # first: the Writer's input names the grid and the round too
+    ai.reply(WRITER_ARTICLE, claude_result(article()))
+    ai.reply(FIX, claude_result(fix()))  # no correction: what still fails is removed
     ai.reply(SEASON, claude_result(season()))
     ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers()))  # before the council defaults: the Chair's input names the grid too
     ai.reply(CHAIR_ROUND, claude_result(chair_round()))

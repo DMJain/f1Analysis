@@ -301,6 +301,16 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"run {run_id} has no Chair verdicts: not in this run")
         return found
 
+    @app.get("/runs/{run_id}/writing")
+    def get_writing(run_id: int):
+        """The Writer's output after the checks: story, video script, article, evidence file, number-check summary, wording flags."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = readers.writing(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no Writer output: not in this run")
+        return found
+
     @app.get("/runs/{run_id}/events")
     def get_events(run_id: int):
         """The event log: context-card fields from research, every uncontrollable event with its treatment, checked claims."""
