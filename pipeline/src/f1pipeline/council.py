@@ -418,9 +418,17 @@ def brief(pack: dict) -> dict:
 def pit_stops(sheet: dict) -> dict | None:
     """§6 pit stops against this race's field: each team's median counted stop and its gap to the field's median (pit-lane
     time depends on the circuit, so the data sheet's earlier-rounds guide can't be compared across circuits). None when
-    timing has no stop durations (before 2011: research gives laps only)."""
+    timing has no stop durations (before 2011: research gives laps only). Green-flag stops only: a stop under a safety car
+    or VSC costs less pit-lane time (live 2021 São Paulo: ~18 s against ~22.7 s), so mixing them made teams that stopped
+    under green look slow."""
+    neutral = set()
+    for f in datasheet.find(sheet, "neutralisation") + datasheet.find(sheet, "neutralisations"):
+        for v in f["value"] if isinstance(f["value"], list) else [f["value"]]:
+            if isinstance(v, dict) and isinstance(v.get("from_lap"), int):
+                neutral.update(range(v["from_lap"], (v.get("to_lap") or v["from_lap"]) + 2))  # +1: the in-lap of a stop under it
     stops = [(f["value"]["team"], f["value"]["duration_s"], f["id"]) for f in datasheet.find(sheet, "pit_stop")
-             if isinstance(f["value"], dict) and f["value"].get("team") and isinstance(f["value"].get("duration_s"), (int, float))]
+             if isinstance(f["value"], dict) and f["value"].get("team") and isinstance(f["value"].get("duration_s"), (int, float))
+             and f["value"].get("counted") is not False and f["value"].get("lap") not in neutral]
     if not stops:
         return None
     field = statistics.median(t for _, t, _ in stops)

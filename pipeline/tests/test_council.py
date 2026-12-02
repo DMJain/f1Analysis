@@ -250,3 +250,13 @@ def test_pit_stops_are_judged_against_this_races_field_median_by_team():
     assert got["by_team"]["a"] == {"stops": 2, "median_s": 24.5, "vs_field_s": -0.5, "facts": ["D1", "D2"]}
     assert got["by_team"]["b"]["vs_field_s"] == 3.0 and got["by_team"]["c"]["vs_field_s"] == -2.0
     assert pit_stops({"facts": [{"id": "D9", "kind": "pit_stop", "subject": "x", "session": "race", "value": {"lap": 3}, "source": "research"}]}) is None
+
+
+def test_pit_stops_under_a_safety_car_or_vsc_are_left_out_of_the_comparison():
+    # live 2021 São Paulo: SC stops (~18 s) mixed with green ones (~22.7 s) made Red Bull look 3.2 s slow
+    from f1pipeline.council import pit_stops
+    stop = lambda i, team, lap, s: {"id": i, "kind": "pit_stop", "session": "race", "subject": "x", "value": {"team": team, "lap": lap, "duration_s": s}, "source": "timing"}
+    sc = {"id": "D9", "kind": "neutralisation", "session": "race", "subject": "race", "value": {"type": "safety_car", "from_lap": 6, "to_lap": 9}, "source": "timing"}
+    sheet = {"facts": [sc, stop("D1", "a", 7, 18.0), stop("D2", "a", 10, 18.2), stop("D3", "a", 30, 22.6), stop("D4", "b", 31, 22.8), stop("D5", "c", 32, 22.7)]}
+    got = pit_stops(sheet)
+    assert got["field_median_s"] == 22.7 and got["by_team"]["a"] == {"stops": 1, "median_s": 22.6, "vs_field_s": -0.1, "facts": ["D3"]}

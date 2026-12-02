@@ -9,7 +9,7 @@ scale:                       # §9
 
 stage_budgets:               # spec: Stages and time budget. Seconds a stage may take before it is stopped and retried once
   season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
-  data_sheet: 60
+  data_sheet: 240              # a cached round takes ~1 s; the first run of a 2021 round downloads timing data for 60-150 s
   weekend_research: 360
   evidence: 240               # live, candidates in the input: 82-166 s; a 180 s budget overran twice and redid the whole stage
   council: 300
