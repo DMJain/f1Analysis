@@ -10,7 +10,7 @@
     "tools": [
      "WebSearch"
     ],
-    "time_budget": 600,
+    "time_budget": 240,
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
@@ -40,11 +40,11 @@
     "model": "haiku",
     "effort": "low",
     "tools": [
-     "Read",
-     "Grep",
-     "Glob"
+     "Read(./**)",
+     "Grep(./**)",
+     "Glob(./**)"
     ],
-    "time_budget": 600,
+    "time_budget": 90,
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
@@ -57,11 +57,11 @@
     "model": "haiku",
     "effort": "low",
     "tools": [
-     "Read",
-     "Grep",
-     "Glob"
+     "Read(./**)",
+     "Grep(./**)",
+     "Glob(./**)"
     ],
-    "time_budget": 600,
+    "time_budget": 180,
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
@@ -74,11 +74,11 @@
     "model": "sonnet",
     "effort": "low",
     "tools": [
-     "Read",
-     "Grep",
-     "Glob"
+     "Read(./**)",
+     "Grep(./**)",
+     "Glob(./**)"
     ],
-    "time_budget": 600,
+    "time_budget": 150,
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
@@ -91,11 +91,11 @@
     "model": "haiku",
     "effort": "low",
     "tools": [
-     "Read",
-     "Grep",
-     "Glob"
+     "Read(./**)",
+     "Grep(./**)",
+     "Glob(./**)"
     ],
-    "time_budget": 600,
+    "time_budget": 120,
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",

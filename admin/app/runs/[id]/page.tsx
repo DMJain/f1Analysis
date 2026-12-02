@@ -531,7 +531,7 @@ function Inspector({ item, ctx }: { item: Picked; ctx: Ctx }) {
             <h3 id="why-title" className={css.h3}>Why</h3>
             <p className={css.oneLiner}>{rating.one_liner ?? "No reason given."}</p>
           </section>
-          <ScoreDetail b={rating.breakdown} score={rating.score} pack={ctx.research?.evidence?.packs[packKey(item.kind, item.subject)] ?? null} ids={ctx.ids} />
+          <ScoreDetail b={rating.breakdown} score={rating.score} pack={ctx.research?.evidence?.packs[packKey(item.kind, item.subject)] ?? null} ids={ctx.ids} members={ctx.research?.members} />
           {item.paragraph && <details><summary>{item.kind === "race" ? "Race story" : "Paragraph"}</summary><p className={css.para}>{item.paragraph}</p></details>}
         </>
       ) : <OldDetail item={item} />}

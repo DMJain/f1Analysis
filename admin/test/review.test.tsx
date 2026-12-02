@@ -40,6 +40,15 @@ describe("round review of a council-review run", () => {
     expect(within(row("Spread")).getByRole("cell", { name: /2\.5/ })).toBeTruthy();
   });
 
+  it("names the members from the member key when the pipeline served no lenses (a run from before it did)", async () => {
+    const { members: _, ...research } = run1["/runs/1/research"];
+    serve({ ...run1, "/runs/1/research": research });
+    await open({ tab: "drivers", sel: "driver:sargeant:weekend" });
+    const council = screen.getByRole("table", { name: "Council" });
+    expect(within(council).getByRole("row", { name: /^Bias auditor/ })).toBeTruthy();
+    expect(within(council).queryByText(/the data/)).toBeNull();
+  });
+
   it("shows the Chair's clamp, the breakdown and the evidence pack with fact IDs, ledger entries, claims, quotes and gaps resolved", async () => {
     serve(run1);
     await open({ tab: "drivers", sel: "driver:verstappen:weekend" });

@@ -145,7 +145,9 @@ def test_the_review_reads_a_runs_dossiers_ledgers_and_evidence_packs(env, ai):
     with ran(env, Race()) as (c, _):
         got = ok(c.get("/runs/1/research"))
         assert c.get("/runs/99/research").status_code == 404
-    assert set(got) == {"season_dossier", "weekend", "evidence"}
+    assert set(got) == {"season_dossier", "weekend", "evidence", "members"}
+    assert list(got["members"]) == ["analyst", "racer", "engineer", "fan", "bias_auditor"]  # the council's lenses, in table order
+    assert got["members"]["bias_auditor"]["title"] == "Bias auditor" and got["members"]["fan"]["lens"].startswith("the season's context")
     assert {"dossier", "incidents", "luck", "calls", "stewarding", "facts"} <= set(got["weekend"])
     assert set(got["evidence"]["packs"]) >= set(SIX) | {"race"}
     assert got["evidence"]["packs"]["verstappen"]["items"][0]["item"] == next(iter(CHECKLIST["driver"]))

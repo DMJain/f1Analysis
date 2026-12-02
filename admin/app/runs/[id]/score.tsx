@@ -1,20 +1,12 @@
 import type { ReactNode } from "react";
 import { Icons } from "@f1/ui";
 import { Chip } from "../../ui/chip";
+import { asNumber, signed } from "../../ui/numbers";
 import { humanise } from "./breakdown";
 import css from "./score.module.css";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Obj = { [key: string]: Json };
-
-// The council's five lenses (pipeline council.MEMBERS), in the order the council table lists them.
-const LENS: Record<string, [string, string]> = {
-  analyst: ["Analyst", "the data: car potential, teammate gaps, lap times, stints"],
-  racer: ["Racer", "what the car allowed on track: start, racecraft, tyres, traffic"],
-  engineer: ["Engineer", "strategy and the car: stops, tyre calls, reliability, upgrades"],
-  fan: ["Fan", "the season's context and history, no favourites"],
-  bias_auditor: ["Bias auditor", "bias, hype and what the others missed"],
-};
 
 export type Fact = { id: string; kind: string; session: string | null; subject: string; value: Json; source: string; note?: string; urls?: string[] };
 type Claim = { id: string; statement: string; tier: number; urls: string[]; kind?: string; subject?: string | null; date?: string | null };
@@ -25,10 +17,11 @@ export type Research = {
   season_dossier: { season: number; built_at: string; claims: Claim[]; rounds: Obj[] } | null;
   weekend: { facts: Fact[]; dossier: Claim[]; incidents: Obj[]; luck: Obj[]; calls: Obj[]; stewarding: Obj[]; luck_flag: string | null; log: Obj[] } | null;
   evidence: { manifest: Obj; packs: Record<string, Pack>; log: Obj[] } | null;
+  members?: Members; // the council's lenses, in table order (served by the pipeline; missing in runs before it served them)
 };
+export type Members = Record<string, { title: string; lens: string }>;
 
 const isObj = (v: Json | undefined): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
-const num = (v: Json | undefined) => (typeof v === "number" ? v : null);
 export const one = (v: number | null) => (v === null ? "NR" : v.toFixed(1));
 
 /** A council-review breakdown (ADR 0004) has the council's median; older runs' breakdowns don't. */
@@ -54,7 +47,7 @@ export function ledgerText(e: Obj): string {
     return [lap, String(e.what ?? ""), fault && `fault ${fault}`, e.confidence === "low" ? "low confidence" : ""].filter(Boolean).join(" · ");
   }
   if (id.startsWith("L")) {
-    const n = num(e.positions) ?? 0;
+    const n = asNumber(e.positions) ?? 0;
     return [`${e.driver} ${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)} ${Math.abs(n) === 1 ? "position" : "positions"}`, String(e.cause ?? "").replace(/_/g, " "), lap,
       String(e.note ?? "")].filter(Boolean).join(" · ");
   }
@@ -84,10 +77,10 @@ export const packKey = (kind: string, subject: string) => (kind === "team" ? `te
 
 // A council-review score opened: the council by lens (first score, re-check, final), median, spread and split, the Chair's
 // move and bound flag, the breakdown, and the evidence pack with every ID resolved.
-export function ScoreDetail({ b, score, pack, ids }: { b: Obj; score: number | null; pack: Pack | null; ids: Lookup }) {
+export function ScoreDetail({ b, score, pack, ids, members = {} }: { b: Obj; score: number | null; pack: Pack | null; ids: Lookup; members?: Members }) {
   return (
     <>
-      <Council b={b} score={score} />
+      <Council b={b} score={score} lenses={members} />
       <Parts b={b} />
       <section className={css.block} aria-labelledby="evidence-title">
         <h3 id="evidence-title" className={css.h3}>Evidence</h3>
@@ -112,13 +105,13 @@ function Ids({ ids, look }: { ids: string[]; look: Lookup }) {
   })}</>;
 }
 
-function Council({ b, score }: { b: Obj; score: number | null }) {
+function Council({ b, score, lenses }: { b: Obj; score: number | null; lenses: Members }) {
   const council = b.council as Obj;
   const first = isObj(b.first) ? b.first : {};
   const rechecks = isObj(b.rechecks) ? b.rechecks : {};
   const nr = isObj(b.nr) ? b.nr : {};
   const dropped = Array.isArray(b.dropped) ? b.dropped.filter(isObj) : [];
-  const members = [...new Set([...Object.keys(LENS), ...Object.keys(council)])].filter((m) => m in council || dropped.some((d) => d.member === m));
+  const members = [...new Set([...Object.keys(lenses), ...Object.keys(council)])].filter((m) => m in council || dropped.some((d) => d.member === m));
   const split = b.split === true;
   return (
     <section className={css.block} aria-labelledby="council-title">
@@ -127,17 +120,17 @@ function Council({ b, score }: { b: Obj; score: number | null }) {
         <thead><tr><th scope="col">Member</th><th scope="col">Lens</th><th scope="col">Score</th></tr></thead>
         <tbody>
           {members.map((m) => {
-            const [title, lens] = LENS[m] ?? [humanise(m), ""];
+            const { title, lens } = lenses[m] ?? { title: humanise(m), lens: "" };
             const gone = dropped.find((d) => d.member === m);
             const re = isObj(rechecks[m]) ? rechecks[m] : null;
-            const s = num(council[m]);
+            const s = asNumber(council[m]);
             return (
               <tr key={m}>
                 <th scope="row">{title}</th>
                 <td className={css.lens}>
                   {lens}
-                  {re && <span className={css.re}>re-checked: {num(re.after) === num(re.before) ? `kept ${one(num(re.after))}` : `${one(num(re.before))} → ${one(num(re.after))}`}{re.reason ? ` (${re.reason})` : ""}</span>}
-                  {!re && num(first[m]) !== null && num(first[m]) !== s && <span className={css.re}>first {one(num(first[m]))}</span>}
+                  {re && <span className={css.re}>re-checked: {asNumber(re.after) === asNumber(re.before) ? `kept ${one(asNumber(re.after))}` : `${one(asNumber(re.before))} → ${one(asNumber(re.after))}`}{re.reason ? ` (${re.reason})` : ""}</span>}
+                  {!re && asNumber(first[m]) !== null && asNumber(first[m]) !== s && <span className={css.re}>first {one(asNumber(first[m]))}</span>}
                   {typeof nr[m] === "string" && <span className={css.re}>NR: {String(nr[m]).replace(/_/g, " ")}</span>}
                   {gone && <span className={css.re}>{String(gone.reason)}</span>}
                 </td>
@@ -147,13 +140,13 @@ function Council({ b, score }: { b: Obj; score: number | null }) {
           })}
         </tbody>
         <tbody className={css.sum}>
-          <tr><th scope="row">Median</th><td /><td className={css.num}>{one(num(b.median))}</td></tr>
+          <tr><th scope="row">Median</th><td /><td className={css.num}>{one(asNumber(b.median))}</td></tr>
           <tr data-split={split || undefined}>
             <th scope="row">Spread</th>
-            <td>{split && <Chip tone="paused">split</Chip>} {num(b.min) !== null && `${one(num(b.min))}–${one(num(b.max))}`}</td>
-            <td className={css.num}>{num(b.spread)?.toFixed(1) ?? "–"}</td>
+            <td>{split && <Chip tone="paused">split</Chip>} {asNumber(b.min) !== null && `${one(asNumber(b.min))}–${one(asNumber(b.max))}`}</td>
+            <td className={css.num}>{asNumber(b.spread)?.toFixed(1) ?? "–"}</td>
           </tr>
-          {num(b.chair_score) !== null && <tr><th scope="row">Chair</th><td /><td className={css.num}>{one(num(b.chair_score))}</td></tr>}
+          {asNumber(b.chair_score) !== null && <tr><th scope="row">Chair</th><td /><td className={css.num}>{one(asNumber(b.chair_score))}</td></tr>}
           <tr className={css.final}><th scope="row">Final</th><td /><td className={css.num}>{one(score)}</td></tr>
         </tbody>
       </table>
@@ -173,7 +166,7 @@ function Parts({ b }: { b: Obj }) {
     rows.push(["Car potential", String(b.car_potential ?? "unknown")], ["On-course result", String(b.on_course_result ?? "unknown")],
       ["Luck removed", String(b.luck_removed ?? "unknown")],
       ["Mistakes", mistakes.length ? mistakes.map((m) => `${m.what} · fault ${m.fault_percent}%`).join("; ") : "none"],
-      ["Occasion", occ ? `${num(occ.value)! > 0 ? "+" : ""}${occ.value} · ${occ.reason}` : "none"]);
+      ["Occasion", occ ? `${signed(asNumber(occ.value) ?? 0)} · ${occ.reason}` : "none"]);
     if (b.note) rows.push(["Note", String(b.note)]);
   }
   if (isObj(b.categories)) for (const [k, v] of Object.entries(b.categories)) rows.push([humanise(k), String(v)]);

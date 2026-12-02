@@ -8,6 +8,8 @@ those runs saved and return None (or empty) for a run without it, which the scre
 import json
 from collections import Counter
 
+from f1pipeline import council
+
 NOTE = "Counts only. A count is not evidence of bias: a claim needs a consistent pattern across enough comparable cases."
 
 
@@ -115,10 +117,13 @@ def _stage(conn, run_id: int, name: str) -> dict | None:
 
 def research(conn, run_id: int) -> dict | None:
     """What the round's review reads beside the scores (spec: Weekend research, Evidence packs): the season dossier copy, the
-    weekend research (dossier, ledgers, stewarding ledger, research facts, pages) and the evidence packs. None for older runs."""
+    weekend research (dossier, ledgers, stewarding ledger, research facts, pages), the evidence packs and the council members
+    {name: {title, lens}}. None for older runs."""
     out = {"season_dossier": _stage(conn, run_id, "season_dossier"), "weekend": _stage(conn, run_id, "weekend_research"),
            "evidence": _stage(conn, run_id, "evidence")}
-    return out if any(out.values()) else None
+    if not any(out.values()):
+        return None
+    return out | {"members": {m: {"title": t, "lens": lens} for m, (t, lens) in council.MEMBERS.items()}}  # the council table's lenses
 
 
 def writing(conn, run_id: int) -> dict | None:

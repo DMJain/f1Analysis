@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Chip } from "../../ui/chip";
+import { signed } from "../../ui/numbers";
 import { Links, factText, ledgerText, type Lookup, type Research } from "./score";
 import css from "./tabs.module.css";
 
@@ -22,7 +23,6 @@ export type Writing = {
   wording: { owner: string; path: string; word: string; text: string }[]; log: { part: string; reason: string }[];
 };
 
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (

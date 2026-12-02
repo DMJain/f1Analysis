@@ -1,4 +1,5 @@
 import { Chip, Plate } from "../../ui/chip";
+import { orDash, signed } from "../../ui/numbers";
 import css from "./page.module.css";
 
 type Score = number | "NR" | null;
@@ -13,8 +14,6 @@ export type Calibration = {
 };
 
 const KINDS: [CalibrationRow["kind"], string][] = [["driver", "Drivers (weekend)"], ["team", "Teams"], ["race", "The race"]];
-const num = (v: number | null) => (v === null ? "—" : String(v));
-const signed = (v: number) => (v > 0 ? `+${v}` : String(v));
 const verdictText = (v: Verdict) => (v === null ? "—" : v === "NR" ? "NR" : v[0] === v[1] ? `about ${v[0]}` : `${v[0]} to ${v[1]}`);
 const runPlate = (s: Score) => (s === null ? <span className={css.hint}>not rated</span> : <Plate score={s === "NR" ? null : s} />);
 const within = (w: boolean | null) => (w === null ? <span className={css.hint}>—</span> : w ? <Chip tone="published">within</Chip> : <Chip tone="failed">outside</Chip>);
@@ -28,7 +27,7 @@ export function CalibrationReport({ report }: { report: Calibration }) {
       <p>
         <b>{w.count} of {w.of}</b> drivers within one point of the six-model median
         {w.share !== null && <> ({Math.round(w.share * 100)}%)</>}
-        {report.mean_offset !== null && <>; mean offset {signed(Math.round(report.mean_offset * 100) / 100)}</>}.
+        {report.mean_offset !== null && <>; mean offset {signed(report.mean_offset)}</>}.
       </p>
       {report.misses.length > 0 && (
         <p>Biggest misses: {report.misses.map((m) => `${m.name} ${m.offset === null ? String(m.run) : signed(m.offset)}`).join(", ")}.</p>
@@ -51,8 +50,8 @@ export function CalibrationReport({ report }: { report: Calibration }) {
                   <tr key={r.subject}>
                     <td>{r.name}</td>
                     <td>{runPlate(r.run)}</td>
-                    <td className={css.num}>{num(r.median)}</td>
-                    <td className={css.num}>{num(r.low)}–{num(r.high)}{r.nr > 0 && <span className={css.hint}> ({r.nr} NR)</span>}</td>
+                    <td className={css.num}>{orDash(r.median)}</td>
+                    <td className={css.num}>{orDash(r.low)}–{orDash(r.high)}{r.nr > 0 && <span className={css.hint}> ({r.nr} NR)</span>}</td>
                     <td className={css.num}>{r.offset === null ? "—" : signed(r.offset)}</td>
                     <td>{verdictText(r.verdict)}</td>
                     <td>{within(r.within)}</td>

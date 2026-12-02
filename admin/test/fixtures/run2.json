@@ -66,7 +66,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -78,7 +78,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 255,
+    "elapsed_ms": 232,
     "budget_s": null,
     "stage": "council"
    },
@@ -90,7 +90,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 266,
+    "elapsed_ms": 314,
     "budget_s": null,
     "stage": "council"
    },
@@ -102,7 +102,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 210,
+    "elapsed_ms": 312,
     "budget_s": null,
     "stage": "council"
    },
@@ -114,7 +114,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 290,
+    "elapsed_ms": 375,
     "budget_s": null,
     "stage": "council"
    },
@@ -126,7 +126,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 190,
+    "elapsed_ms": 227,
     "budget_s": null,
     "stage": "council"
    },
@@ -138,7 +138,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 416,
+    "elapsed_ms": 556,
     "budget_s": 180.0,
     "stage": "council"
    },
@@ -150,7 +150,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 174,
+    "elapsed_ms": 154,
     "budget_s": null,
     "stage": "outlier_recheck"
    },
@@ -162,7 +162,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 456,
+    "elapsed_ms": 560,
     "budget_s": 60.0,
     "stage": "data_sheet"
    },
@@ -174,7 +174,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 302,
+    "elapsed_ms": 541,
     "budget_s": 90.0,
     "stage": "evidence"
    },
@@ -198,7 +198,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -210,7 +210,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:01+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 3,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -234,7 +234,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:05+00:00",
     "started_at": "2026-11-29T12:00:04+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 5,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -246,7 +246,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -258,7 +258,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:06+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -270,7 +270,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:06+00:00",
     "started_at": "2026-11-29T12:00:06+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 7,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -282,7 +282,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:06+00:00",
     "started_at": "2026-11-29T12:00:05+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -306,7 +306,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:03+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 5,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -330,7 +330,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:01+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 7,
+    "elapsed_ms": 6,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -342,7 +342,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:00+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 6,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -354,7 +354,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:01+00:00",
     "started_at": "2026-11-29T12:00:01+00:00",
-    "elapsed_ms": 6,
+    "elapsed_ms": 5,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -390,7 +390,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 1,
+    "elapsed_ms": 2,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -438,7 +438,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 197,
+    "elapsed_ms": 191,
     "budget_s": 60.0,
     "stage": "outlier_recheck"
    },
@@ -450,7 +450,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 189,
+    "elapsed_ms": 388,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -462,7 +462,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 185,
+    "elapsed_ms": 296,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -474,7 +474,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 174,
+    "elapsed_ms": 304,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -486,7 +486,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 208,
+    "elapsed_ms": 204,
     "budget_s": 240.0,
     "stage": "weekend_research"
    },
@@ -498,7 +498,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 180,
+    "elapsed_ms": 179,
     "budget_s": null,
     "stage": "weekend_research"
    },
@@ -522,20 +522,8 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 333,
+    "elapsed_ms": 324,
     "budget_s": 150.0,
-    "stage": "chair"
-   },
-   {
-    "step": "chair",
-    "subject": "drivers",
-    "status": "succeeded",
-    "attempts": 1,
-    "error": null,
-    "updated_at": "2026-11-29T12:00:07+00:00",
-    "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 215,
-    "budget_s": null,
     "stage": "chair"
    },
    {
@@ -546,7 +534,19 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 234,
+    "elapsed_ms": 226,
+    "budget_s": null,
+    "stage": "chair"
+   },
+   {
+    "step": "chair",
+    "subject": "drivers",
+    "status": "succeeded",
+    "attempts": 1,
+    "error": null,
+    "updated_at": "2026-11-29T12:00:07+00:00",
+    "started_at": "2026-11-29T12:00:07+00:00",
+    "elapsed_ms": 261,
     "budget_s": null,
     "stage": "chair"
    },
@@ -558,20 +558,8 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 376,
+    "elapsed_ms": 237,
     "budget_s": 120.0,
-    "stage": "writer"
-   },
-   {
-    "step": "writer",
-    "subject": "article",
-    "status": "succeeded",
-    "attempts": 1,
-    "error": null,
-    "updated_at": "2026-11-29T12:00:07+00:00",
-    "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 296,
-    "budget_s": null,
     "stage": "writer"
    },
    {
@@ -582,7 +570,19 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 302,
+    "elapsed_ms": 173,
+    "budget_s": null,
+    "stage": "writer"
+   },
+   {
+    "step": "writer",
+    "subject": "article",
+    "status": "succeeded",
+    "attempts": 1,
+    "error": null,
+    "updated_at": "2026-11-29T12:00:07+00:00",
+    "started_at": "2026-11-29T12:00:07+00:00",
+    "elapsed_ms": 172,
     "budget_s": null,
     "stage": "writer"
    },
@@ -594,7 +594,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 27,
+    "elapsed_ms": 17,
     "budget_s": 30.0,
     "stage": "checks"
    },
@@ -606,7 +606,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": 30.0,
     "stage": "save"
    }
@@ -626,7 +626,7 @@
     "attempts": 0,
     "error": null,
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 456,
+    "elapsed_ms": 560,
     "budget_s": 60.0,
     "status": "succeeded"
    },
@@ -635,7 +635,7 @@
     "attempts": 0,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 208,
+    "elapsed_ms": 204,
     "budget_s": 240.0,
     "status": "succeeded"
    },
@@ -644,7 +644,7 @@
     "attempts": 0,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 302,
+    "elapsed_ms": 541,
     "budget_s": 90.0,
     "status": "succeeded"
    },
@@ -653,7 +653,7 @@
     "attempts": 0,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 416,
+    "elapsed_ms": 556,
     "budget_s": 180.0,
     "status": "succeeded"
    },
@@ -662,7 +662,7 @@
     "attempts": 0,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 197,
+    "elapsed_ms": 191,
     "budget_s": 60.0,
     "status": "succeeded"
    },
@@ -671,7 +671,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 333,
+    "elapsed_ms": 324,
     "budget_s": 150.0,
     "status": "succeeded"
    },
@@ -680,7 +680,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 376,
+    "elapsed_ms": 237,
     "budget_s": 120.0,
     "status": "succeeded"
    },
@@ -689,7 +689,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 27,
+    "elapsed_ms": 17,
     "budget_s": 30.0,
     "status": "succeeded"
    },
@@ -698,7 +698,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": 30.0,
     "status": "succeeded"
    }
@@ -6520,7 +6520,7 @@
      {
       "file": "data_sheet.json",
       "what": "the data sheet: every fact timing data settles, plus research facts, each with an ID (D001..), kind, session, subject, value, source",
-      "sha256": "10d2ccc6d1250b3e158c9b20ff308596e597093fb02b581c8dad854af85f3269"
+      "sha256": "2ad47fc17d9b185d81951aa30671744501dcdf0cad9f582b24ed436746de4e52"
      },
      {
       "file": "incident_ledger.json",
@@ -6530,7 +6530,7 @@
      {
       "file": "luck_ledger.json",
       "what": "luck ledger: L001.. {driver, positions gained (+) or lost (-), cause, lap, note}",
-      "sha256": "63bb265c6fafdb7bf57ba7f9bc890dc8149a0afdbb5da4ef7fd676e5163d0182"
+      "sha256": "acc0ccc291c57b13126a9c989e46145d975a37aff6e006686e039a5f47dc1e9c"
      },
      {
       "file": "call_owners.json",
@@ -6545,12 +6545,12 @@
      {
       "file": "weekend_dossier.json",
       "what": "weekend dossier: claims W001.. {statement, kind, tier (§10.2), urls, subject}",
-      "sha256": "43099ebc17dd412be85d06f74a3bec12d84cca3a9fe6e7d8bd846e4607389fba"
+      "sha256": "b9df94d521ada6c99e24c0299846ee1689ca16e88f540113c2e951250f509d8f"
      },
      {
       "file": "season_dossier.json",
       "what": "season dossier: claims S001.. {statement, kind, tier, urls, subject}, and `rounds`: earlier rounds' verdicts (headline, podium, key results)",
-      "sha256": "738107504721d102340a5b5f1c81c0e6313ce53a4a10f6deea3aaf74f9e7c0f5"
+      "sha256": "3b4184b6432a2aa986ba279f5c968d0d29e9a8caeb51d6afe3d0cb95c7fa3de0"
      },
      {
       "file": "framework.md",
@@ -8761,6 +8761,28 @@
     }
    },
    "log": []
+  },
+  "members": {
+   "analyst": {
+    "title": "Analyst",
+    "lens": "the data: car potential from the pace model, teammate gaps in qualifying and race pace, lap times, stints and the computed what-if gaps in the data sheet"
+   },
+   "racer": {
+    "title": "Racer",
+    "lens": "what the car allowed on track: the start and lap 1, racecraft in passes and defence (§4.2), tyre management, traffic and conditions, and how hard each move was in that car"
+   },
+   "engineer": {
+    "title": "Engineer",
+    "lens": "strategy and the car: every stop and tyre call with its owner (call_owners.json), pit-stop times, reliability, damage, upgrades and setup direction"
+   },
+   "fan": {
+    "title": "Fan",
+    "lens": "the season's context and history from season_dossier.json and the earlier rounds' verdicts: the pecking order, debuts, firsts, streaks, what this result meant in the season, with no favourite team or driver"
+   },
+   "bias_auditor": {
+    "title": "Bias auditor",
+    "lens": "fairness: apply the name-swap test to every score (would the same drive by another name get the same score?), and check for champion halo, result bias, nationality bias and narrative bias (§10.1)"
+   }
   }
  },
  "/runs/2/audit": {
