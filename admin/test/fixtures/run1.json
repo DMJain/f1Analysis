@@ -66,7 +66,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:00+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 266,
+    "elapsed_ms": 196,
     "budget_s": 300.0,
     "stage": "season_dossier"
    },
@@ -78,7 +78,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:00+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 226,
+    "elapsed_ms": 156,
     "budget_s": null,
     "stage": "season_dossier"
    },
@@ -90,7 +90,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 653,
+    "elapsed_ms": 495,
     "budget_s": 60.0,
     "stage": "data_sheet"
    },
@@ -102,7 +102,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:00+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 10,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -114,7 +114,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:01+00:00",
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 6,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -126,7 +126,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:01+00:00",
     "started_at": "2026-11-29T12:00:01+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -138,7 +138,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:01+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -186,7 +186,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 2,
+    "elapsed_ms": 1,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -198,7 +198,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 3,
+    "elapsed_ms": 1,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -210,7 +210,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:02+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 2,
+    "elapsed_ms": 0,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -222,7 +222,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:03+00:00",
     "started_at": "2026-11-29T12:00:02+00:00",
-    "elapsed_ms": 12,
+    "elapsed_ms": 6,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -234,7 +234,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:03+00:00",
     "started_at": "2026-11-29T12:00:03+00:00",
-    "elapsed_ms": 6,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -258,7 +258,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:03+00:00",
     "started_at": "2026-11-29T12:00:03+00:00",
-    "elapsed_ms": 2,
+    "elapsed_ms": 1,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -270,7 +270,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:04+00:00",
     "started_at": "2026-11-29T12:00:03+00:00",
-    "elapsed_ms": 10,
+    "elapsed_ms": 8,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -282,7 +282,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:05+00:00",
     "started_at": "2026-11-29T12:00:04+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -294,7 +294,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:06+00:00",
     "started_at": "2026-11-29T12:00:05+00:00",
-    "elapsed_ms": 7,
+    "elapsed_ms": 3,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -306,7 +306,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:06+00:00",
     "started_at": "2026-11-29T12:00:06+00:00",
-    "elapsed_ms": 6,
+    "elapsed_ms": 4,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -318,7 +318,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:06+00:00",
-    "elapsed_ms": 7,
+    "elapsed_ms": 5,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -330,7 +330,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 9,
+    "elapsed_ms": 5,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -342,7 +342,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 2,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -354,7 +354,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 5,
+    "elapsed_ms": 3,
     "budget_s": null,
     "stage": "data_sheet"
    },
@@ -366,7 +366,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 268,
+    "elapsed_ms": 175,
     "budget_s": 240.0,
     "stage": "weekend_research"
    },
@@ -378,7 +378,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 236,
+    "elapsed_ms": 148,
     "budget_s": null,
     "stage": "weekend_research"
    },
@@ -390,7 +390,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 655,
+    "elapsed_ms": 377,
     "budget_s": 90.0,
     "stage": "evidence"
    },
@@ -402,7 +402,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 482,
+    "elapsed_ms": 211,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -414,7 +414,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 495,
+    "elapsed_ms": 209,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -426,7 +426,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 525,
+    "elapsed_ms": 230,
     "budget_s": null,
     "stage": "evidence"
    },
@@ -438,7 +438,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 869,
+    "elapsed_ms": 557,
     "budget_s": 180.0,
     "stage": "council"
    },
@@ -450,7 +450,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 444,
+    "elapsed_ms": 250,
     "budget_s": null,
     "stage": "council"
    },
@@ -462,7 +462,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 448,
+    "elapsed_ms": 302,
     "budget_s": null,
     "stage": "council"
    },
@@ -474,19 +474,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 575,
-    "budget_s": null,
-    "stage": "council"
-   },
-   {
-    "step": "council",
-    "subject": "fan",
-    "status": "succeeded",
-    "attempts": 1,
-    "error": null,
-    "updated_at": "2026-11-29T12:00:07+00:00",
-    "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 457,
+    "elapsed_ms": 372,
     "budget_s": null,
     "stage": "council"
    },
@@ -498,7 +486,19 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 572,
+    "elapsed_ms": 322,
+    "budget_s": null,
+    "stage": "council"
+   },
+   {
+    "step": "council",
+    "subject": "fan",
+    "status": "succeeded",
+    "attempts": 1,
+    "error": null,
+    "updated_at": "2026-11-29T12:00:07+00:00",
+    "started_at": "2026-11-29T12:00:07+00:00",
+    "elapsed_ms": 253,
     "budget_s": null,
     "stage": "council"
    },
@@ -510,7 +510,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 392,
+    "elapsed_ms": 197,
     "budget_s": 60.0,
     "stage": "outlier_recheck"
    },
@@ -522,7 +522,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 341,
+    "elapsed_ms": 175,
     "budget_s": null,
     "stage": "outlier_recheck"
    },
@@ -534,7 +534,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 537,
+    "elapsed_ms": 346,
     "budget_s": 150.0,
     "stage": "chair"
    },
@@ -546,7 +546,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 440,
+    "elapsed_ms": 236,
     "budget_s": null,
     "stage": "chair"
    },
@@ -558,7 +558,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 373,
+    "elapsed_ms": 291,
     "budget_s": null,
     "stage": "chair"
    },
@@ -570,7 +570,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 408,
+    "elapsed_ms": 241,
     "budget_s": 120.0,
     "stage": "writer"
    },
@@ -582,7 +582,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 360,
+    "elapsed_ms": 181,
     "budget_s": null,
     "stage": "writer"
    },
@@ -594,7 +594,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 288,
+    "elapsed_ms": 191,
     "budget_s": null,
     "stage": "writer"
    },
@@ -606,7 +606,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 25,
+    "elapsed_ms": 14,
     "budget_s": 30.0,
     "stage": "checks"
    },
@@ -618,7 +618,7 @@
     "error": null,
     "updated_at": "2026-11-29T12:00:07+00:00",
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 3,
     "budget_s": 30.0,
     "stage": "save"
    }
@@ -629,7 +629,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 266,
+    "elapsed_ms": 196,
     "budget_s": 300.0,
     "status": "succeeded"
    },
@@ -638,7 +638,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:00+00:00",
-    "elapsed_ms": 653,
+    "elapsed_ms": 495,
     "budget_s": 60.0,
     "status": "succeeded"
    },
@@ -647,7 +647,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 268,
+    "elapsed_ms": 175,
     "budget_s": 240.0,
     "status": "succeeded"
    },
@@ -656,7 +656,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 655,
+    "elapsed_ms": 377,
     "budget_s": 90.0,
     "status": "succeeded"
    },
@@ -665,7 +665,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 869,
+    "elapsed_ms": 557,
     "budget_s": 180.0,
     "status": "succeeded"
    },
@@ -674,7 +674,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 392,
+    "elapsed_ms": 197,
     "budget_s": 60.0,
     "status": "succeeded"
    },
@@ -683,7 +683,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 537,
+    "elapsed_ms": 346,
     "budget_s": 150.0,
     "status": "succeeded"
    },
@@ -692,7 +692,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 408,
+    "elapsed_ms": 241,
     "budget_s": 120.0,
     "status": "succeeded"
    },
@@ -701,7 +701,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 25,
+    "elapsed_ms": 14,
     "budget_s": 30.0,
     "status": "succeeded"
    },
@@ -710,7 +710,7 @@
     "attempts": 1,
     "error": null,
     "started_at": "2026-11-29T12:00:07+00:00",
-    "elapsed_ms": 4,
+    "elapsed_ms": 3,
     "budget_s": 30.0,
     "status": "succeeded"
    }

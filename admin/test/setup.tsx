@@ -1,5 +1,5 @@
-import { cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, cleanup, render } from "@testing-library/react";
+import { Suspense, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
 
 // Next's router-bound pieces are replaced by plain ones: the tests render pages outside a Next server.
@@ -29,7 +29,11 @@ export function serve(...answers: Answers[]) {
   return fetch;
 }
 
-/** Render an async server component: await it, then mount what it returned. */
+/** Render an async server component: await it, mount what it returned, and let nested async server components (e.g. the
+ * settings' AI roles) resolve inside act. */
 export async function page(element: Promise<ReactNode>) {
-  return render(<>{await element}</>);
+  const tree = await element;
+  let out: ReturnType<typeof render>;
+  await act(async () => { out = render(<Suspense>{tree}</Suspense>); });
+  return out!;
 }

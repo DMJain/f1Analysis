@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Icons } from "@f1/ui";
 import { pipeline } from "../../lib/pipeline";
+import { Chip } from "../ui/chip";
 import css from "./page.module.css";
 
 type Role = {
@@ -14,7 +15,17 @@ type Role = {
   schema: "flag" | "prompt";
   output: string;
   command: string;
+  health: { ok: boolean; at: string; error: string | null } | null; // its last check
 };
+
+const when = (at: string) => at.slice(0, 16).replace("T", " ");
+
+function Health({ health }: { health: Role["health"] }) {
+  if (!health) return <Chip tone="none">not checked yet</Chip>;
+  return health.ok
+    ? <><Chip status="pass">works</Chip> · checked {when(health.at)}</>
+    : <><Chip status="fail">failed</Chip> {when(health.at)}: {health.error}</>;
+}
 
 async function checkRole(formData: FormData) {
   "use server";
@@ -31,11 +42,14 @@ export async function AIRoles({ check, result }: { check?: string; result?: stri
       <h2 id="roles" className={css.h}>AI roles</h2>
       <p className={css.small}>Edit <code>{path}</code> to move a role to another CLI or model; changes apply to the next call.</p>
       {error && <p className={css.alert} role="alert"><Icons.Warning size={16} /> {error}</p>}
-      <ul className={css.roles}>
+      <ul className={css.roles} aria-label="AI roles">
         {roles.map((r) => (
           <li key={r.name}>
-            <span className={css.checkName}>{r.name}</span>
-            <span>{r.preset} · {r.model} · effort {r.effort} · schema by {r.schema === "flag" ? "CLI" : "prompt"} · {r.time_budget}s · {r.concurrency} at once{r.tools.length > 0 && ` · tools ${r.tools.join(", ")}`}</span>
+            <span className={css.checkName} data-role>{r.name}</span>
+            <span>
+              {r.preset} · {r.model} · effort {r.effort} · schema by {r.schema === "flag" ? "CLI" : "prompt"} · {r.time_budget}s · {r.concurrency} at once{r.tools.length > 0 && ` · tools ${r.tools.join(", ")}`}
+              {" · "}<Health health={r.health} />
+            </span>
             <form action={checkRole}>
               <input type="hidden" name="role" value={r.name} />
               <button type="submit">Check</button>

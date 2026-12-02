@@ -119,7 +119,7 @@ function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title:
         </p>
         <table className={css.stages}>
           <caption className="visually-hidden">Time per stage against its budget</caption>
-          <thead><tr><th>Stage</th><th>Status</th><th>Elapsed / budget</th></tr></thead>
+          <thead><tr><th>Stage</th><th>Status</th><th>Elapsed / budget</th><th><span className="visually-hidden">Retry</span></th></tr></thead>
           <tbody>
             {stages.map((s) => {
               const took = elapsed(s, now);
@@ -129,11 +129,24 @@ function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title:
                   <td>{stageLabel(s.name)}</td>
                   <td>{s.status}{(s.attempts ?? 0) > 1 && ` · attempt ${s.attempts}`}</td>
                   <td>{took === null ? "–" : clock(took)} / {s.budget_s === null ? "–" : clock(s.budget_s)}</td>
+                  <td>
+                    {/* resuming a failed run reruns only its failed stage: every saved stage output whose inputs match is reused */}
+                    {s.status === "failed" && run.status === "failed" && (
+                      <button type="button" onClick={() => runControl(run.id, "resume")} aria-label={`Retry the ${stageLabel(s.name)} stage`}>
+                        <Icons.Retry size={14} /> Retry
+                      </button>
+                    )}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        {stages[0]?.name === "season_dossier" && stages[0].status === "running" && (
+          <p className={css.meta} role="status">
+            Waiting for the {run.season} season dossier: it&apos;s built once a season and its time doesn&apos;t count toward this round&apos;s budget.
+          </p>
+        )}
         {run.error && <p className={css.error} role="alert">{run.error}</p>}
         <div className={css.controls}>
           <button type="button" onClick={() => queueControl(queuePaused ? "resume" : "pause")}>

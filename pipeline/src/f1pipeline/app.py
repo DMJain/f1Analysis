@@ -103,7 +103,9 @@ def create_app(config: Config) -> FastAPI:
     def role_settings():
         """The AI roles as the file defines them (read-only: editing happens in the file); a bad file is an error, not a crash."""
         try:
-            return {"path": str(config.roles_path), "roles": [roles.describe(r) for r in roles.load(config.roles_path).values()], "error": None}
+            found = [roles.describe(r) for r in roles.load(config.roles_path).values()]
+            with storage.connect(config.db_path) as conn:
+                return {"path": str(config.roles_path), "roles": [{**r, "health": llm.last_check(conn, r["name"])} for r in found], "error": None}
         except roles.RolesError as exc:
             return {"path": str(config.roles_path), "roles": [], "error": str(exc)}
 

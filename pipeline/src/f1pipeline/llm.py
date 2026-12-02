@@ -211,6 +211,12 @@ def health_check(config, role: str) -> dict:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
+def last_check(conn, role: str) -> dict | None:
+    """The role's latest health check as logged ({ok, at, error}), or None if it was never checked."""
+    row = conn.execute("SELECT started_at, error FROM llm_calls WHERE agent = ? AND role = ? ORDER BY id DESC LIMIT 1", (TEST_AGENT.name, role)).fetchone()
+    return None if row is None else {"ok": row["error"] is None, "at": row["started_at"], "error": row["error"]}
+
+
 class Interrupted(Exception):
     """The run was cancelled while this call was running; its CLI process was killed."""
 

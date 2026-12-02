@@ -11,3 +11,7 @@
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .liner { min-width: 200px; max-width: 46ch; }
 .changed { background: var(--state-review); }
+.models { font-size: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); align-items: start; }
+.h2 { padding: 10px 16px 0; font: 400 20px/1.1 var(--f-hand); color: var(--ballpoint); }
+.pair .empty { border: 0; }

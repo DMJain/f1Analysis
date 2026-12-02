@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack -H 127.0.0.1 -p 3000",
     "build": "next build",
-    "test": "tsc --noEmit"
+    "test": "tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@f1/ui": "workspace:*",

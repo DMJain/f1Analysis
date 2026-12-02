@@ -1,6 +1,6 @@
 {
  "/settings/roles": {
-  "path": "C:\\Users\\darsh\\AppData\\Local\\Temp\\pytest-of-darsh\\pytest-422\\test_record_admin_fixtures0\\ai-roles.yaml",
+  "path": "C:\\Users\\darsh\\AppData\\Local\\Temp\\pytest-of-darsh\\pytest-427\\test_record_admin_fixtures0\\ai-roles.yaml",
   "roles": [
    {
     "name": "research",
@@ -14,7 +14,8 @@
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence",
+    "health": null
    },
    {
     "name": "season_research",
@@ -30,7 +31,8 @@
     "concurrency": 1,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --permission-mode dontAsk --no-session-persistence",
+    "health": null
    },
    {
     "name": "retriever",
@@ -46,7 +48,8 @@
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence",
+    "health": null
    },
    {
     "name": "council_member",
@@ -62,7 +65,8 @@
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence",
+    "health": null
    },
    {
     "name": "chair",
@@ -78,7 +82,8 @@
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model sonnet --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model sonnet --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence",
+    "health": null
    },
    {
     "name": "writer",
@@ -94,7 +99,8 @@
     "concurrency": 8,
     "schema": "flag",
     "output": "claude_json",
-    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence",
+    "health": null
    }
   ],
   "error": null

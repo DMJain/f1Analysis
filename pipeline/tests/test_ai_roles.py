@@ -72,6 +72,9 @@ def test_each_role_is_health_checked_with_a_tiny_schema_call_and_a_broken_one_sa
         assert "NotLoggedIn" in checks["chair"]["error"] and "log in" in checks["chair"]["error"]
         assert "no-such-codex-xyz not found" in checks["retriever"]["error"] and "roles.retriever.command" in checks["retriever"]["error"]
         assert api.post("/settings/roles/referee/check").status_code == 404
+        health = {r["name"]: r["health"] for r in ok(api.get("/settings/roles"))["roles"]}  # each role's last check, kept
+        assert health["research"]["ok"] and health["research"]["at"] and health["research"]["error"] is None
+        assert not health["chair"]["ok"] and "Not logged in" in health["chair"]["error"]
 
         config.roles_path.write_text("roles: [", encoding="utf-8")  # broken after startup: shown, never a crash
         listed = ok(api.get("/settings/roles"))
