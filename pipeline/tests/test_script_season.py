@@ -107,6 +107,7 @@ def as_old_run(conn, run_id):
         (run_id, kind, subject, session, subject.title() if kind == "driver" else None, "red_bull" if kind == "driver" else None, score,
          json.dumps({"start": {"row": "win", "cap": 10}}), json.dumps(notes), one_liner, paragraph))
     conn.execute("DELETE FROM ratings WHERE run_id = ? AND NOT (kind = 'driver' AND session = 'weekend')", (run_id,))  # the council's own
+    conn.execute("DELETE FROM step_outputs WHERE run_id = ? AND step IN ('chair', 'writer', 'checks')", (run_id,))  # stages old runs never had
     rating("driver", "verstappen", "race", 8.5, {"read": "tidy"}, "OLD-RACE-LINE")
     rating("team", "red_bull", "race", 7.5, {"categories": {"strategy": {"score": 7, "note": "fine"}}}, "OLD-TEAM-LINE", "OLD-TEAM-PARAGRAPH")
     rating("race", "race", "race", 6, {"categories": {"battles": {"score": 6, "note": "some"}},

@@ -230,7 +230,37 @@ def run(ctx, inputs: dict) -> dict:
     teams = {}
     for d, v in sheet["drivers"].items():
         teams.setdefault(v["team"], []).append(d)
-    return score(ctx, inputs, sheet, list(sheet["drivers"]), teams)
+    if not (focus := set(inputs.get("focus") or ())):
+        return score(ctx, inputs, sheet, list(sheet["drivers"]), teams)
+    got = score(ctx, inputs, sheet, [d for d in sheet["drivers"] if d in focus], {t: ds for t, ds in teams.items() if f"team:{t}" in focus})
+    return merge(inputs["parent"], got, focus)
+
+
+def subject_of(kind: str, subject: str) -> str:
+    """A score row's subject as evidence packs and feedback name it: a driver id, "team:<id>" or "race"."""
+    return {"driver": subject, "team": f"team:{subject}"}.get(kind, "race")
+
+
+def merge(parent: dict, got: dict, focus: set) -> dict:
+    """A feedback re-run's council output: the parent's answers with the focus subjects' entries replaced by the new ones
+    (the race only when it is in focus: every call answers it, but only the race's feedback re-judges it)."""
+    order = {s: i for i, s in enumerate(parent["subjects"]["drivers"])} | {s: i for i, s in enumerate(parent["subjects"]["teams"])}
+    members = {}
+    for m in MEMBERS:
+        old, new = parent["members"].get(m), got["members"].get(m)
+        if old is None and new is None:
+            continue
+        base = _without(old, focus) if old else {"ranking": [], "drivers": [], "teams": [], "race": None}
+        if new:
+            base = {**base, "drivers": base["drivers"] + [d for d in new["drivers"] if d["driver"] in focus],
+                    "teams": base["teams"] + [t for t in new["teams"] if f"team:{t['team']}" in focus],
+                    "race": new["race"] if "race" in focus else base["race"]}
+        members[m] = {**base, "drivers": sorted(base["drivers"], key=lambda d: order[d["driver"]]), "teams": sorted(base["teams"], key=lambda t: order[t["team"]])}
+    failed = {d["member"]: d["reason"] for d in got["dropped"]}
+    return {**parent, "members": members, "focus": sorted(focus),
+            "dropped": [d for d in parent["dropped"] if d["member"] not in got["members"]] + [d for d in got["dropped"] if d["member"] not in parent["members"]],
+            "log": [x for x in parent["log"] if x["subject"] not in focus] + got["log"]
+                   + [{"member": m, "subject": s, "reason": why} for m, why in failed.items() if m in parent["members"] for s in sorted(focus)]}
 
 
 def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> dict:
@@ -286,7 +316,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
 
 
 def params(ctx) -> dict:
-    return {"guidance": ctx.guidance()}
+    return {"guidance": ctx.guidance()} | ctx.focused("council")
 
 
 def _round_files(ctx) -> None:
@@ -355,9 +385,10 @@ def recheck_agent(n: dict) -> llm.Agent:
 def recheck(ctx, inputs: dict) -> dict:
     """The outlier re-check stage: each member with outliers re-checks them all in one call, in parallel, blind."""
     council, n = inputs["council"], ctx.framework.numbers
+    focus = set(inputs.get("focus") or ())  # a feedback re-run: only its subjects are re-checked, the parent's re-checks stand
     first = aggregate(council["members"], n)
     flagged: dict = {}
-    for r in first:
+    for r in (r for r in first if not focus or subject_of(r["kind"], r["subject"]) in focus):
         for m, s in r["council"].items():
             if s is not None and r["median"] is not None and abs(s - r["median"]) > n["council"]["outlier_distance"]:
                 flagged.setdefault(m, []).append(r)
@@ -377,6 +408,13 @@ def recheck(ctx, inputs: dict) -> dict:
     with ThreadPoolExecutor(max_workers=max(1, len(flagged))) as pool:
         answers = dict(zip(flagged, pool.map(one, flagged)))
     changed, rechecks = {}, {}
+    for m, done in (inputs["parent"]["rechecks"] if focus else {}).items():
+        for x in done:
+            if subject_of(x["kind"], x["subject"]) not in focus:
+                changed[(m, x["kind"], x["subject"], x["session"])] = {k: x[k] for k in ("before", "after", "reason")}
+                rechecks.setdefault(m, []).append(x)
+    if focus:
+        log = [*inputs["parent"]["log"], *log]
     for m, got in answers.items():
         asked = {(r["kind"], r["subject"], r["session"]): r["council"][m] for r in flagged[m]}
         said = {(a["kind"], a["subject"], a["session"]): a for a in got}
@@ -391,7 +429,7 @@ def recheck(ctx, inputs: dict) -> dict:
 
 
 def recheck_params(ctx) -> dict:
-    return {"council_numbers": ctx.framework.numbers["council"]}
+    return {"council_numbers": ctx.framework.numbers["council"]} | ctx.focused("outlier_recheck")
 
 
 # --- the save stage --------------------------------------------------------------------------------------------------
