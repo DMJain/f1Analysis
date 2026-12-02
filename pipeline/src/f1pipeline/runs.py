@@ -70,8 +70,9 @@ SCORING = ("council", "outlier_recheck", "chair", "writer", "checks", "save")  #
 def affected(target: tuple[str, str] | None) -> tuple[str, list]:
     """SQL condition on step_outputs: what re-running target redoes ("driver"|"team"|"step", name); None redoes nothing.
 
-    A driver or team: the stages that score them (shortcut: each member scores every subject in one call, so the whole council
-    is redone; ticket 10 narrows it to the subject with council.score). A step: that step or stage and every step of that stage.
+    A driver or team: the stages that score them (shortcut: each member scores every subject in one call, so an admin re-run
+    of one driver or team redoes the whole council; only a feedback re-run is narrowed to its subjects, through ctx.focus).
+    A step: that step or stage and every step of that stage.
     What depends on them re-runs on its own: its input hash no longer matches the copied output."""
     if target is None:
         return "0", []
