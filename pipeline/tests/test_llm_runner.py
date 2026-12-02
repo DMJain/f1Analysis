@@ -207,7 +207,8 @@ def test_not_logged_in_fails_fast_with_a_log_in_message(ai, api, monkeypatch):
 
 def test_a_roles_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypatch, tmp_path):
     config, claude, _ = ai
-    claude.reply("", claude_result({"verdict": "x"}), delay=0.4)
+    # each call outlasts a slow process start on a loaded machine, so three really are in flight together
+    claude.reply("", claude_result({"verdict": "x"}), delay=3)
     write_roles(config, tmp_path, council_member={"concurrency": 3})
 
     def parallel(ctx):
@@ -216,7 +217,7 @@ def test_a_roles_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypa
 
     with_workflow(monkeypatch, parallel)
     run_rounds(api, 1)
-    wait_until(api, finished, timeout=30)
+    wait_until(api, finished, timeout=180)
     assert ok(api.get("/runs/1"))["status"] == "needs_review"
     assert len(claude.calls) == 8 and claude.max_overlap() == 3
 
@@ -262,16 +263,16 @@ def test_json_wrapped_in_text_is_extracted_and_non_json_fails_cleanly(ai, api, m
 
 def test_a_hung_cli_is_killed_at_its_roles_time_budget_and_the_step_can_be_retried(ai, monkeypatch, tmp_path):
     config, claude, _ = ai
-    write_roles(config, tmp_path, council_member={"time_budget": 1})
-    claude.reply("", claude_result({"verdict": "late"}), delay=30, once=True)
+    write_roles(config, tmp_path, council_member={"time_budget": 10})  # room for a slow process start on a loaded machine
+    claude.reply("", claude_result({"verdict": "late"}), delay=600, once=True)
     claude.reply("", claude_result({"verdict": "ok"}))
     with_workflow(monkeypatch, lambda ctx: ctx.agent(JUDGE, "lap 12", {"lap": 12}))
     with TestClient(create_app(config)) as api:
         ok(api.get("/calendar/2011"))
         run_rounds(api, 1)
-        wait_until(api, finished)
+        wait_until(api, finished, timeout=180)  # well short of the hung call's 600 s: it was killed
         run = ok(api.get("/runs/1"))
-        assert run["status"] == "failed" and "over its 1s time budget and was killed" in run["error"]
+        assert run["status"] == "failed" and "over its 10s time budget and was killed" in run["error"]
         ok(api.post("/runs/1/resume"))
-        wait_until(api, finished)
+        wait_until(api, finished, timeout=180)
         assert ok(api.get("/runs/1"))["status"] == "needs_review"

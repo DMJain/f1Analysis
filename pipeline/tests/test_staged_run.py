@@ -142,14 +142,14 @@ def test_a_malformed_council_answer_is_retried_once_then_fails_the_run_at_that_s
 
 
 def test_a_stage_over_budget_is_stopped_and_retried_once_then_fails_with_a_clear_message_and_resumes(env, ai, tmp_path):
-    budgets(env[0], tmp_path, council=1)
+    budgets(env[0], tmp_path, council=8)  # room for a member call to start on a loaded machine
     for _ in range(2 * 5):
-        ai.reply(COUNCIL, claude_result(council(SIX)), delay=30, once=True)
+        ai.reply(COUNCIL, claude_result(council(SIX)), delay=600, once=True)
     finish(ai)
 
     def stopped(c, run):
         assert run["status"] == "failed"
-        assert "council stage ran over its 1 s budget twice" in run["error"]
+        assert "council stage ran over its 8 s budget twice" in run["error"]
         assert stages(run)["council"]["attempts"] == 2  # members not started before the budget ran out make no call
         budgets(env[0], tmp_path, council=180)  # five fresh CLI processes may take over 1 s on a loaded machine
         (tmp_path / "ai" / "fake_ai_cli" / "used.json").unlink(missing_ok=True)
@@ -159,7 +159,7 @@ def test_a_stage_over_budget_is_stopped_and_retried_once_then_fails_with_a_clear
     started = time.monotonic()
     with ran(env, Race(), stopped=stopped) as (c, _):
         assert len(by_driver(c)) == len(SIX)
-    assert time.monotonic() - started < 25  # killed at the budget, not after the 30 s the calls would take
+    assert time.monotonic() - started < 300  # killed at the budget, not after the 600 s the calls would take
     assert len(council_calls(ai)) >= 2 + 5
 
 

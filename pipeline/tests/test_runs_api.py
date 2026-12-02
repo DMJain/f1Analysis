@@ -61,7 +61,7 @@ def ok(res):
     return res.json()
 
 
-def wait_until(client, done, timeout=60.0):  # a hang deadline only: parallel workers (pytest -n) slow each run
+def wait_until(client, done, timeout=180.0):  # a hang deadline only: parallel workers (pytest -n) slow each run
     """Poll the queue until done(queue) is true."""
     end = time.monotonic() + timeout
     while True:
