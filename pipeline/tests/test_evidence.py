@@ -37,7 +37,7 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
         timing = ok(c.get("/runs/1/data-sheet"))
     root = env[0].data_dir / "runs" / "1"
     assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save"]
-    assert stages(run)["evidence"]["budget_s"] == 90  # spec: 1.5 minutes
+    assert stages(run)["evidence"]["budget_s"] == 180  # spec: 1.5 minutes; 3 measured live (acceptance, ticket 14)
     manifest = folder(env, "manifest.json")
     assert {f["file"] for f in manifest["files"]} >= {"data_sheet.json", "incident_ledger.json", "luck_ledger.json", "call_owners.json",
                                                       "stewarding.json", "weekend_dossier.json", "season_dossier.json", "framework.md"}
@@ -152,3 +152,12 @@ def test_the_review_reads_a_runs_dossiers_ledgers_and_evidence_packs(env, ai):
     assert set(got["evidence"]["packs"]) >= set(SIX) | {"race"}
     assert got["evidence"]["packs"]["verstappen"]["items"][0]["item"] == next(iter(CHECKLIST["driver"]))
     assert "claims" in got["season_dossier"]
+
+
+def test_a_full_grid_is_split_into_batches_of_at_most_five_subjects_all_run_at_once():
+    # live 2010 Bahrain: 37 subjects in 3 batches of 13 each ran past the 90 s budget twice; small batches answer in time
+    from f1pipeline.evidence import batches
+    keys = [f"d{i}" for i in range(24)] + [f"team:t{i}" for i in range(12)] + ["race"]
+    got = batches(keys)
+    assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 5 and len(got) == 8
+    assert len(batches(keys[:10])) == 3  # a small grid keeps a few batches (spec: 2-4 calls)

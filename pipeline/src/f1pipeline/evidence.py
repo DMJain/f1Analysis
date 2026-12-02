@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from f1pipeline import datasheet, llm, source_gate, stages, weekend
 
 BATCHES = 3  # spec: "a few parallel batches" (2-4 calls)
+BATCH_MAX = 5  # subjects per call: a full grid (~37 subjects) in 3 calls ran past the budget live; 8 calls fit the role's concurrency
 
 # §2.4 checklists; the race's follows the §7 categories and the §8 stewarding review (§2.4 has none for the race).
 CHECKLIST = {
@@ -118,6 +119,13 @@ def params(ctx) -> dict:
     return {"framework": ctx.framework.doc_sha256}
 
 
+def batches(keys: list) -> list[list]:
+    """The subjects in order, split evenly into BATCHES calls, or more when a call would get over BATCH_MAX subjects."""
+    count = max(BATCHES, -(-len(keys) // BATCH_MAX))
+    size = -(-len(keys) // count)
+    return [keys[i:i + size] for i in range(0, len(keys), size)]
+
+
 def run(ctx, inputs: dict) -> dict:
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])  # what data_sheet.json in the folder holds
     research, numbers = inputs["weekend_research"], ctx.framework.numbers
@@ -132,12 +140,10 @@ def run(ctx, inputs: dict) -> dict:
     asked = {"season": sheet["season"], "round": sheet["round"],
              # the file it reads first; its hash (covering every file's hash) keys the calls, so a changed folder is never answered from an old call
              "manifest": {"file": "manifest.json", "sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()}}
-    keys = list(subjects)
-    size = -(-len(keys) // BATCHES)
-    batches = [keys[i:i + size] for i in range(0, len(keys), size)]
     agent = retriever()
-    with ThreadPoolExecutor(max_workers=len(batches)) as pool:
-        found = list(pool.map(lambda b: _batch(ctx, agent, {s: subjects[s] for s in b}, asked, known, log), batches))
+    split = batches(list(subjects))
+    with ThreadPoolExecutor(max_workers=len(split)) as pool:
+        found = list(pool.map(lambda b: _batch(ctx, agent, {s: subjects[s] for s in b}, asked, known, log), split))
     urls = {s["file"]: s["url"] for s in manifest["sources"]}
     packs = {}
     for got in found:
