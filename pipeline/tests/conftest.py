@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-REAL_AI_CLIS = {"claude", "opencode"}
+REAL_AI_CLIS = {"claude", "opencode", "gemini", "codex"}  # every executable a preset in ai-roles.yaml can run
 _real_getaddrinfo = socket.getaddrinfo
 _real_connect = socket.socket.connect
 _real_popen_init = subprocess.Popen.__init__

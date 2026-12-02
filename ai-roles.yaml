@@ -1,0 +1,61 @@
+# AI roles (spec: "AI role config"; ADR 0004). Every AI call in a run is one of these roles. To move a role to another
+# CLI or model, edit its line: e.g. `preset: opencode, model: anthropic/claude-haiku-4-5`. Settings shows each role and
+# health-checks it; editing happens here only. The file is checked at startup and before every call; a bad field is named.
+#
+# A role takes everything from its preset and may override any preset field (command, env, schema, output).
+#   preset        one of the presets below
+#   model, effort passed to the command through {model} and {effort}
+#   tools         tools the role may use (added to what the calling code grants); [] for none
+#   time_budget   seconds one call may take before it is killed
+#   concurrency   how many calls of this role run at once
+#
+# A preset:
+#   command  the command line. Placeholders: {model} {effort} {schema} (JSON) {schema_file} (path to it) {tools} (built-in
+#            tools, comma list) {allowed_tools} (all granted tools) {mcp_config} (Claude MCP JSON) {opencode_config}
+#            {output_file} (where the CLI writes its answer) {prompt}. Without {prompt}, the prompt goes on standard input.
+#            A nested list is an optional group, left out when any placeholder in it is empty.
+#   env      extra environment variables (placeholders allowed)
+#   schema   flag: the CLI enforces the JSON Schema; prompt: the schema goes in the prompt. Our code validates both and
+#            retries an invalid answer once.
+#   output   how the answer is read: claude_json (result envelope: structured_output, else JSON in result),
+#            gemini_json (`response`), codex_file (the {output_file}), opencode_events (the last text event)
+
+presets:
+  claude:
+    # Print mode, JSON envelope, schema flag, tool allow-list, a permission mode that never prompts, no session saved,
+    # prompt on stdin. Fast start that keeps the subscription login (not --bare, which needs an API key): no MCP servers
+    # but ours, no user/plugin settings, no skills or slash commands.
+    command: [claude, -p, --model, "{model}", --effort, "{effort}", --output-format, json, --json-schema, "{schema}",
+              --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
+              --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --disallowedTools, WebFetch,
+              --permission-mode, dontAsk, --no-session-persistence]
+    schema: flag
+    output: claude_json
+  opencode:
+    # shortcut: opencode isn't installed here; flags follow its docs (`opencode run --format json`, config via
+    # OPENCODE_CONFIG_CONTENT), unverified. Check against `opencode run --help` once installed.
+    command: [opencode, run, --model, "{model}", --format, json]
+    env: {OPENCODE_CONFIG_CONTENT: "{opencode_config}"}
+    schema: prompt
+    output: opencode_events
+  gemini:
+    # shortcut: Gemini CLI isn't installed here; headless mode with the prompt on stdin, unverified.
+    command: [gemini, --model, "{model}", --output-format, json, [--allowed-tools, "{allowed_tools}"]]
+    schema: prompt
+    output: gemini_json
+  codex:
+    # shortcut: Codex CLI isn't installed here; `codex exec` flags from its docs, unverified. "-" reads the prompt from stdin.
+    command: [codex, exec, --model, "{model}", -c, "model_reasoning_effort={effort}", --output-schema, "{schema_file}",
+              --output-last-message, "{output_file}", --sandbox, read-only, --skip-git-repo-check, "-"]
+    schema: flag
+    output: codex_file
+
+# Retriever, council and Chair get file tools (Read, Grep, Glob) once calls run in the round folder (spec: RAG-AI council);
+# until then every call runs in an empty folder, so they have none.
+roles:
+  research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 600, concurrency: 8}
+  season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 900, concurrency: 1}
+  retriever:       {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}
+  council_member:  {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}
+  chair:           {preset: claude, model: opus, effort: low, tools: [], time_budget: 600, concurrency: 8}
+  writer:          {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}

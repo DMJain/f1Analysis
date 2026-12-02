@@ -46,7 +46,10 @@ def main() -> int:
     time.sleep(r.get("delay", 0))
     with locked(directory), (directory / "ends.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps({"pid": os.getpid(), "end": time.time()}) + "\n")
-    sys.stdout.buffer.write(r["stdout"].encode("utf-8"))
+    if "--output-last-message" in argv:  # like `codex exec`: the answer goes to that file, not stdout
+        Path(argv[argv.index("--output-last-message") + 1]).write_text(r["stdout"], encoding="utf-8")
+    else:
+        sys.stdout.buffer.write(r["stdout"].encode("utf-8"))
     sys.stderr.buffer.write(r["stderr"].encode("utf-8"))
     return r["exit_code"]
 

@@ -93,7 +93,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None, bench: di
     win = {t: writing.uncited({"rated": f"writer:team:{t}", "team": t, "score": rows[t]["score"], "categories": rows[t]["notes"]["categories"],
                                "read": rows[t]["notes"]["read"]}) for t in teams}
     with ThreadPoolExecutor(POOL) as pool:
-        written = list(pool.map(lambda t: ctx.agent(llm.Agent("writer", prompt, WRITER_SCHEMA, check=writing.check(win[t])), f"team:{t}", win[t]), teams))
+        written = list(pool.map(lambda t: ctx.agent(llm.Agent("writer", prompt, WRITER_SCHEMA, check=writing.check(win[t]), role="writer"), f"team:{t}", win[t]), teams))
     with storage.connect(ctx.config.db_path) as conn:
         for t, out in zip(teams, written):
             conn.execute("UPDATE ratings SET one_liner = ?, paragraph = ?, notes = json_set(notes, '$.writing', json(?))"

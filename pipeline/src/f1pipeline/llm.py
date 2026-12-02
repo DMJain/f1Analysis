@@ -1,7 +1,8 @@
-"""LLM runner: run an agent (prompt, output schema, tools) through an AI CLI and get validated JSON back.
+"""Role runner: run an agent (prompt, output schema, tools) as one AI role and get validated JSON back.
 
-Two drivers sit behind `call`: the `claude` CLI in print mode (default) and `opencode run`. Settings choose the
-provider and model. Every call is logged to `llm_calls`, and all calls share one concurrency limit.
+Each role (research, season_research, retriever, council_member, chair, writer) is a command line in `ai-roles.yaml`
+(spec: "AI role config"; see `roles.py`): `call` renders the agent's role into argv, runs it, reads the answer the
+role's way and validates it. Every call is logged to `llm_calls`; each role has its own concurrency limit and time budget.
 """
 
 import hashlib
@@ -12,21 +13,14 @@ import shutil
 import subprocess
 import threading
 import time
+import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import jsonschema
 
-from f1pipeline import storage
-
-DEFAULT_PROVIDER = "claude"
-DEFAULT_MODEL = "haiku"
-DEFAULT_CONCURRENCY = 8
-PROVIDERS = {
-    "claude": {"label": "Claude Code CLI", "note": ""},
-    "opencode": {"label": "opencode", "note": "unverified until installed"},
-}
+from f1pipeline import roles, storage
 
 
 @dataclass(frozen=True)
@@ -39,6 +33,7 @@ class Agent:
     # extra validation after the schema (output -> error text or None), retried like a schema error; for checks too big
     # for the schema itself (the CLI gets the schema on its command line)
     check: object = None
+    role: str = "council_member"  # the role in ai-roles.yaml this agent runs as (its command, model, tools, budget)
 
 
 CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}  # every judgment cites input fields or finding ids
@@ -79,51 +74,29 @@ class CallFailed(Exception):
     """The CLI crashed or hung; the step fails and can be retried."""
 
 
-# --- settings ---------------------------------------------------------------------------------------------------
-
-def get_settings(conn) -> dict:
-    get = lambda k: storage.get_setting(conn, k)
-    return {
-        "provider": get("provider") or DEFAULT_PROVIDER,
-        "model": get("model") or DEFAULT_MODEL,
-        "agent_models": json.loads(get("agent_models") or "{}"),
-        "concurrency": int(get("concurrency") or DEFAULT_CONCURRENCY),
-    }
-
-
-def save_settings(conn, provider: str, model: str, agent_models: dict[str, str], concurrency: int) -> None:
-    if provider not in PROVIDERS:
-        raise ValueError(f"provider must be one of {', '.join(PROVIDERS)}")
-    if concurrency < 1 or not model.strip():
-        raise ValueError("concurrency must be at least 1 and model must be set")
-    storage.set_setting(conn, "provider", provider)
-    storage.set_setting(conn, "model", model.strip())
-    storage.set_setting(conn, "agent_models", json.dumps({a: m.strip() for a, m in agent_models.items() if m.strip()}))
-    storage.set_setting(conn, "concurrency", str(concurrency))
-
+# --- call log ----------------------------------------------------------------------------------------------------
 
 def calls_log(conn, run_id: int | None = None) -> list[dict]:
     rows = conn.execute("SELECT * FROM llm_calls WHERE run_id IS ? ORDER BY id", (run_id,)) if run_id is not None else conn.execute("SELECT * FROM llm_calls ORDER BY id")
     return [dict(r) for r in rows]
 
 
-# --- concurrency: one limit across every parallel call in the process ------------------------------------------
+# --- concurrency: one limit per role across every parallel call in the process ---------------------------------
 
 _slots = threading.Condition()
-_active = 0
+_active: dict[str, int] = {}  # role -> calls in flight
 
 
 @contextmanager
-def _slot(limit: int):
-    global _active
+def _slot(role: str, limit: int):
     with _slots:
-        _slots.wait_for(lambda: _active < limit)
-        _active += 1
+        _slots.wait_for(lambda: _active.get(role, 0) < limit)
+        _active[role] = _active.get(role, 0) + 1
     try:
         yield
     finally:
         with _slots:
-            _active -= 1
+            _active[role] -= 1
             _slots.notify_all()
 
 
@@ -141,7 +114,7 @@ def classify(text: str, api_error_status=None) -> Exception | None:
     if api_error_status == 429 or _LIMIT.search(text):
         return UsageLimit(text.strip())
     if api_error_status == 401 or _AUTH.search(text):
-        return NotLoggedIn(f"the AI CLI is not logged in ({text.strip()}): run `claude auth login`, then resume the run")
+        return NotLoggedIn(f"the AI CLI is not logged in ({text.strip()}): log in to it (Claude Code: run `claude auth login`), then resume the run")
     if _OFFLINE.search(text):
         return Offline(text.strip())
     return None
@@ -162,70 +135,72 @@ def extract_json(text: str):
     return None
 
 
-# --- drivers: argv + how to read stdout -------------------------------------------------------------------------
+# --- readers: (output, cost, the CLI's own duration in ms) from what the CLI wrote ---------------------------------
 
 def _mcp(agent: Agent) -> dict:
     return {name: {"command": s["command"], "args": list(s.get("args", []))} for name, s in agent.mcp_servers.items()}
 
 
-def _claude(cmd, agent: Agent, model: str):
-    builtin = [t for t in agent.tools if not t.startswith("mcp__")]
-    argv = [*cmd, "-p", "--model", model, "--effort", "low", "--output-format", "json", "--json-schema", json.dumps(agent.schema),
-            "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": _mcp(agent)}),
-            "--tools", ",".join(builtin)]
-    if agent.tools:
-        argv += ["--allowedTools", ",".join(agent.tools)]
-    # Variadic flags are each followed by another flag, so nothing is swallowed as a tool name.
-    argv += ["--disallowedTools", "WebFetch", "--permission-mode", "dontAsk", "--no-session-persistence"]
-    return argv, None
-
-
-def _read_claude(stdout: str):
-    """(output, cost) from the --output-format json envelope."""
+def _read_claude(stdout: str, out_file):
+    """The --output-format json envelope: structured_output, else the JSON in result."""
     env = extract_json(stdout)
     if not isinstance(env, dict) or env.get("type") != "result":
-        return env, None
+        return env, None, None
     if env.get("is_error") or env.get("subtype") != "success":
         text = str(env.get("result") or "; ".join(env.get("errors") or []) or env.get("subtype"))
         raise classify(text, env.get("api_error_status")) or CallFailed(f"claude reported an error: {text}")
     output = env["structured_output"] if "structured_output" in env else extract_json(str(env.get("result", "")))
-    return output, env.get("total_cost_usd")
+    return output, env.get("total_cost_usd"), env.get("duration_ms")
 
 
-def _opencode(cmd, agent: Agent, model: str):
-    # shortcut: opencode isn't installed here; `run` with the prompt on stdin, --model and OPENCODE_CONFIG_CONTENT are
-    # unverified (notes/claude-cli.md). Check against `opencode run --help` once it is installed.
-    config = {"$schema": "https://opencode.ai/config.json", "tools": {"webfetch": False},
-              "mcp": {name: {"type": "local", "command": [s["command"], *s["args"]]} for name, s in _mcp(agent).items()}}
-    return [*cmd, "run", "--model", model], {"OPENCODE_CONFIG_CONTENT": json.dumps(config)}
+def _read_gemini(stdout: str, out_file):
+    """`gemini --output-format json`: {"response": text} or {"error": {...}}."""
+    env = extract_json(stdout)
+    if not isinstance(env, dict) or not ({"response", "error"} & set(env)):
+        return env, None, None
+    if env.get("error"):
+        text = json.dumps(env["error"])
+        raise classify(text) or CallFailed(f"gemini reported an error: {text}")
+    return extract_json(str(env.get("response") or "")), None, None
 
 
-def _read_opencode(stdout: str):
-    return extract_json(stdout), None
+def _read_codex(stdout: str, out_file):
+    """`codex exec --output-last-message FILE`: the final message is in the file."""
+    return extract_json(out_file.read_text(encoding="utf-8") if out_file.exists() else stdout), None, None
 
 
-DRIVERS = {"claude": (_claude, _read_claude), "opencode": (_opencode, _read_opencode)}
+def _read_opencode(stdout: str, out_file):
+    """`opencode run --format json`: one JSON event per line; the answer is the last text event (plain stdout otherwise)."""
+    events = [e for e in map(extract_json, stdout.splitlines()) if isinstance(e, dict)]
+    for e in events:
+        if e.get("type") == "error":
+            raise classify(json.dumps(e)) or CallFailed(f"opencode reported an error: {json.dumps(e)}")
+    texts = [str((e.get("part") or {}).get("text", "")) for e in events if e.get("type") == "text"]
+    return extract_json(texts[-1] if texts else stdout), None, None
+
+
+READERS = {"claude_json": _read_claude, "gemini_json": _read_gemini, "codex_file": _read_codex, "opencode_events": _read_opencode}
+assert set(READERS) == set(roles.OUTPUTS)
 
 
 # --- the one interface ------------------------------------------------------------------------------------------
 
 def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
-    """Run agent on inputs and return its output, validated against agent.schema.
+    """Run agent on inputs as its role (agent.role in ai-roles.yaml) and return its output, validated against agent.schema.
 
-    Invalid output is retried once with the validation error appended; then InvalidOutput is raised.
-    UsageLimit / Offline / NotLoggedIn / CallFailed are raised as they happen, without retrying.
+    The role's schema mode decides whether the CLI gets the schema as a flag or in the prompt; either way our code
+    validates it. Invalid output is retried once with the validation error appended; then InvalidOutput is raised.
+    UsageLimit / Offline / NotLoggedIn / CallFailed are raised as they happen, without retrying. RolesError: bad roles file.
     """
-    with storage.connect(config.db_path) as conn:
-        s = get_settings(conn)
-    provider, model = s["provider"], s["agent_models"].get(agent.name) or s["model"]
+    role = roles.load(config.roles_path)[agent.role]
     prompt = f"{agent.prompt}\n\nInput:\n{json.dumps(inputs, indent=1, ensure_ascii=False)}"
-    if provider != "claude":  # opencode has no schema flag: ask for it in the prompt, our validator enforces it
+    if role["schema"] == "prompt":  # the CLI has no schema flag: ask for it in the prompt, our validator enforces it
         prompt += f"\n\nReply with only a JSON value matching this JSON Schema:\n{json.dumps(agent.schema)}"
     error = None
     for _ in range(2):
         text = prompt if error is None else f"{prompt}\n\nYour previous reply was rejected: {error}\nReply again with JSON that matches the schema."
-        with _slot(s["concurrency"]):
-            output = _attempt(config, provider, model, agent, subject, text, run_id)
+        with _slot(role["name"], role["concurrency"]):
+            output = _attempt(config, role, agent, subject, text, run_id)
         try:
             jsonschema.validate(output, agent.schema)
             if not (error := agent.check and agent.check(output)):
@@ -234,6 +209,14 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
             where = "/".join(map(str, exc.absolute_path))
             error = "the reply contained no JSON" if output is None else exc.message + (f" at {where}" if where else "")
     raise InvalidOutput(f"{agent.name} output failed the schema after a retry: {error}")
+
+
+def health_check(config, role: str) -> dict:
+    """One tiny schema call through the role's command (Settings): {"ok": True, "output"} or {"ok": False, "error"}, never raises."""
+    try:
+        return {"ok": True, "output": call(config, Agent(TEST_AGENT.name, TEST_AGENT.prompt, TEST_AGENT.schema, role=role), "settings", {"say": "ok"})}
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
 class Interrupted(Exception):
@@ -259,27 +242,43 @@ def clear_interrupt(run_id: int) -> None:
         _interrupted.discard(run_id)
 
 
-def _attempt(config, provider, model, agent, subject, prompt, run_id):
-    build, read = DRIVERS[provider]
-    cmd = config.commands[provider]
-    argv, env = build([shutil.which(cmd[0]) or cmd[0], *cmd[1:]], agent, model)
+def _attempt(config, role, agent, subject, prompt, run_id):
     cwd = config.data_dir / "agent_cwd"  # neutral cwd: the CLI must not pick up this repo's CLAUDE.md or .mcp.json
     cwd.mkdir(parents=True, exist_ok=True)
+    tmp = cwd / f"call-{uuid.uuid4().hex}"
+    schema_file, out_file = tmp.with_suffix(".schema.json"), tmp.with_suffix(".out")
+    schema_file.write_text(json.dumps(agent.schema), encoding="utf-8")
+    tools = list(dict.fromkeys([*role["tools"], *agent.tools]))
+    servers = _mcp(agent)
+    argv, env = roles.render(role, {
+        "model": role["model"], "effort": role["effort"], "schema": json.dumps(agent.schema), "schema_file": str(schema_file),
+        "tools": ",".join(t for t in tools if not t.startswith("mcp__")), "allowed_tools": ",".join(tools),
+        "mcp_config": json.dumps({"mcpServers": servers}), "output_file": str(out_file), "prompt": prompt,
+        "opencode_config": json.dumps({"$schema": "https://opencode.ai/config.json", "tools": {"webfetch": False},
+                                       "mcp": {n: {"type": "local", "command": [s["command"], *s["args"]]} for n, s in servers.items()}}),
+    })
+    exe = config.commands.get(argv[0], [argv[0]])  # tests point an executable (claude, opencode, ...) at the fake AI CLI
+    argv = [shutil.which(exe[0]) or exe[0], *exe[1:], *argv[1:]]
+    on_stdin = "{prompt}" not in str(role["command"])
+    name, model, timeout = role["name"], role["model"], role["time_budget"]
     started, t0 = datetime.now(UTC).isoformat(), time.monotonic()
-    raw, cost, error = "", None, None
+    raw, cost, error, inner_ms = "", None, None, None
     try:
         with _procs_lock:  # registered under the lock, so a cancel either stops this launch or sees the process to kill
             if run_id in _interrupted:
                 raise Interrupted("the run was cancelled")
-            proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
-                                    env=None if env is None else {**os.environ, **env})
+            try:
+                proc = subprocess.Popen(argv, stdin=subprocess.PIPE if on_stdin else subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, cwd=cwd, env={**os.environ, **env} if env else None)
+            except FileNotFoundError:
+                raise CallFailed(f"{exe[0]} not found: install it, or change roles.{name}.command in {config.roles_path.name}")
             _procs.setdefault(run_id, set()).add(proc)
         try:
-            out, errb = proc.communicate(prompt.encode("utf-8"), timeout=config.llm_timeout)
+            out, errb = proc.communicate(prompt.encode("utf-8") if on_stdin else None, timeout=timeout)
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
-            raise CallFailed(f"{provider} timed out after {config.llm_timeout:g}s and was killed; retry the step")
+            raise CallFailed(f"{name} ({role['preset']}) took over its {timeout:g}s time budget and was killed; retry the step")
         finally:
             with _procs_lock:
                 _procs.get(run_id, set()).discard(proc)
@@ -287,18 +286,25 @@ def _attempt(config, provider, model, agent, subject, prompt, run_id):
             raise Interrupted("the run was cancelled")
         raw = out.decode("utf-8", "replace")
         err = errb.decode("utf-8", "replace")
-        output, cost = read(raw)
+        output, cost, inner_ms = READERS[role["output"]](raw, out_file)
+        if out_file.exists():  # the call log keeps the answer the CLI wrote to its output file too
+            raw += "\n" + out_file.read_text(encoding="utf-8")
         if proc.returncode != 0 and output is None:
-            raise classify(raw + "\n" + err) or CallFailed(f"{provider} exited {proc.returncode}: {(err or raw).strip()[-500:]}")
+            raise classify(raw + "\n" + err) or CallFailed(f"{name} ({argv[0]}) exited {proc.returncode}: {(err or raw).strip()[-500:]}")
         return output
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
         raise
     finally:
+        duration = round((time.monotonic() - t0) * 1000)
+        schema_file.unlink(missing_ok=True)
+        out_file.unlink(missing_ok=True)
         with storage.connect(config.db_path) as conn:
             conn.execute(
-                "INSERT INTO llm_calls (run_id, agent, subject, provider, model, prompt_sha256, started_at, duration_ms, cost_usd, raw_output, error)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (run_id, agent.name, subject, provider, model, hashlib.sha256(prompt.encode()).hexdigest(), started,
-                 round((time.monotonic() - t0) * 1000), cost, raw, error),
+                "INSERT INTO llm_calls (run_id, agent, subject, provider, model, prompt_sha256, started_at, duration_ms, cost_usd, raw_output, error,"
+                " role, command, startup_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, agent.name, subject, role["preset"], model, hashlib.sha256(prompt.encode()).hexdigest(), started,
+                 duration, cost, raw, error, name, json.dumps([a if a != prompt else "{prompt}" for a in argv]),
+                 # startup: wall time the CLI didn't account for (launch, login, plugins); unknown when it reports no duration
+                 None if inner_ms is None else max(0, duration - round(inner_ms))),
             )

@@ -21,11 +21,17 @@
 .checkName { font-weight: 600; }
 .hint { color: var(--text-muted); }
 
-.fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s2) var(--s3); align-items: center; }
-.fields > label { color: var(--text-muted); font-weight: 600; }
-.fields > label[for="agent_models"] { align-self: start; padding-top: 6px; }
-.short { width: 90px; }
-.start { justify-self: start; }
+/* AI roles: one row per role in ai-roles.yaml, its command below. */
+.roles li {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr auto;
+  gap: var(--s1) var(--s3);
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.roles li > .command, .roles li > [role="status"] { grid-column: 1 / -1; }
+.command { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
 .inline { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .inline input { flex: 1; min-width: 240px; }
 .inline > label { font-weight: 600; color: var(--text-muted); }

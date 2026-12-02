@@ -1,4 +1,4 @@
-"""Pipeline API seam: agent calls through the LLM runner (claude and opencode drivers) against the fake AI CLI."""
+"""Pipeline API seam: agent calls through the role runner (roles from ai-roles.yaml) against the fake AI CLI."""
 
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -10,12 +10,14 @@ from f1pipeline import bundle, llm, runs
 from f1pipeline.app import create_app
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import CLAUDE_NOT_LOGGED_IN, CLAUDE_OFFLINE, CLAUDE_USAGE_LIMIT, claude_result
+from tests.test_ai_roles import write_roles
 from tests.test_calendar_api import env  # noqa: F401 (fixture)
 from tests.test_runs_api import ok, record_season, run_rounds, wait_until
 
 SCHEMA = {"type": "object", "properties": {"verdict": {"type": "string"}}, "required": ["verdict"], "additionalProperties": False}
 JUDGE = llm.Agent(name="judge", prompt="Judge the incident.", schema=SCHEMA)
-RESEARCHER = llm.Agent(name="researcher", prompt="Research it.", schema=SCHEMA, tools=("WebSearch", "mcp__source_gate__fetch"),
+WRITER = llm.Agent(name="writer", prompt="Write it up.", schema=SCHEMA, role="writer")
+RESEARCHER = llm.Agent(name="researcher", prompt="Research it.", schema=SCHEMA, tools=("mcp__source_gate__fetch",), role="research",
                        mcp_servers={"source_gate": {"command": "python", "args": ["-m", "gate"]}})
 
 
@@ -53,10 +55,10 @@ def agent_steps(run):
     return [s for s in run["steps"] if s["step"] not in ("fetch", "compute")]
 
 
-def test_claude_driver_runs_print_mode_haiku_json_schema_strict_mcp_no_tools_prompt_on_stdin(ai, api, monkeypatch):
+def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_strict_mcp_no_tools_prompt_on_stdin(ai, api, monkeypatch):
     _, claude, _ = ai
     claude.reply("", claude_result({"verdict": "racing incident"}))
-    with_workflow(monkeypatch, lambda ctx: ctx.agent(JUDGE, "lap 12", {"lap": 12}))
+    with_workflow(monkeypatch, lambda ctx: ctx.agent(WRITER, "lap 12", {"lap": 12}))
     run_rounds(api, 1)
     wait_until(api, finished)
 
@@ -65,22 +67,26 @@ def test_claude_driver_runs_print_mode_haiku_json_schema_strict_mcp_no_tools_pro
     assert agent_steps(run)[0]["status"] == "succeeded"
     [call] = claude.calls
     argv = call["argv"]
-    assert "-p" in argv and argv[argv.index("--model") + 1] == "haiku"
+    assert "-p" in argv and argv[argv.index("--model") + 1] == "haiku" and argv[argv.index("--effort") + 1] == "low"
+    assert argv[argv.index("--setting-sources") + 1] == "project" and "--bare" not in argv  # fast start, subscription login kept
+    assert argv[argv.index("--permission-mode") + 1] == "dontAsk" and "--no-session-persistence" in argv
     assert argv[argv.index("--output-format") + 1] == "json"
     assert json.loads(argv[argv.index("--json-schema") + 1]) == SCHEMA
     assert "--strict-mcp-config" in argv and json.loads(argv[argv.index("--mcp-config") + 1]) == {"mcpServers": {}}
     assert argv[argv.index("--tools") + 1] == "" and "--allowedTools" not in argv
     assert argv[argv.index("--disallowedTools") + 1] == "WebFetch"
-    assert "Judge the incident." in call["stdin"] and '"lap": 12' in call["stdin"]
-    assert "Judge the incident." not in " ".join(argv)
+    assert "Write it up." in call["stdin"] and '"lap": 12' in call["stdin"]
+    assert "Write it up." not in " ".join(argv)
 
 
-def test_a_granted_agent_gets_only_its_tools_and_mcp_servers_and_never_web_fetch(ai, api, monkeypatch):
+def test_a_role_gets_its_tools_plus_the_agents_mcp_servers_and_never_web_fetch(ai, api, monkeypatch):
     _, claude, _ = ai
     claude.reply("", claude_result({"verdict": "found"}))
-    with_workflow(monkeypatch, lambda ctx: ctx.agent(RESEARCHER, "q1", {"q": "why"}))
+    with_workflow(monkeypatch, lambda ctx: (ctx.agent(RESEARCHER, "q1", {"q": "why"}), ctx.agent(JUDGE, "lap 1", {})))
     run_rounds(api, 1)
     wait_until(api, finished)
+    member = claude.calls[1]["argv"]
+    assert member[member.index("--tools") + 1] == "" and "--allowedTools" not in member  # the role grants none
     argv = claude.calls[0]["argv"]
     assert argv[argv.index("--tools") + 1] == "WebSearch"
     assert argv[argv.index("--allowedTools") + 1] == "WebSearch,mcp__source_gate__fetch"
@@ -88,46 +94,43 @@ def test_a_granted_agent_gets_only_its_tools_and_mcp_servers_and_never_web_fetch
     assert argv[argv.index("--disallowedTools") + 1] == "WebFetch"
 
 
-def test_opencode_driver_same_interface_prompt_on_stdin_schema_checked_by_our_validator(ai, api, monkeypatch):
-    _, claude, opencode = ai
-    ok(api.put("/settings/llm", json={"provider": "opencode", "model": "anthropic/claude-haiku-4-5"}))
-    opencode.reply("", 'Sure, here it is:\n```json\n{"verdict": "no fault"}\n```\n')
-    with_workflow(monkeypatch, lambda ctx: ctx.agent(RESEARCHER, "q1", {"q": "why"}))
+def test_a_role_switched_to_the_opencode_preset_gets_its_command_and_its_last_text_event_is_read(ai, api, monkeypatch, tmp_path):
+    config, claude, opencode = ai
+    write_roles(config, tmp_path, research={"preset": "opencode", "model": "anthropic/claude-haiku-4-5"})
+    events = [{"type": "step_start"}, {"type": "text", "part": {"text": '{"verdict": "draft"}'}},
+              {"type": "text", "part": {"text": 'Sure, here it is:\n```json\n{"verdict": "no fault"}\n```\n'}}, {"type": "step_finish"}]
+    opencode.reply("", "\n".join(json.dumps(e) for e in events))
+    seen = []
+    with_workflow(monkeypatch, lambda ctx: seen.append(ctx.agent(RESEARCHER, "q1", {"q": "why"})))
     run_rounds(api, 1)
     wait_until(api, finished)
     assert ok(api.get("/runs/1"))["status"] == "needs_review"
-    assert claude.calls == []
+    assert seen == [{"verdict": "no fault"}] and claude.calls == []
     [call] = opencode.calls
-    assert call["argv"][:3] == ["run", "--model", "anthropic/claude-haiku-4-5"]
+    assert call["argv"] == ["run", "--model", "anthropic/claude-haiku-4-5", "--format", "json"]
     assert "Research it." in call["stdin"] and json.dumps(SCHEMA) in call["stdin"]
     [logged] = ok(api.get("/llm/calls", params={"run_id": 1}))["calls"]
-    assert (logged["provider"], logged["model"]) == ("opencode", "anthropic/claude-haiku-4-5")
+    assert (logged["role"], logged["provider"], logged["model"]) == ("research", "opencode", "anthropic/claude-haiku-4-5")
+    [step] = agent_steps(ok(api.get("/runs/1")))
+    assert step["status"] == "succeeded"
 
 
-def test_opencode_reply_failing_the_schema_is_rejected_by_our_validator(ai, api, monkeypatch):
-    _, _, opencode = ai
-    ok(api.put("/settings/llm", json={"provider": "opencode", "model": "m"}))
+def test_a_prompt_role_with_bad_json_is_retried_once_then_fails_with_invalid_output(ai, api, monkeypatch, tmp_path):
+    config, _, opencode = ai
+    write_roles(config, tmp_path, council_member={"preset": "opencode", "model": "m"})
     opencode.reply("", '{"verdict": 3}')
     with_workflow(monkeypatch, lambda ctx: ctx.agent(JUDGE, "lap 12", {"lap": 12}))
     run_rounds(api, 1)
     wait_until(api, finished)
     run = ok(api.get("/runs/1"))
     assert run["status"] == "failed" and "InvalidOutput" in run["error"] and len(opencode.calls) == 2
+    assert json.dumps(SCHEMA) in opencode.calls[0]["stdin"]
+    assert "Your previous reply was rejected: 3 is not of type 'string'" in opencode.calls[1]["stdin"]
 
 
-def test_settings_mark_opencode_unverified_and_hold_provider_model_override_concurrency(api):
-    s = ok(api.get("/settings/llm"))
-    assert (s["provider"], s["model"], s["agent_models"], s["concurrency"]) == ("claude", "haiku", {}, 8)
-    assert s["providers"]["opencode"]["note"] == "unverified until installed"
-    s = ok(api.put("/settings/llm", json={"provider": "claude", "model": "sonnet", "agent_models": {"writer": "opus"}, "concurrency": 5}))
-    assert (s["model"], s["agent_models"], s["concurrency"]) == ("sonnet", {"writer": "opus"}, 5)
-    assert api.put("/settings/llm", json={"provider": "gpt", "model": "x"}).status_code == 422
-    assert api.put("/settings/llm", json={"provider": "claude", "model": "x", "concurrency": 0}).status_code == 422
-
-
-def test_per_agent_model_override_is_used_for_that_agent_only(ai, api, monkeypatch):
-    _, claude, _ = ai
-    ok(api.put("/settings/llm", json={"provider": "claude", "model": "haiku", "agent_models": {"researcher": "sonnet"}}))
+def test_each_role_runs_on_its_own_model(ai, api, monkeypatch, tmp_path):
+    config, claude, _ = ai
+    write_roles(config, tmp_path, research={"model": "sonnet"})
     claude.reply("", claude_result({"verdict": "x"}))
     with_workflow(monkeypatch, lambda ctx: (ctx.agent(JUDGE, "a", {}), ctx.agent(RESEARCHER, "b", {})))
     run_rounds(api, 1)
@@ -202,10 +205,10 @@ def test_not_logged_in_fails_fast_with_a_log_in_message(ai, api, monkeypatch):
     assert run["status"] == "failed" and "claude auth login" in run["error"] and len(claude.calls) == 1
 
 
-def test_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypatch):
-    _, claude, _ = ai
+def test_a_roles_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypatch, tmp_path):
+    config, claude, _ = ai
     claude.reply("", claude_result({"verdict": "x"}), delay=0.4)
-    ok(api.put("/settings/llm", json={"provider": "claude", "model": "haiku", "concurrency": 3}))
+    write_roles(config, tmp_path, council_member={"concurrency": 3})
 
     def parallel(ctx):
         with ThreadPoolExecutor(8) as pool:
@@ -218,15 +221,19 @@ def test_concurrency_limit_holds_across_parallel_calls(ai, api, monkeypatch):
     assert len(claude.calls) == 8 and claude.max_overlap() == 3
 
 
-def test_every_call_is_logged(ai, api, monkeypatch):
+def test_every_call_is_logged_with_role_resolved_command_model_duration_and_startup_and_the_run_records_its_roles(ai, api, monkeypatch):
     _, claude, _ = ai
-    claude.reply("", claude_result({"verdict": "x"}, cost=0.0042))
+    claude.reply("", claude_result({"verdict": "x"}, cost=0.0042, duration_ms=0))
     with_workflow(monkeypatch, lambda ctx: ctx.agent(JUDGE, "lap 12", {"lap": 12}))
     run_rounds(api, 1)
     wait_until(api, finished)
     [c] = ok(api.get("/llm/calls", params={"run_id": 1}))["calls"]
     assert (c["agent"], c["subject"], c["provider"], c["model"], c["cost_usd"]) == ("judge", "lap 12", "claude", "haiku", 0.0042)
     assert len(c["prompt_sha256"]) == 64 and c["duration_ms"] >= 0 and json.loads(c["raw_output"])["structured_output"] == {"verdict": "x"}
+    assert c["role"] == "council_member" and json.loads(c["command"]) == [*claude.command, *claude.calls[0]["argv"]]
+    assert c["startup_ms"] == c["duration_ms"]  # the CLI reported no time of its own, so all of it was startup
+    run = ok(api.get("/runs/1"))
+    assert run["roles"]["chair"]["model"] == "opus" and run["roles"]["writer"]["command"].startswith("claude -p --model haiku")
 
 
 def test_a_prompt_over_32k_characters_goes_through_stdin(ai, api, monkeypatch):
@@ -253,9 +260,9 @@ def test_json_wrapped_in_text_is_extracted_and_non_json_fails_cleanly(ai, api, m
     assert "no JSON" in run["error"]
 
 
-def test_a_hung_cli_is_killed_by_the_per_call_timeout_and_the_step_can_be_retried(ai, monkeypatch):
+def test_a_hung_cli_is_killed_at_its_roles_time_budget_and_the_step_can_be_retried(ai, monkeypatch, tmp_path):
     config, claude, _ = ai
-    config.llm_timeout = 1.0
+    write_roles(config, tmp_path, council_member={"time_budget": 1})
     claude.reply("", claude_result({"verdict": "late"}), delay=30, once=True)
     claude.reply("", claude_result({"verdict": "ok"}))
     with_workflow(monkeypatch, lambda ctx: ctx.agent(JUDGE, "lap 12", {"lap": 12}))
@@ -264,17 +271,7 @@ def test_a_hung_cli_is_killed_by_the_per_call_timeout_and_the_step_can_be_retrie
         run_rounds(api, 1)
         wait_until(api, finished)
         run = ok(api.get("/runs/1"))
-        assert run["status"] == "failed" and "timed out" in run["error"]
+        assert run["status"] == "failed" and "over its 1s time budget and was killed" in run["error"]
         ok(api.post("/runs/1/resume"))
         wait_until(api, finished)
         assert ok(api.get("/runs/1"))["status"] == "needs_review"
-
-
-def test_settings_test_prompt_checks_the_chosen_provider(ai, api):
-    _, claude, _ = ai
-    claude.reply("", claude_result({"ok": True}), once=True)
-    claude.reply("", CLAUDE_NOT_LOGGED_IN, exit_code=1)
-    assert ok(api.post("/settings/llm/test")) == {"ok": True, "output": {"ok": True}}
-    res = ok(api.post("/settings/llm/test"))
-    assert not res["ok"] and "claude auth login" in res["error"]
-    assert [c["agent"] for c in ok(api.get("/llm/calls"))["calls"]] == ["test_prompt", "test_prompt"]

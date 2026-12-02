@@ -92,7 +92,7 @@ def rate(ctx, b: dict, data: dict, log: dict, inc: dict | None = None) -> None:
     length = (f" about as long as the owner's sample ({bounds[0]}–{bounds[1]} sentences)" if writing.sample(ctx.config.voice_path)
               else f" of {bounds[0]}–{bounds[1]} sentences (no sample in the voice reference yet: work from the voice rules alone)")
     writer = llm.Agent("writer", WRITER_INSTRUCTIONS.format(length=length) + ctx.config.voice_path.read_text(encoding="utf-8")
-                       + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC), writer_schema(n, bounds), check=writing.check(win))
+                       + "\n\nFramework rules:\n" + llm.rubric(fw, WRITER_RUBRIC), writer_schema(n, bounds), check=writing.check(win), role="writer")
     out = ctx.agent(writer, "race", win)
     with storage.connect(ctx.config.db_path) as conn:
         conn.execute("UPDATE ratings SET one_liner = ?, paragraph = ?, notes = ? WHERE run_id = ? AND kind = 'race'",

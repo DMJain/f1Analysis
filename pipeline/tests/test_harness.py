@@ -64,7 +64,8 @@ def test_real_network_is_blocked():
         httpx.get("https://api.jolpi.ca/ergast/f1/2024.json")
 
 
-@pytest.mark.parametrize("cmd", [["claude", "--version"], ["opencode", "--version"]])
+@pytest.mark.parametrize("cmd", [["claude", "--version"], ["opencode", "--version"], ["gemini", "--version"], ["codex", "--version"]])
 def test_real_ai_cli_is_blocked(cmd):
+    """Also through the role runner: a preset's executable not pointed at the fake would reach this guard."""
     with pytest.raises(pytest.fail.Exception, match="real AI CLI"):
         subprocess.run(cmd)

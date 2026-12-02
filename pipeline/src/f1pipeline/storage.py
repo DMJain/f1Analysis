@@ -105,6 +105,12 @@ MIGRATIONS = [
         kind TEXT NOT NULL, subject TEXT NOT NULL, session TEXT NOT NULL, field TEXT NOT NULL, text TEXT NOT NULL, fact INTEGER NOT NULL,
         calibration_note_id INTEGER REFERENCES calibration_notes(id), created_at TEXT NOT NULL
     );""",
+    # AI roles from ai-roles.yaml (council-review ticket 01): each call logs its role, the command it ran (JSON argv) and the
+    # CLI's startup time; each run records every role's command and model (JSON {role: {preset, model, effort, command}}).
+    """ALTER TABLE llm_calls ADD COLUMN role TEXT;
+    ALTER TABLE llm_calls ADD COLUMN command TEXT;
+    ALTER TABLE llm_calls ADD COLUMN startup_ms INTEGER;
+    ALTER TABLE runs ADD COLUMN roles TEXT;""",
 ]
 
 

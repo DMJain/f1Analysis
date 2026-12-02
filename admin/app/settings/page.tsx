@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { Icons } from "@f1/ui";
 import { pipeline } from "../../lib/pipeline";
 import { Chip } from "../ui/chip";
-import { LLMSettingsForm } from "./llm";
+import { AIRoles } from "./roles";
 import css from "./page.module.css";
 
 type Check = { name: string; status: "pass" | "warn" | "fail"; hint: string };
@@ -35,8 +35,8 @@ async function saveBackupFolder(formData: FormData) {
 
 type Backup = { folder: string; last: string | null; error: string | null };
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ test?: string }> }) {
-  const { test } = await searchParams;
+export default async function Settings({ searchParams }: { searchParams: Promise<{ check?: string; result?: string }> }) {
+  const { check, result } = await searchParams;
   const [{ checks }, framework, backup, { notes }] = await Promise.all([
     pipeline<{ checks: Check[] }>("/settings/health"),
     pipeline<FrameworkStatus>("/settings/framework"),
@@ -63,8 +63,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </ul>
         </section>
 
-        <section className={css.panel} aria-labelledby="llm">
-          <LLMSettingsForm test={test} />
+        <section className={css.panel} aria-labelledby="roles">
+          <AIRoles check={check} result={result} />
         </section>
 
         <section className={css.panel} aria-labelledby="backups">

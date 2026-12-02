@@ -52,9 +52,10 @@ class FakeAICli:
 
 
 # Recorded `claude -p --output-format json` envelopes (shape from the SDK result message; see notes/claude-cli.md).
-def claude_result(structured_output, cost: float = 0.0012) -> str:
+def claude_result(structured_output, cost: float = 0.0012, duration_ms: int = 900) -> str:
+    """duration_ms: the time the CLI reports for the call itself (wall time minus this is startup)."""
     return json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(structured_output),
-                       "structured_output": structured_output, "total_cost_usd": cost, "duration_ms": 900, "num_turns": 1})
+                       "structured_output": structured_output, "total_cost_usd": cost, "duration_ms": duration_ms, "num_turns": 1})
 
 
 def claude_error(text: str, api_error_status=None) -> str:

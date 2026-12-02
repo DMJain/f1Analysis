@@ -97,7 +97,7 @@ def researcher(ctx) -> llm.Agent:
     gate = {"command": sys.executable, "args": ["-m", "f1pipeline.source_gate", "--db", str(ctx.config.db_path),
                                                  "--numbers", str(ctx.config.numbers_path), "--run", str(ctx.run_id)]}
     return llm.Agent(name="researcher", prompt=INSTRUCTIONS + llm.rubric(fw, RULES), schema=SCHEMA,
-                     tools=("WebSearch", "mcp__source_gate__fetch"), mcp_servers={"source_gate": gate})
+                     tools=("WebSearch", "mcp__source_gate__fetch"), mcp_servers={"source_gate": gate}, role="research")
 
 
 def observations(conn, season: int, rnd: int) -> list[str]:

@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, runs, script, season, source_gate, stewards, storage, teams
+from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, roles, runs, script, season, source_gate, stewards, storage, teams
 from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
@@ -42,7 +42,7 @@ class Config:
     clock: Callable[[], float] = time.time
     sleep: Callable[[float], None] = time.sleep
     fastf1: object | None = None  # None: the real FastF1 adapter (cache in <data_dir>/fastf1); tests pass a FakeFastF1
-    llm_timeout: float = 600.0  # seconds per AI CLI call before it is killed
+    roles_path: Path = roles.DEFAULT_PATH  # the AI roles file (ai-roles.yaml); each role's time budget kills a hung call
 
     @property
     def db_path(self) -> Path:
@@ -51,6 +51,7 @@ class Config:
 
 def create_app(config: Config) -> FastAPI:
     load_framework(config.doc_path, config.numbers_path)  # invalid numbers stop startup
+    roles.load(config.roles_path)  # so does an invalid roles file
     storage.migrate(config.db_path)
     fetch = FetchClient(config.data_dir / "cache", config.transport, config.clock, config.sleep)
     fastf1 = config.fastf1 or FastF1(config.data_dir / "fastf1")
@@ -99,27 +100,20 @@ def create_app(config: Config) -> FastAPI:
     def health_checks():
         return {"checks": [*health.run_checks(config.commands, PIPELINE_DIR), health.voice_sample(config.voice_path)]}
 
-    @app.get("/settings/llm")
-    def llm_settings():
-        with storage.connect(config.db_path) as conn:
-            return {**llm.get_settings(conn), "providers": llm.PROVIDERS}
-
-    @app.put("/settings/llm")
-    def save_llm_settings(body: LLMSettings):
-        with storage.connect(config.db_path) as conn:
-            try:
-                llm.save_settings(conn, body.provider, body.model, body.agent_models, body.concurrency)
-            except ValueError as exc:
-                raise HTTPException(422, str(exc))
-        return llm_settings()
-
-    @app.post("/settings/llm/test")
-    def test_prompt():
-        """Check the chosen provider works: one tiny agent call, logged like any other."""
+    @app.get("/settings/roles")
+    def role_settings():
+        """The AI roles as the file defines them (read-only: editing happens in the file); a bad file is an error, not a crash."""
         try:
-            return {"ok": True, "output": llm.call(config, llm.TEST_AGENT, "settings", {"say": "ok"})}
-        except Exception as exc:
-            return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+            return {"path": str(config.roles_path), "roles": [roles.describe(r) for r in roles.load(config.roles_path).values()], "error": None}
+        except roles.RolesError as exc:
+            return {"path": str(config.roles_path), "roles": [], "error": str(exc)}
+
+    @app.post("/settings/roles/{name}/check")
+    def check_role(name: str):
+        """Health-check one role: a tiny schema call through its command, logged like any other."""
+        if name not in roles.ROLES:
+            raise HTTPException(404, f"no role {name!r}")
+        return llm.health_check(config, name)
 
     @app.get("/settings/backup")
     def backup_settings():
@@ -456,12 +450,6 @@ def create_app(config: Config) -> FastAPI:
 
     return app
 
-
-class LLMSettings(BaseModel):
-    provider: str
-    model: str
-    agent_models: dict[str, str] = {}
-    concurrency: int = llm.DEFAULT_CONCURRENCY
 
 
 class RoundRef(BaseModel):

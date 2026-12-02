@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from f1pipeline import llm
+from f1pipeline import roles
 from f1pipeline.framework import load_framework
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import JUDGE, WRITER, claude_result, default_agents, judgment, reasons
@@ -101,7 +101,7 @@ def test_one_judge_call_per_driver_per_session_in_parallel_with_rubric_from_the_
         ok(c.get("/runs/1/drivers"))
     calls = judge_calls(ai)
     assert sorted(agent_input(x)["rated"] for x in calls) == sorted(f"{d}:{s}" for d in TEAMS for s in ("qualifying", "race"))
-    assert 1 < ai.max_overlap() <= llm.DEFAULT_CONCURRENCY  # parallel, within the limit (the exact limit: test_llm_runner)
+    assert 1 < ai.max_overlap() <= roles.load()["council_member"]["concurrency"]  # parallel, within the limit (the exact limit: test_llm_runner)
     fw = load_framework(env[0].doc_path, env[0].numbers_path)
     first = calls[0]
     for ref in ("§1", "§4", "§11"):

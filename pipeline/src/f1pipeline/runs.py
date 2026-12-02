@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, feedback, incidents, llm, race, research, review, stewards, storage, teams
+from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, feedback, incidents, llm, race, research, review, roles, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -47,10 +47,10 @@ def queue_rounds(config, conn: sqlite3.Connection, rounds: list[tuple[int, int]]
             continue
         last = conn.execute("SELECT id, version FROM runs WHERE season = ? AND round = ? ORDER BY version DESC LIMIT 1", (season, rnd)).fetchone()
         cur = conn.execute(
-            "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, created_at)"
-            " VALUES (?, ?, ?, ?, 'new', 'queued', ?, ?, ?, ?, ?)",
+            "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, roles, created_at)"
+            " VALUES (?, ?, ?, ?, 'new', 'queued', ?, ?, ?, ?, ?, ?)",
             (season, rnd, last["version"] + 1 if last else 1, last["id"] if last else None, fw.doc_sha256, fw.numbers_sha256,
-             storage.get_setting(conn, "provider") or "claude", storage.get_setting(conn, "model"), _now(config)),
+             *_roles_used(config), _now(config)),
         )
         created.append(cur.lastrowid)
     return created
@@ -96,10 +96,10 @@ def rerun(config, conn: sqlite3.Connection, run_id: int, target: tuple[str, str]
     warning = f"framework changed since v{parent['version']}: this run mixes two framework versions (copied outputs used the old one)" if mixed else None
     version = conn.execute("SELECT MAX(version) FROM runs WHERE season = ? AND round = ?", (parent["season"], parent["round"])).fetchone()[0]
     new = conn.execute(
-        "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, created_at, warning)"
-        " VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, roles, created_at, warning)"
+        " VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)",
         (parent["season"], parent["round"], version + 1, run_id, reason, fw.doc_sha256, fw.numbers_sha256,
-         storage.get_setting(conn, "provider") or "claude", storage.get_setting(conn, "model"), _now(config), warning),
+         *_roles_used(config), _now(config), warning),
     ).lastrowid
     conn.execute("INSERT INTO step_outputs (run_id, step, subject, input_hash, status, output, attempts, updated_at, copied_from)"
                  " SELECT ?, step, subject, input_hash, status, output, 0, updated_at, run_id FROM step_outputs"
@@ -110,6 +110,13 @@ def rerun(config, conn: sqlite3.Connection, run_id: int, target: tuple[str, str]
     return get_run(conn, new)
 
 
+def _roles_used(config) -> tuple[str, str, str]:
+    """(provider, model, roles JSON) a new run records: the command and model of every role (spec story 79); provider and
+    model are the council member's, for the older columns."""
+    used = {n: {k: roles.describe(r)[k] for k in ("preset", "model", "effort", "command")} for n, r in roles.load(config.roles_path).items()}
+    return used["council_member"]["preset"], used["council_member"]["model"], json.dumps(used)
+
+
 def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
     row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
     if row is None:
@@ -118,7 +125,7 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
         "SELECT step, subject, status, attempts, error, updated_at FROM step_outputs WHERE run_id = ? ORDER BY rowid", (run_id,)
     ).fetchall()
     return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "calibration_notes": json.loads(row["calibration_notes"] or "[]"),
-            "steps": [dict(s) for s in steps]}
+            "roles": json.loads(row["roles"] or "{}"), "steps": [dict(s) for s in steps]}
 
 
 def snapshot(conn: sqlite3.Connection) -> dict:
