@@ -232,7 +232,7 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     brief = lambda subjects: {s: council.brief(packs[s]) for s in subjects if s in packs}
     voice = ctx.config.voice_path.read_text(encoding="utf-8") if ctx.config.voice_path.exists() else None
     asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions, "council": review, "data_sheet": inputs["council"]["data_sheet"],
-             **{k: shared[k] for k in ("grid", "car_potential", "race", "claims")}, "voice": voice}
+             **{k: shared[k] for k in ("grid", "car_potential", "race", "claims", "pit_stops")}, "voice": voice}
     log: list[dict] = []
 
     def ask(agent, subject, question):

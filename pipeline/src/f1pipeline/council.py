@@ -82,16 +82,27 @@ below; use the anchors so your scale is the same whichever drivers you are given
    (D.., I.., L.., C.., R.., W.., S..), and the why: one or two plain sentences naming the car's level, the decisive act
    and who owned it, and which way luck ran (never restating the result, no passive voice hiding who caused it).
    note: required when you rank a driver above their teammate but score their weekend lower; say why.
+   Weigh a mistake by what it cost against the whole drive (§5): an error that cost a place or two in a drive otherwise at
+   or above the car's level is "one minor error" (§9: 8-8.5 for a strong drive), not the own-crash anchor (§9.1), which is
+   for an error that ended the race or threw away the result.
 3. Every team in `teams`: score (strategy and pit-wall calls are the team's; a driver's own crash is not), category notes
    (§6), evidence points, why. The team score rates the team's execution in the §6 categories, not where its drivers finished
    against the car (raw car pace is a season-level grade, and a driver's under-delivery is the driver's score): clean calls,
    quick stops and no failure it controls are above par even when the results disappoint. Apply §6's data guides: pit
-   stops about ±2 per second against the field's median, about 4 off reliability per failure the team controls.
+   stops about ±2 per second of the team's figure in `pit_stops` (its median stop against this race's field median, from
+   timing; pit-lane time depends on the circuit, so never compare with other races or estimate a median yourself; with no
+   `pit_stops`, stops move the score only where a source names one as slow), about 4 off reliability per failure the team
+   controls. Team
+   anchors on the §9 scale (use the whole scale, as for drivers): about 9, a win or 1-2 with flawless stops and every call
+   right; 8-8.5, both cars home at or above the car's level with quick stops and sound calls; 6-6.5, ordinary execution,
+   nothing gained or lost; 5 or below, a poor call, or stops well behind the field in `pit_stops`, cost places; 3-4, a strategy call that lost a win, a
+   podium or a title, or the field's slowest stops plus a failure the team controls.
 4. The race, when `score_race` is true (otherwise race is null): score for the racing (§7), category notes, integrity_flag
    (null unless a disputed race-control call decided it, §8), evidence points, why. On the §9 scale for a race, par (6-6.5)
-   is an ordinary race with some contested battles; a processional race, or one whose lead changed only through a failure
-   rather than a fight, is below par (5.5 or lower), and stakes or a season opener alone don't lift dull racing. A race with
-   a real fight for the win, many merit passes or high stakes decided on track is above par.
+   is an ordinary race with some contested battles. Stakes and significance are categories of their own (§7): a title
+   decided on the day, or a historic first, lifts a race above par (about 7 or more) even when passing was hard. A race with
+   no more at stake than any round that was processional, or whose lead changed only through a failure rather than a fight,
+   is below par (5.5 or lower). A real fight for the win or many merit passes is above par.
 
 If `rejected` is in the input, your previous answer broke those rules: answer again in full with them fixed.
 
@@ -401,6 +412,23 @@ def brief(pack: dict) -> dict:
             "items": items, "facts": [evidence.compact(f) for f in pack["facts"]], "ledger": pack["ledger"]}
 
 
+def pit_stops(sheet: dict) -> dict | None:
+    """§6 pit stops against this race's field: each team's median counted stop and its gap to the field's median (pit-lane
+    time depends on the circuit, so the data sheet's earlier-rounds guide can't be compared across circuits). None when
+    timing has no stop durations (before 2011: research gives laps only)."""
+    stops = [(f["value"]["team"], f["value"]["duration_s"], f["id"]) for f in datasheet.find(sheet, "pit_stop")
+             if isinstance(f["value"], dict) and f["value"].get("team") and isinstance(f["value"].get("duration_s"), (int, float))]
+    if not stops:
+        return None
+    field = statistics.median(t for _, t, _ in stops)
+    teams = {}
+    for team in dict.fromkeys(t for t, _, _ in stops):
+        mine = [x for x in stops if x[0] == team]
+        med = statistics.median(t for _, t, _ in mine)
+        teams[team] = {"stops": len(mine), "median_s": round(med, 3), "vs_field_s": round(med - field, 3), "facts": [i for _, _, i in mine]}
+    return {"field_median_s": round(field, 3), "by_team": teams}
+
+
 def context(sheet: dict, research: dict, season_dossier: dict | None) -> dict:
     """What every council call of the round gets: the whole grid's results, every team's car potential, the race's facts and
     incidents, the dossiers' claims and the earlier rounds."""
@@ -418,7 +446,7 @@ def context(sheet: dict, research: dict, season_dossier: dict | None) -> dict:
         if s := value("classification", d, "sprint")[1]:
             grid[d]["sprint"] = {k: s.get(k) for k in ("position", "status", "laps")}
     claims = research["dossier"] + ((season_dossier or {}).get("claims") or [])
-    return {"grid": grid, "car_potential": {f["subject"]: {"fact": f["id"], **(f["value"] or {})} for f in datasheet.find(sheet, "car_potential")},
+    return {"grid": grid, "pit_stops": pit_stops(sheet), "car_potential": {f["subject"]: {"fact": f["id"], **(f["value"] or {})} for f in datasheet.find(sheet, "car_potential")},
             "race": {"facts": [evidence.compact(f) for f in datasheet.find(sheet, subject="race")],
                      "ledger": [e for k in ("incidents", "stewarding") for e in research[k]]},
             "claims": [{k: c.get(k) for k in ("id", "statement", "tier", "subject")} for c in claims],

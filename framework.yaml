@@ -10,7 +10,7 @@ scale:                       # §9
 stage_budgets:               # spec: Stages and time budget. Seconds a stage may take before it is stopped and retried once
   season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
   data_sheet: 60
-  weekend_research: 240
+  weekend_research: 360
   evidence: 180               # live 2010 Bahrain (run 15), candidates in the input: 106 s
   council: 300
   outlier_recheck: 120

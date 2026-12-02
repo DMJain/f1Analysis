@@ -57,7 +57,7 @@ presets:
 # (../<run>/council_review.json). A bare "Read" would allow any path: checked with the real CLI, 2026-12-02.
 # {tools} gets the bare names, {allowed_tools} the rules.
 roles:
-  research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 240, concurrency: 8}
+  research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 360, concurrency: 8}
   # The season researcher reads the pages it cites (WebFetch) and may split work across subagents (Task): its command is the
   # claude preset's without the WebFetch ban. Its ~5 minute budget is its own, outside the round's 15 minutes (spec).
   season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch, WebFetch, Task], time_budget: 300, concurrency: 1,

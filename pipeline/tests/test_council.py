@@ -238,3 +238,15 @@ def test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_six_drivers():
     one = groups(sheet, ["d5"], {})  # a feedback re-run of one driver: one call
     assert one == [(["d5"], {})]
     assert groups(sheet, [], {"t3": ["d6", "d7"]}) == [([], {"t3": ["d6", "d7"]})]  # a team alone
+
+
+def test_pit_stops_are_judged_against_this_races_field_median_by_team():
+    # live 2011 Canada: against the earlier rounds' median (other circuits, shorter pit lanes) every team looked ~2 s slow
+    from f1pipeline.council import pit_stops
+    stop = lambda i, team, s: {"id": i, "kind": "pit_stop", "session": "race", "subject": "x", "value": {"team": team, "duration_s": s}, "source": "timing"}
+    sheet = {"facts": [stop("D1", "a", 24.0), stop("D2", "a", 25.0), stop("D3", "b", 26.0), stop("D4", "b", 30.0), stop("D5", "c", 23.0)]}
+    got = pit_stops(sheet)
+    assert got["field_median_s"] == 25.0
+    assert got["by_team"]["a"] == {"stops": 2, "median_s": 24.5, "vs_field_s": -0.5, "facts": ["D1", "D2"]}
+    assert got["by_team"]["b"]["vs_field_s"] == 3.0 and got["by_team"]["c"]["vs_field_s"] == -2.0
+    assert pit_stops({"facts": [{"id": "D9", "kind": "pit_stop", "subject": "x", "session": "race", "value": {"lap": 3}, "source": "research"}]}) is None
