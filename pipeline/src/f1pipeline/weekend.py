@@ -63,19 +63,21 @@ Framework sections (from the doc):
 URLS = {"type": "array", "items": {"type": "string"}}
 
 
-def schema() -> dict:
+def schema(ids) -> dict:
+    """The answer's shape; driver fields allow only the sheet's driver ids, so the CLI itself refuses a surname ("senna")."""
     obj = lambda props: {"type": "object", "required": list(props), "additionalProperties": False, "properties": props}
     lap = {"type": ["integer", "null"], "minimum": 0}
-    drivers = {"type": "array", "items": {"type": "string"}}
+    driver = {"enum": sorted(ids)}
+    drivers = {"type": "array", "items": driver}
     return obj({
         "claims": {"type": "array", "items": claims.CLAIM},
         "incidents": {"type": "array", "items": obj({
             "lap": lap, "drivers": drivers, "what": {"type": "string"},
-            "fault": {"type": "array", "items": obj({"driver": {"type": "string"}, "percent": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 10}})},
+            "fault": {"type": "array", "items": obj({"driver": driver, "percent": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 10}})},
             "source": {"type": ["string", "null"]}})},
-        "luck": {"type": "array", "items": obj({"driver": {"type": "string"}, "positions": {"type": "integer"}, "cause": {"enum": CAUSES},
+        "luck": {"type": "array", "items": obj({"driver": driver, "positions": {"type": "integer"}, "cause": {"enum": CAUSES},
                                                  "lap": lap, "note": {"type": "string"}})},
-        "calls": {"type": "array", "items": obj({"driver": {"type": "string"}, "lap": lap, "call": {"enum": ["stop", "tyre"]},
+        "calls": {"type": "array", "items": obj({"driver": driver, "lap": lap, "call": {"enum": ["stop", "tyre"]},
                                                   "owner": {"enum": ["team", "driver", "unknown"]}, "evidence": {"type": "string"}, "urls": URLS})},
         "facts": {"type": "array", "items": obj({"fills": {"type": ["string", "null"]}, "kind": {"type": "string"}, "subject": {"type": "string"},
                                                   "session": {"type": ["string", "null"]}, "value": {}, "urls": {**URLS, "minItems": 1}})},
@@ -108,7 +110,7 @@ def researcher(ctx, sheet: dict) -> llm.Agent:
     gate ={"command": sys.executable, "args": ["-m", "f1pipeline.source_gate", "--db", str(ctx.config.db_path), "--numbers", str(ctx.config.numbers_path),
                                                  "--run", str(ctx.run_id), "--folder", str(ctx.folder)]}
     # shortcut: "Task" is Claude Code's subagent tool; check the name on other CLIs when a role moves there
-    return llm.Agent(name="weekend_research", prompt=INSTRUCTIONS + llm.rubric(ctx.framework, RULES), schema=schema(), check=check(sheet),
+    return llm.Agent(name="weekend_research", prompt=INSTRUCTIONS + llm.rubric(ctx.framework, RULES), schema=schema(sheet["drivers"]), check=check(sheet),
                      tools=("WebSearch", "Task", "mcp__source_gate__fetch"), mcp_servers={"source_gate": gate}, role="research")
 
 

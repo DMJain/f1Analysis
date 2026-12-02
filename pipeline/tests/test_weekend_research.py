@@ -225,6 +225,21 @@ def test_a_bad_fault_split_or_an_unknown_driver_is_sent_back_once(env, ai):
     assert folder(env, "incident_ledger.json")[0]["drivers"] == ["albon", "sargeant"]
 
 
+def test_the_schema_the_cli_enforces_allows_only_the_grids_driver_ids(env, ai):
+    # live 2010 Bahrain: the research wrote "senna" and "rosa" for bruno_senna and de_la_rosa, twice; the CLI now refuses them
+    finish(ai)
+    with ran(env, Race()):
+        pass
+    argv = research_calls(ai)[0]["argv"]
+    items = json.loads(argv[argv.index("--json-schema") + 1])["properties"]
+    grid = sorted(SIX)
+    assert items["incidents"]["items"]["properties"]["drivers"]["items"]["enum"] == grid
+    assert items["incidents"]["items"]["properties"]["fault"]["items"]["properties"]["driver"]["enum"] == grid
+    assert items["luck"]["items"]["properties"]["driver"]["enum"] == grid
+    assert items["calls"]["items"]["properties"]["driver"]["enum"] == grid
+    assert items["stewarding"]["items"]["properties"]["drivers"]["items"]["enum"] == grid
+
+
 def test_every_source_page_the_research_read_is_saved_as_text_in_the_round_folder_named_by_its_url(env, ai):
     unread = "https://www.formula1.com/en/latest/article/never-fetched"
     ai.reply(RESEARCH, claude_result(research(claims=[claim("Ferrari brought a new floor.", AUTOSPORT, unread, subject="ferrari")])))
