@@ -1,0 +1,773 @@
+{
+ "note": "Ratings of run 5 (2010 Bahrain, version 3, 2026-12-01), copied from the local data/f1.sqlite3: the run the spec problem statement and calibration/verdicts.md describe.",
+ "season": 2010,
+ "round": 1,
+ "version": 3,
+ "ratings": [
+  {
+   "kind": "driver",
+   "subject": "alguersuari",
+   "session": "qualifying",
+   "name": "Jaime Alguersuari",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "alguersuari",
+   "session": "race",
+   "name": "Jaime Alguersuari",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 9.0
+  },
+  {
+   "kind": "driver",
+   "subject": "alguersuari",
+   "session": "weekend",
+   "name": "Jaime Alguersuari",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "alonso",
+   "session": "qualifying",
+   "name": "Fernando Alonso",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "alonso",
+   "session": "race",
+   "name": "Fernando Alonso",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 9.5
+  },
+  {
+   "kind": "driver",
+   "subject": "alonso",
+   "session": "weekend",
+   "name": "Fernando Alonso",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "barrichello",
+   "session": "qualifying",
+   "name": "Rubens Barrichello",
+   "team": "williams",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "barrichello",
+   "session": "race",
+   "name": "Rubens Barrichello",
+   "team": "williams",
+   "status": "rated",
+   "score": 5.5
+  },
+  {
+   "kind": "driver",
+   "subject": "barrichello",
+   "session": "weekend",
+   "name": "Rubens Barrichello",
+   "team": "williams",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "bruno_senna",
+   "session": "qualifying",
+   "name": "Bruno Senna",
+   "team": "hrt",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "bruno_senna",
+   "session": "race",
+   "name": "Bruno Senna",
+   "team": "hrt",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "bruno_senna",
+   "session": "weekend",
+   "name": "Bruno Senna",
+   "team": "hrt",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "buemi",
+   "session": "qualifying",
+   "name": "Sébastien Buemi",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "buemi",
+   "session": "race",
+   "name": "Sébastien Buemi",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 7.0
+  },
+  {
+   "kind": "driver",
+   "subject": "buemi",
+   "session": "weekend",
+   "name": "Sébastien Buemi",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 7.5
+  },
+  {
+   "kind": "driver",
+   "subject": "button",
+   "session": "qualifying",
+   "name": "Jenson Button",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 5.0
+  },
+  {
+   "kind": "driver",
+   "subject": "button",
+   "session": "race",
+   "name": "Jenson Button",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 4.0
+  },
+  {
+   "kind": "driver",
+   "subject": "button",
+   "session": "weekend",
+   "name": "Jenson Button",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 4.5
+  },
+  {
+   "kind": "driver",
+   "subject": "chandhok",
+   "session": "qualifying",
+   "name": "Karun Chandhok",
+   "team": "hrt",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "chandhok",
+   "session": "race",
+   "name": "Karun Chandhok",
+   "team": "hrt",
+   "status": "rated",
+   "score": 2.0
+  },
+  {
+   "kind": "driver",
+   "subject": "chandhok",
+   "session": "weekend",
+   "name": "Karun Chandhok",
+   "team": "hrt",
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "driver",
+   "subject": "glock",
+   "session": "qualifying",
+   "name": "Timo Glock",
+   "team": "virgin",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "glock",
+   "session": "race",
+   "name": "Timo Glock",
+   "team": "virgin",
+   "status": "NR",
+   "score": null
+  },
+  {
+   "kind": "driver",
+   "subject": "glock",
+   "session": "weekend",
+   "name": "Timo Glock",
+   "team": "virgin",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "grassi",
+   "session": "qualifying",
+   "name": "Lucas di Grassi",
+   "team": "virgin",
+   "status": "rated",
+   "score": 5.0
+  },
+  {
+   "kind": "driver",
+   "subject": "grassi",
+   "session": "race",
+   "name": "Lucas di Grassi",
+   "team": "virgin",
+   "status": "NR",
+   "score": null
+  },
+  {
+   "kind": "driver",
+   "subject": "grassi",
+   "session": "weekend",
+   "name": "Lucas di Grassi",
+   "team": "virgin",
+   "status": "rated",
+   "score": 5.0
+  },
+  {
+   "kind": "driver",
+   "subject": "hamilton",
+   "session": "qualifying",
+   "name": "Lewis Hamilton",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "hamilton",
+   "session": "race",
+   "name": "Lewis Hamilton",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 5.5
+  },
+  {
+   "kind": "driver",
+   "subject": "hamilton",
+   "session": "weekend",
+   "name": "Lewis Hamilton",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "hulkenberg",
+   "session": "qualifying",
+   "name": "Nico Hülkenberg",
+   "team": "williams",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "hulkenberg",
+   "session": "race",
+   "name": "Nico Hülkenberg",
+   "team": "williams",
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "driver",
+   "subject": "hulkenberg",
+   "session": "weekend",
+   "name": "Nico Hülkenberg",
+   "team": "williams",
+   "status": "rated",
+   "score": 4.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kobayashi",
+   "session": "qualifying",
+   "name": "Kamui Kobayashi",
+   "team": "sauber",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kobayashi",
+   "session": "race",
+   "name": "Kamui Kobayashi",
+   "team": "sauber",
+   "status": "NR",
+   "score": null
+  },
+  {
+   "kind": "driver",
+   "subject": "kobayashi",
+   "session": "weekend",
+   "name": "Kamui Kobayashi",
+   "team": "sauber",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kovalainen",
+   "session": "qualifying",
+   "name": "Heikki Kovalainen",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kovalainen",
+   "session": "race",
+   "name": "Heikki Kovalainen",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 9.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kovalainen",
+   "session": "weekend",
+   "name": "Heikki Kovalainen",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kubica",
+   "session": "qualifying",
+   "name": "Robert Kubica",
+   "team": "renault",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "kubica",
+   "session": "race",
+   "name": "Robert Kubica",
+   "team": "renault",
+   "status": "rated",
+   "score": 9.0
+  },
+  {
+   "kind": "driver",
+   "subject": "kubica",
+   "session": "weekend",
+   "name": "Robert Kubica",
+   "team": "renault",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "liuzzi",
+   "session": "qualifying",
+   "name": "Vitantonio Liuzzi",
+   "team": "force_india",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "liuzzi",
+   "session": "race",
+   "name": "Vitantonio Liuzzi",
+   "team": "force_india",
+   "status": "rated",
+   "score": 9.5
+  },
+  {
+   "kind": "driver",
+   "subject": "liuzzi",
+   "session": "weekend",
+   "name": "Vitantonio Liuzzi",
+   "team": "force_india",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "massa",
+   "session": "qualifying",
+   "name": "Felipe Massa",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "massa",
+   "session": "race",
+   "name": "Felipe Massa",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "massa",
+   "session": "weekend",
+   "name": "Felipe Massa",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "michael_schumacher",
+   "session": "qualifying",
+   "name": "Michael Schumacher",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "driver",
+   "subject": "michael_schumacher",
+   "session": "race",
+   "name": "Michael Schumacher",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 9.0
+  },
+  {
+   "kind": "driver",
+   "subject": "michael_schumacher",
+   "session": "weekend",
+   "name": "Michael Schumacher",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "petrov",
+   "session": "qualifying",
+   "name": "Vitaly Petrov",
+   "team": "renault",
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "driver",
+   "subject": "petrov",
+   "session": "race",
+   "name": "Vitaly Petrov",
+   "team": "renault",
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "driver",
+   "subject": "petrov",
+   "session": "weekend",
+   "name": "Vitaly Petrov",
+   "team": "renault",
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "driver",
+   "subject": "rosa",
+   "session": "qualifying",
+   "name": "Pedro de la Rosa",
+   "team": "sauber",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "rosa",
+   "session": "race",
+   "name": "Pedro de la Rosa",
+   "team": "sauber",
+   "status": "rated",
+   "score": 7.0
+  },
+  {
+   "kind": "driver",
+   "subject": "rosa",
+   "session": "weekend",
+   "name": "Pedro de la Rosa",
+   "team": "sauber",
+   "status": "rated",
+   "score": 7.5
+  },
+  {
+   "kind": "driver",
+   "subject": "rosberg",
+   "session": "qualifying",
+   "name": "Nico Rosberg",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "rosberg",
+   "session": "race",
+   "name": "Nico Rosberg",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 9.5
+  },
+  {
+   "kind": "driver",
+   "subject": "rosberg",
+   "session": "weekend",
+   "name": "Nico Rosberg",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 9.0
+  },
+  {
+   "kind": "driver",
+   "subject": "sutil",
+   "session": "qualifying",
+   "name": "Adrian Sutil",
+   "team": "force_india",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "sutil",
+   "session": "race",
+   "name": "Adrian Sutil",
+   "team": "force_india",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "sutil",
+   "session": "weekend",
+   "name": "Adrian Sutil",
+   "team": "force_india",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "trulli",
+   "session": "qualifying",
+   "name": "Jarno Trulli",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "trulli",
+   "session": "race",
+   "name": "Jarno Trulli",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "trulli",
+   "session": "weekend",
+   "name": "Jarno Trulli",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 8.5
+  },
+  {
+   "kind": "driver",
+   "subject": "vettel",
+   "session": "qualifying",
+   "name": "Sebastian Vettel",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 8.0
+  },
+  {
+   "kind": "driver",
+   "subject": "vettel",
+   "session": "race",
+   "name": "Sebastian Vettel",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 10.0
+  },
+  {
+   "kind": "driver",
+   "subject": "vettel",
+   "session": "weekend",
+   "name": "Sebastian Vettel",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 9.5
+  },
+  {
+   "kind": "driver",
+   "subject": "webber",
+   "session": "qualifying",
+   "name": "Mark Webber",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 4.5
+  },
+  {
+   "kind": "driver",
+   "subject": "webber",
+   "session": "race",
+   "name": "Mark Webber",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 5.5
+  },
+  {
+   "kind": "driver",
+   "subject": "webber",
+   "session": "weekend",
+   "name": "Mark Webber",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 5.0
+  },
+  {
+   "kind": "race",
+   "subject": "race",
+   "session": "race",
+   "name": "race",
+   "team": null,
+   "status": "rated",
+   "score": 3.5
+  },
+  {
+   "kind": "team",
+   "subject": "ferrari",
+   "session": "race",
+   "name": "ferrari",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 7.5
+  },
+  {
+   "kind": "team",
+   "subject": "force_india",
+   "session": "race",
+   "name": "force_india",
+   "team": "force_india",
+   "status": "rated",
+   "score": 7.0
+  },
+  {
+   "kind": "team",
+   "subject": "hrt",
+   "session": "race",
+   "name": "hrt",
+   "team": "hrt",
+   "status": "rated",
+   "score": 5.5
+  },
+  {
+   "kind": "team",
+   "subject": "lotus_racing",
+   "session": "race",
+   "name": "lotus_racing",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 6.0
+  },
+  {
+   "kind": "team",
+   "subject": "mclaren",
+   "session": "race",
+   "name": "mclaren",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 7.0
+  },
+  {
+   "kind": "team",
+   "subject": "mercedes",
+   "session": "race",
+   "name": "mercedes",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 7.0
+  },
+  {
+   "kind": "team",
+   "subject": "red_bull",
+   "session": "race",
+   "name": "red_bull",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 6.5
+  },
+  {
+   "kind": "team",
+   "subject": "renault",
+   "session": "race",
+   "name": "renault",
+   "team": "renault",
+   "status": "rated",
+   "score": 6.0
+  },
+  {
+   "kind": "team",
+   "subject": "sauber",
+   "session": "race",
+   "name": "sauber",
+   "team": "sauber",
+   "status": "rated",
+   "score": 6.0
+  },
+  {
+   "kind": "team",
+   "subject": "toro_rosso",
+   "session": "race",
+   "name": "toro_rosso",
+   "team": "toro_rosso",
+   "status": "rated",
+   "score": 6.0
+  },
+  {
+   "kind": "team",
+   "subject": "virgin",
+   "session": "race",
+   "name": "virgin",
+   "team": "virgin",
+   "status": "rated",
+   "score": 6.0
+  },
+  {
+   "kind": "team",
+   "subject": "williams",
+   "session": "race",
+   "name": "williams",
+   "team": "williams",
+   "status": "rated",
+   "score": 6.5
+  }
+ ]
+}

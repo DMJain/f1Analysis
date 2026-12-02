@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import backups, bundle, calendar, feedback, health, llm, publish, readers, research, review, roles, runs, script, season, season_dossier, source_gate, storage
+from f1pipeline import backups, bundle, calendar, calibration, feedback, health, llm, publish, readers, research, review, roles, runs, script, season, season_dossier, source_gate, storage
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -253,6 +253,16 @@ def create_app(config: Config) -> FastAPI:
             found = runs.sheet_of(conn, run_id)
         if found is None:
             raise HTTPException(404, f"run {run_id} has no data sheet yet")
+        return found
+
+    @app.get("/runs/{run_id}/calibration")
+    def get_calibration(run_id: int):
+        """The run against the calibration files of its round (spec: Calibration comparison); 404 for other rounds."""
+        with storage.connect(config.db_path) as conn:
+            run = existing(conn, run_id)
+            found = calibration.for_run(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"no calibration files for {run['season']} round {run['round']}")
         return found
 
     @app.get("/runs/{run_id}/research-requests")
