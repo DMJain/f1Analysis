@@ -106,9 +106,39 @@ def season(*claims) -> dict:
     return {"claims": list(claims) or [claim()]}
 
 
+RETRIEVER = "You are the Retriever"
+
+
+def batch(first: str) -> str:
+    """Matches the Retriever call for the batch whose first subject is `first` (driver id, "team:<id>" or "race")."""
+    return f'"batch": "{first}'
+
+
+def item(key, facts=(), ledger=(), claims=(), quotes=(), gap=None) -> dict:
+    """One checklist item of a Retriever pack; quotes are (file, text) pairs."""
+    return {"item": key, "facts": list(facts), "ledger": list(ledger), "claims": list(claims),
+            "quotes": [{"file": f, "text": t} for f, t in quotes], "gap": gap}
+
+
+def pack(subject, *items) -> dict:
+    """A Retriever pack: the given items, every other checklist item of the subject's kind a gap."""
+    from f1pipeline.evidence import CHECKLIST, kind_of
+    given = {i["item"]: i for i in items}
+    return {"subject": subject, "items": [given.get(k) or item(k, gap="nothing in the folder") for k in CHECKLIST[kind_of(subject)]]}
+
+
+def retriever(*packs) -> dict:
+    """The Retriever's reply: the given packs, and for every other subject of either recorded grid a pack of gaps (the code
+    ignores packs for subjects outside the batch it asked about)."""
+    given = {p["subject"]: p for p in packs}
+    teams = ["team:red_bull", "team:ferrari", "team:williams"] + [f"team:team_{d}" for d in TWO]
+    return {"packs": [given.pop(s, None) or pack(s) for s in (*SIX, *TWO, *teams, "race")] + list(given.values())}
+
+
 def default_agents(ai: FakeAICli) -> None:
     """A valid season dossier, plain research and council reply for either recorded grid (record specific replies before calling this)."""
     ai.reply(SEASON, claude_result(season()))
     ai.reply(RESEARCH, claude_result(research()))  # before the council default: its prompt holds the grid too
+    ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))

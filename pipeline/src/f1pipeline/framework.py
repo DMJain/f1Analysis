@@ -23,7 +23,7 @@ SCHEMA = {
     "scale.min": ("§9", "number"),
     "scale.max": ("§9", "number"),
     "scale.step": ("§9", "number"),
-    **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("season_dossier", "data_sheet", "weekend_research", "council", "save")},
+    **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("season_dossier", "data_sheet", "weekend_research", "evidence", "council", "save")},
     "ceiling_caps.at": ("§9", "number"),
     "ceiling_caps.below": ("§9", "number"),
     "eye_test.max_abs": ("§1", "number"),

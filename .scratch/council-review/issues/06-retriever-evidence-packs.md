@@ -23,3 +23,15 @@
   - a batch failing twice (its subjects get code-only packs, logged, run continues)
   - packs for a sprint weekend include sprint facts
   - a driver who did not start gets a pack saying so
+
+## Comments
+
+- 2026-12-02: Implemented on branch `ticket-06-retriever` (module `pipeline/src/f1pipeline/evidence.py`, stage `evidence`, tests `pipeline/tests/test_evidence.py`). Decisions made while the owner was away:
+  - **Subjects and files.** Subjects are a driver id, `team:<team id>` and `race`; each pack is saved as `packs/<subject with ":" -> "-">.json` (`evidence.pack_file`), plus the whole stage output in `evidence.json`. Layout: subject header (kind, name, team, did_not_start, note, source retriever|code), then `items` in checklist order (item, question, facts, ledger, claims with statement/tier/urls, quotes with file/url/text, gap), then `facts` and `ledger` (the subject's data-sheet facts and ledger entries, always added by code).
+  - **Race checklist.** §2.4 has driver and team checklists only; the race's checklist is the six §7 categories plus the §8 stewarding review.
+  - **Batches.** Subjects (drivers, then teams, then the race) are split into 3 contiguous batches (`BATCHES`), run in parallel; spec says 2-4 calls.
+  - **Verification retry is ours, not llm's schema retry.** The Retriever is called without an `Agent.check`; code verifies the answer and, on failures, calls once more with `rejected: [...]` in the input. That way what still fails after the retry can be dropped and logged instead of failing the call. Claim tier/URL and quote URLs come from the folder, not from the AI. Quotes are stored whitespace-normalised. Packs for subjects outside the asked batch are ignored.
+  - **Batch failure.** A batch whose call raises `CallFailed`/`InvalidOutput` is retried once; a second failure gives its subjects code-only packs (every item a gap naming the Retriever failure), logged; usage limit, offline, cancel and overrun still stop the run as before. If only the correction call fails, the first answer's verified parts are kept.
+  - **Index.** `framework.md` (the doc as it stood for this run) is written into the folder; the manifest lists each file with a one-line description and sha256, every saved source page (file, URL, title, published), the framework's section headings, the anchors (§9.1 in framework.md) and the earlier rounds in `season_dossier.json`. The manifest's hash keys the Retriever calls. Pages whose URL is on the §15.5 blocklist are left out of the index (and so can't be quoted): that is the stage's "apply the blocklist". Ledgers are already validated by the weekend research stage's check (known drivers, splits adding to 100), so this stage doesn't re-validate them. Voice guide and calibration notes are not copied into the folder yet (Writer/Chair tickets).
+  - **Did not start.** A driver whose race classification says did_not_start gets `did_not_start: true` and a `note` saying so.
+  - **Council tracer.** The council stage now reads `evidence` and gets `evidence: {manifest, packs: {subject: file}, sha256}` in its input; its prompt says to read the packs first, then the data sheet and folder.

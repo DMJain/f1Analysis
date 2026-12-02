@@ -1,23 +1,24 @@
 """The council stage and saving its scores (spec: The council, Council output; framework §1, §9, §11; ADR 0004).
 
 Tracer (ticket 03): one council member scores every driver's weekend on the §9 scale (half points, or NR with the §11
-reason) with a "why", reading the data sheet in the round folder with file tools. Later tickets add the other members,
+reason) with a "why", reading the evidence packs and the data sheet in the round folder with file tools. Later tickets add the other members,
 teams, the race, medians and spreads; their fields go into the rating's breakdown.
 """
 
 import hashlib
 import json
 
-from f1pipeline import llm, storage, weekend
+from f1pipeline import evidence, llm, storage, weekend
 
 MEMBER = "analyst"  # the tracer's one member; its lens (spec: Council member) comes with the full council
 RUBRIC = ("§1", "§9", "§11")
 
 INSTRUCTIONS = """You are a council member (the Analyst) rating one Formula 1 round, retrospectively, on the framework below.
 
-The data sheet is the file `data_sheet.json` in your working directory: every fact timing data settles for this round,
-each with an ID (D001, ...). Read it with your file tools (Read, Grep, Glob); it is your only source. Never invent a number
-it doesn't hold.
+Your working directory is the round folder. Read each driver's evidence pack first (`evidence.packs` in the input: one
+file per subject, the §2.4 checklist items with their evidence or a gap). Then read the data sheet, `data_sheet.json`: every
+fact for this round, each with an ID (D001, ...), and search the folder (`manifest.json` lists it) with your file tools
+(Read, Grep, Glob) for anything else. The folder is your only source. Never invent a number it doesn't hold.
 
 For every driver in `drivers` give the weekend score: a judgment of the whole weekend on the §9 scale in half points
 (status "rated"), or NR (status "NR", score null) only for a §11 reason, named in nr_reason. Judge each driver against
@@ -60,8 +61,14 @@ def run(ctx, inputs: dict) -> dict:
     drivers = list(sheet["drivers"])
     asked = {"season": sheet["season"], "round": sheet["round"], "drivers": drivers,
              # the file the member reads; its hash keys the call, so a changed sheet is never answered from an old call
-             "data_sheet": {"file": "data_sheet.json", "sha256": hashlib.sha256(json.dumps(sheet, sort_keys=True).encode()).hexdigest()}}
+             "data_sheet": {"file": "data_sheet.json", "sha256": _sha(sheet)},
+             "evidence": {"manifest": "manifest.json", "packs": {s: evidence.pack_file(s) for s in inputs["evidence"]["packs"]},
+                          "sha256": _sha(inputs["evidence"])}}
     return {"members": {MEMBER: ctx.agent(member(ctx.framework, drivers), MEMBER, asked)}}
+
+
+def _sha(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 def ratings(ctx, inputs: dict) -> list[dict]:
