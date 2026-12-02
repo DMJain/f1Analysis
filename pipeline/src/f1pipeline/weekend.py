@@ -245,7 +245,12 @@ def _incident(numbers, i, log) -> dict:
 def _ruling(numbers, s, race_day, log) -> dict:
     kept = []
     for p in s["precedents"]:
-        if date.fromisoformat(p["date"]) >= race_day:
+        try:
+            when = date.fromisoformat(p["date"])
+        except ValueError:  # the schema checks the shape only: "2010-02-30" gets here
+            log.append({"what": "precedent", "item": p, "reason": f"dated {p['date']}, not a real date: rejected"})
+            continue
+        if when >= race_day:
             log.append({"what": "precedent", "item": p, "reason": f"dated {p['date']}, on or after the race ({race_day}): rejected"})
         elif source_gate.blocked_source(numbers, p["url"]):
             log.append({"what": "precedent", "item": p, "reason": f"source on the blocklist: {source_gate.blocked_source(numbers, p['url'])}"})

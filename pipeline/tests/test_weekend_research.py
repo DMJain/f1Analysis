@@ -137,6 +137,21 @@ def test_2021_abu_dhabi_a_precedent_from_2022_is_rejected_and_bottas_left_out_un
     assert (owner["id"], owner["driver"], owner["call"], owner["owner"]) == ("C001", "perez", "stop", "team")
 
 
+def test_a_precedent_with_an_impossible_date_is_rejected_and_logged_and_the_stage_still_finishes(env, ai):
+    ruling = {"decision": "Five-second penalty for leaving the track and gaining an advantage", "session": "race", "lap": 7,
+              "drivers": ["sainz"], "urls": [FIA],
+              "precedents": [{"case": "Bahrain 2010: track limits", "date": "2010-02-30", "url": FIA + "-bahrain"},
+                             {"case": "Eifel 2020: track limits", "date": "2020-10-11", "url": FIA + "-eifel"}]}
+    ai.reply(RESEARCH, claude_result(research(stewarding=[ruling])))
+    finish(ai)
+    with ran(env, Race(season=2021)):
+        pass
+    [decision] = folder(env, "stewarding.json")
+    assert [p["case"] for p in decision["precedents"]] == ["Eifel 2020: track limits"]
+    log = folder(env, "weekend_research.json")["log"]
+    assert any("Bahrain 2010" in json.dumps(e["item"]) and "not a real date" in e["reason"] for e in log)
+
+
 def test_2010_bahrain_pit_laps_are_filled_as_research_facts_on_the_data_sheet_the_council_reads(env, ai):
     stops = {"hamilton": 15, "alonso": 16, "vettel": 17}  # verdicts.md; on the test grid: verstappen, perez, leclerc
     on_grid = dict(zip(("verstappen", "perez", "leclerc"), stops.values()))
