@@ -46,6 +46,8 @@ class Race:
         self.pit_durations = {}  # (driver, lap) -> seconds
         self.race_control = []  # FastF1 race control messages
         self.classified = None  # results order when it differs from the finish on track (a post-race penalty)
+        self.result_status = {}  # driver -> results status when it isn't Finished / Accident (e.g. "+1 Lap", "Did not start")
+        self.quali_classified = None  # qualifying order when it differs from the times (a disqualification)
 
     def cum(self):
         return {d: [sum(t[: i + 1]) for i in range(len(t))] for d, t in self.times.items()}
@@ -74,8 +76,8 @@ class Race:
         results = [{"number": NUMBER[d], "position": str(i + 1), "positionText": str(i + 1), "points": "0",
                     "Driver": {"driverId": d, "code": d[:3].upper(), "givenName": d.title(), "familyName": d.title(), "nationality": NATIONALITY[d]},
                     "Constructor": {"constructorId": TEAMS[d], "name": TEAMS[d]}, "grid": str(self.grid[d]), "laps": str(len(self.times[d])),
-                    "status": "Finished" if len(self.times[d]) == self.laps else "Accident"} for i, d in enumerate(finish)]
-        quali = sorted(TEAMS, key=lambda d: min((v for v in self.quali[d].values() if v), default=999))  # no time: last
+                    "status": self.result_status.get(d, "Finished" if len(self.times[d]) == self.laps else "Accident")} for i, d in enumerate(finish)]
+        quali = self.quali_classified or sorted(TEAMS, key=lambda d: min((v for v in self.quali[d].values() if v), default=999))  # no time: last
         qrows = [{"position": str(i + 1), "Driver": {"driverId": d}, "Constructor": {"constructorId": TEAMS[d]},
                   **{k.upper(): fmt(v) for k, v in self.quali[d].items() if v}} for i, d in enumerate(quali)]
         transport.add(f"{url}/results.json?limit=100&offset=0", page(races(s, r, "Results", results), len(results)))

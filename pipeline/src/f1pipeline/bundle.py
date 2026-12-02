@@ -3,7 +3,7 @@
 The round bundle is the only input later steps read. Chains (spec: Data layer):
   results, qualifying, status, standings: Jolpica -> FastF1's Jolpica interface -> research
   laps: Jolpica -> FastF1 (2018+);  pit stops: Jolpica (2011+) -> FastF1 (2018+) -> research
-  timing per session (laps with tyres, sectors, speed traps; track status, weather, race control): FastF1 (2018+) -> OpenF1 (2023+) -> research
+  timing per session (race, practice, qualifying, sprint and sprint qualifying: laps with tyres, sectors, speed traps; track status, weather, race control): FastF1 (2018+) -> OpenF1 (2023+) -> research
   team radio, intervals: OpenF1 (2023+) -> research
 """
 
@@ -14,7 +14,20 @@ from f1pipeline.fetch import FetchClient
 from f1pipeline.sources import first_source
 
 PAGE = 100  # Jolpica's maximum page size
-SESSIONS = ("R", "FP1", "FP2", "FP3")
+SESSIONS = ("R", "FP1", "FP2", "FP3", "Q")
+
+
+def timing_sessions(season: int, sprint) -> dict:
+    """Timing sessions to fetch: {bundle key: FastF1 identifier}. S = the sprint, SQ = sprint qualifying (the 2023 shootout).
+
+    shortcut: FastF1 names the 2021 sprint "Sprint Qualifying" (identifier SQ); if FastF1 resolves it differently the sprint
+    timing comes back None and the sprint keeps its Jolpica classification unchecked against the track."""
+    out = {s: s for s in SESSIONS}
+    if sprint:
+        out["S"] = "SQ" if season == 2021 else "S"
+        if season >= 2023:
+            out["SQ"] = "SS" if season == 2023 else "SQ"
+    return out
 # Regulation changes that move overtaking (framework §1 era/regs: DRS 2011, hybrid 2014, wider cars 2017, ground effect 2022, 2026 rules)
 ERA_STARTS = (2010, 2011, 2014, 2017, 2022, 2026)
 CORE = ("results", "qualifying", "status", "laps", "pit_stops", "timing_R")  # a gap here lowers confidence
@@ -67,10 +80,10 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
     }
 
     timing = {}
-    for s in SESSIONS:
+    for s, name in timing_sessions(season, info["sprint"]).items():
         chain = []
         if season >= 2018:
-            chain.append(("fastf1", lambda s=s: fastf1.session(season, rnd, s)))
+            chain.append(("fastf1", lambda name=name: fastf1.session(season, rnd, name)))
         if season >= 2023:
             chain.append(("openf1", lambda s=s: openf1.session(fetcher, season, info["date"], s, tag)))
         timing[s] = item(f"timing_{s}", chain)

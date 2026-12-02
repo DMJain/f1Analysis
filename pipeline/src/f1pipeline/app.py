@@ -252,6 +252,16 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"run {run_id} has no computed data yet")
         return found
 
+    @app.get("/runs/{run_id}/data-sheet")
+    def get_data_sheet(run_id: int):
+        """The data sheet: every fact with its ID (spec: Data sheet)."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = runs.sheet_of(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no data sheet yet")
+        return found
+
     @app.get("/runs/{run_id}/research-requests")
     def get_research_requests(run_id: int):
         with storage.connect(config.db_path) as conn:
