@@ -1,0 +1,31 @@
+/* The score detail in the inspector: council by lens, breakdown, evidence pack. Same density as the breakdown table. */
+.block { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.h3 { margin-bottom: 2px; font: 600 13px/1.3 var(--f-ui); color: var(--ballpoint); }
+.small { font-size: 12px; color: var(--text-muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.council { width: 100%; font-size: 13px; }
+.council th, .council td { padding: 4px 6px; vertical-align: top; }
+.council th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.lens { color: var(--text-muted); font-size: 12px; }
+.re { display: block; color: var(--text); }
+.sum tr:first-child > * { border-top: 1px solid var(--line); }
+.sum tr[data-split] > * { background: var(--state-paused); color: var(--state-paused-text); }
+.final > * { font-weight: 700; }
+
+.flag { display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; font-size: 13px; background: var(--state-paused); color: var(--state-paused-text); border: 1px solid var(--state-paused-line); }
+.flag svg { flex: none; margin-top: 2px; }
+
+.parts { display: grid; font-size: 13px; }
+.parts > div { display: grid; grid-template-columns: 120px 1fr; gap: var(--s2); padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.parts dt { color: var(--text-muted); }
+.parts dd { margin: 0; min-width: 0; overflow-wrap: break-word; }
+
+.list { display: grid; gap: 4px; font-size: 13px; }
+.id { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ballpoint); text-decoration: none; }
+.item { padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.item > summary { cursor: pointer; }
+.item[open] > summary { margin-bottom: 6px; color: var(--ballpoint); }
+.quote { margin: 6px 0 0; padding: 4px 10px; background: #fff; border: 1px solid var(--line-soft); font: 400 14px/1.5 var(--f-read); color: var(--ink); }
+.gap { color: var(--text-muted); font-style: italic; }
+.src { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 12px; }

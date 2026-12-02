@@ -1,0 +1,1936 @@
+{
+ "/runs/compare?a=1&b=2": {
+  "a": {
+   "id": 1,
+   "season": 2018,
+   "round": 2,
+   "version": 1,
+   "parent_run_id": null,
+   "reason": "new",
+   "status": "needs_review",
+   "doc_sha256": "1fc63d0e3bdd90f437eeceed16eb7f624818056d0681ad8ade97c36e5ae7198c",
+   "numbers_sha256": "b7922d2189f3281ba54fef540d872bf6d528266f2f95b95029fa1bccb54fac90",
+   "provider": "claude",
+   "model": "haiku",
+   "created_at": "2026-11-29T12:00:00+00:00",
+   "error": null,
+   "cancel_requested": false,
+   "data_confidence": "partial",
+   "warning": null,
+   "calibration_notes": [],
+   "roles": {
+    "research": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "season_research": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --permission-mode dontAsk --no-session-persistence"
+    },
+    "retriever": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "council_member": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "chair": {
+     "preset": "claude",
+     "model": "opus",
+     "effort": "low",
+     "command": "claude -p --model opus --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "writer": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    }
+   },
+   "headline": "Verstappen in a class of his own",
+   "integrity_flag": "A late safety car decided the win: the leader had already pitted under green.",
+   "steps": [
+    {
+     "step": "season_dossier",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:00+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 266,
+     "budget_s": 300.0,
+     "stage": "season_dossier"
+    },
+    {
+     "step": "season_researcher",
+     "subject": "season",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:00+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 226,
+     "budget_s": null,
+     "stage": "season_dossier"
+    },
+    {
+     "step": "data_sheet",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 653,
+     "budget_s": 60.0,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "results",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:00+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 10,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "qualifying",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:01+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "status",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:01+00:00",
+     "started_at": "2026-11-29T12:00:01+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "driver_standings_before",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:01+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "constructor_standings_before",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_R",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 3,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP1",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP2",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP3",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 3,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_Q",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "laps",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 12,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "pit_stops",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "team_radio",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 1,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "intervals",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_circuit_albert_park_2017",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:04+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 10,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_pit_stops_2018_1",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:05+00:00",
+     "started_at": "2026-11-29T12:00:04+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2018_1",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:06+00:00",
+     "started_at": "2026-11-29T12:00:05+00:00",
+     "elapsed_ms": 7,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_3",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:06+00:00",
+     "started_at": "2026-11-29T12:00:06+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_2",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:06+00:00",
+     "elapsed_ms": 7,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_1",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 9,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "bundle",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "compute",
+     "subject": "data",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "weekend_research",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 268,
+     "budget_s": 240.0,
+     "stage": "weekend_research"
+    },
+    {
+     "step": "weekend_research",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 236,
+     "budget_s": null,
+     "stage": "weekend_research"
+    },
+    {
+     "step": "evidence",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 655,
+     "budget_s": 90.0,
+     "stage": "evidence"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:verstappen perez leclerc sainz",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 482,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:team:williams race",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 495,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:albon sargeant team:red_bull team:ferrari",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 525,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "council",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 869,
+     "budget_s": 180.0,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "racer",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 444,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "analyst",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 448,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "engineer",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 575,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "fan",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 457,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "bias_auditor",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 572,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "outlier_recheck",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 392,
+     "budget_s": 60.0,
+     "stage": "outlier_recheck"
+    },
+    {
+     "step": "council_recheck",
+     "subject": "analyst",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 341,
+     "budget_s": null,
+     "stage": "outlier_recheck"
+    },
+    {
+     "step": "chair",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 537,
+     "budget_s": 150.0,
+     "stage": "chair"
+    },
+    {
+     "step": "chair",
+     "subject": "drivers",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 440,
+     "budget_s": null,
+     "stage": "chair"
+    },
+    {
+     "step": "chair",
+     "subject": "verdicts",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 373,
+     "budget_s": null,
+     "stage": "chair"
+    },
+    {
+     "step": "writer",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 408,
+     "budget_s": 120.0,
+     "stage": "writer"
+    },
+    {
+     "step": "writer",
+     "subject": "article",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 360,
+     "budget_s": null,
+     "stage": "writer"
+    },
+    {
+     "step": "writer",
+     "subject": "story",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 288,
+     "budget_s": null,
+     "stage": "writer"
+    },
+    {
+     "step": "checks",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 25,
+     "budget_s": 30.0,
+     "stage": "checks"
+    },
+    {
+     "step": "save",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": 30.0,
+     "stage": "save"
+    }
+   ],
+   "stages": [
+    {
+     "name": "season_dossier",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 266,
+     "budget_s": 300.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "data_sheet",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 653,
+     "budget_s": 60.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "weekend_research",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 268,
+     "budget_s": 240.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "evidence",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 655,
+     "budget_s": 90.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "council",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 869,
+     "budget_s": 180.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "outlier_recheck",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 392,
+     "budget_s": 60.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "chair",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 537,
+     "budget_s": 150.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "writer",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 408,
+     "budget_s": 120.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "checks",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 25,
+     "budget_s": 30.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "save",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": 30.0,
+     "status": "succeeded"
+    }
+   ]
+  },
+  "b": {
+   "id": 2,
+   "season": 2018,
+   "round": 2,
+   "version": 2,
+   "parent_run_id": 1,
+   "reason": "partial",
+   "status": "needs_review",
+   "doc_sha256": "1fc63d0e3bdd90f437eeceed16eb7f624818056d0681ad8ade97c36e5ae7198c",
+   "numbers_sha256": "b7922d2189f3281ba54fef540d872bf6d528266f2f95b95029fa1bccb54fac90",
+   "provider": "claude",
+   "model": "haiku",
+   "created_at": "2026-11-29T12:00:07+00:00",
+   "error": null,
+   "cancel_requested": false,
+   "data_confidence": "partial",
+   "warning": null,
+   "calibration_notes": [],
+   "roles": {
+    "research": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "season_research": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --permission-mode dontAsk --no-session-persistence"
+    },
+    "retriever": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "council_member": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "chair": {
+     "preset": "claude",
+     "model": "sonnet",
+     "effort": "low",
+     "command": "claude -p --model sonnet --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    },
+    "writer": {
+     "preset": "claude",
+     "model": "haiku",
+     "effort": "low",
+     "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+    }
+   },
+   "headline": "Verstappen in a class of his own",
+   "integrity_flag": null,
+   "steps": [
+    {
+     "step": "compute",
+     "subject": "data",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "council",
+     "subject": "analyst",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 448,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "bias_auditor",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 572,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "engineer",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 575,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "fan",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 457,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "racer",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 444,
+     "budget_s": null,
+     "stage": "council"
+    },
+    {
+     "step": "council",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 869,
+     "budget_s": 180.0,
+     "stage": "council"
+    },
+    {
+     "step": "council_recheck",
+     "subject": "analyst",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 341,
+     "budget_s": null,
+     "stage": "outlier_recheck"
+    },
+    {
+     "step": "data_sheet",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 653,
+     "budget_s": 60.0,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "evidence",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 655,
+     "budget_s": 90.0,
+     "stage": "evidence"
+    },
+    {
+     "step": "fetch",
+     "subject": "bundle",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "constructor_standings_before",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "driver_standings_before",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:01+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_circuit_albert_park_2017",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:04+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 10,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_pit_stops_2018_1",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:05+00:00",
+     "started_at": "2026-11-29T12:00:04+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_1",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 9,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_2",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:06+00:00",
+     "elapsed_ms": 7,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2017_3",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:06+00:00",
+     "started_at": "2026-11-29T12:00:06+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "history_results_2018_1",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:06+00:00",
+     "started_at": "2026-11-29T12:00:05+00:00",
+     "elapsed_ms": 7,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "intervals",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "laps",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 12,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "pit_stops",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 6,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "qualifying",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:01+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "results",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:00+00:00",
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 10,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "status",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:01+00:00",
+     "started_at": "2026-11-29T12:00:01+00:00",
+     "elapsed_ms": 5,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "team_radio",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:03+00:00",
+     "started_at": "2026-11-29T12:00:03+00:00",
+     "elapsed_ms": 1,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP1",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP2",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_FP3",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 3,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_Q",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 2,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "fetch",
+     "subject": "timing_R",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:02+00:00",
+     "started_at": "2026-11-29T12:00:02+00:00",
+     "elapsed_ms": 3,
+     "budget_s": null,
+     "stage": "data_sheet"
+    },
+    {
+     "step": "outlier_recheck",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 392,
+     "budget_s": 60.0,
+     "stage": "outlier_recheck"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:albon sargeant team:red_bull team:ferrari",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 525,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:team:williams race",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 495,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "retriever",
+     "subject": "batch:verstappen perez leclerc sainz",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 482,
+     "budget_s": null,
+     "stage": "evidence"
+    },
+    {
+     "step": "weekend_research",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 268,
+     "budget_s": 240.0,
+     "stage": "weekend_research"
+    },
+    {
+     "step": "weekend_research",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 0,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 236,
+     "budget_s": null,
+     "stage": "weekend_research"
+    },
+    {
+     "step": "season_dossier",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 1,
+     "budget_s": 300.0,
+     "stage": "season_dossier"
+    },
+    {
+     "step": "chair",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 312,
+     "budget_s": 150.0,
+     "stage": "chair"
+    },
+    {
+     "step": "chair",
+     "subject": "verdicts",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 224,
+     "budget_s": null,
+     "stage": "chair"
+    },
+    {
+     "step": "chair",
+     "subject": "drivers",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 249,
+     "budget_s": null,
+     "stage": "chair"
+    },
+    {
+     "step": "writer",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 279,
+     "budget_s": 120.0,
+     "stage": "writer"
+    },
+    {
+     "step": "writer",
+     "subject": "story",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 190,
+     "budget_s": null,
+     "stage": "writer"
+    },
+    {
+     "step": "writer",
+     "subject": "article",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 213,
+     "budget_s": null,
+     "stage": "writer"
+    },
+    {
+     "step": "checks",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 16,
+     "budget_s": 30.0,
+     "stage": "checks"
+    },
+    {
+     "step": "save",
+     "subject": "round",
+     "status": "succeeded",
+     "attempts": 1,
+     "error": null,
+     "updated_at": "2026-11-29T12:00:07+00:00",
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": 30.0,
+     "stage": "save"
+    }
+   ],
+   "stages": [
+    {
+     "name": "season_dossier",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 1,
+     "budget_s": 300.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "data_sheet",
+     "attempts": 0,
+     "error": null,
+     "started_at": "2026-11-29T12:00:00+00:00",
+     "elapsed_ms": 653,
+     "budget_s": 60.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "weekend_research",
+     "attempts": 0,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 268,
+     "budget_s": 240.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "evidence",
+     "attempts": 0,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 655,
+     "budget_s": 90.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "council",
+     "attempts": 0,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 869,
+     "budget_s": 180.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "outlier_recheck",
+     "attempts": 0,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 392,
+     "budget_s": 60.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "chair",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 312,
+     "budget_s": 150.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "writer",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 279,
+     "budget_s": 120.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "checks",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 16,
+     "budget_s": 30.0,
+     "status": "succeeded"
+    },
+    {
+     "name": "save",
+     "attempts": 1,
+     "error": null,
+     "started_at": "2026-11-29T12:00:07+00:00",
+     "elapsed_ms": 4,
+     "budget_s": 30.0,
+     "status": "succeeded"
+    }
+   ]
+  },
+  "rows": [
+   {
+    "kind": "driver",
+    "subject": "verstappen",
+    "session": "qualifying",
+    "name": "Verstappen Verstappen",
+    "a": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.0,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.0,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "verstappen",
+    "session": "race",
+    "name": "Verstappen Verstappen",
+    "a": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.0,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.0,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "verstappen",
+    "session": "weekend",
+    "name": "Verstappen Verstappen",
+    "a": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.5,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": "Verstappen had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Verstappen Verstappen",
+     "status": "rated",
+     "score": 8.0,
+     "one_liner": "Verstappen did what the car allowed (D001).",
+     "paragraph": "Verstappen had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": [
+     "score"
+    ]
+   },
+   {
+    "kind": "driver",
+    "subject": "perez",
+    "session": "qualifying",
+    "name": "Perez Perez",
+    "a": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "perez",
+    "session": "race",
+    "name": "Perez Perez",
+    "a": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "perez",
+    "session": "weekend",
+    "name": "Perez Perez",
+    "a": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": "Perez had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Perez Perez",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Perez did what the car allowed (D001).",
+     "paragraph": "Perez had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "leclerc",
+    "session": "qualifying",
+    "name": "Leclerc Leclerc",
+    "a": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "leclerc",
+    "session": "race",
+    "name": "Leclerc Leclerc",
+    "a": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "leclerc",
+    "session": "weekend",
+    "name": "Leclerc Leclerc",
+    "a": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": "Leclerc had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Leclerc Leclerc",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Leclerc did what the car allowed (D001).",
+     "paragraph": "Leclerc had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sainz",
+    "session": "qualifying",
+    "name": "Sainz Sainz",
+    "a": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sainz",
+    "session": "race",
+    "name": "Sainz Sainz",
+    "a": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sainz",
+    "session": "weekend",
+    "name": "Sainz Sainz",
+    "a": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": "Sainz had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Sainz Sainz",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Sainz did what the car allowed (D001).",
+     "paragraph": "Sainz had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "albon",
+    "session": "qualifying",
+    "name": "Albon Albon",
+    "a": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "albon",
+    "session": "race",
+    "name": "Albon Albon",
+    "a": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "albon",
+    "session": "weekend",
+    "name": "Albon Albon",
+    "a": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": "Albon had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Albon Albon",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "Albon did what the car allowed (D001).",
+     "paragraph": "Albon had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sargeant",
+    "session": "qualifying",
+    "name": "Sargeant Sargeant",
+    "a": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sargeant",
+    "session": "race",
+    "name": "Sargeant Sargeant",
+    "a": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "b": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": null,
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "driver",
+    "subject": "sargeant",
+    "session": "weekend",
+    "name": "Sargeant Sargeant",
+    "a": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": "Sargeant had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "b": {
+     "name": "Sargeant Sargeant",
+     "status": "rated",
+     "score": 5.0,
+     "one_liner": "Sargeant did what the car allowed (D001).",
+     "paragraph": "Sargeant had a quiet weekend. The car was where it was. Nothing went wrong.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "team",
+    "subject": "red_bull",
+    "session": "race",
+    "name": "red_bull",
+    "a": {
+     "name": "red_bull",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "red_bull ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "red_bull kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "b": {
+     "name": "red_bull",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "red_bull ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "red_bull kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "team",
+    "subject": "ferrari",
+    "session": "race",
+    "name": "ferrari",
+    "a": {
+     "name": "ferrari",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "ferrari ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "ferrari kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "b": {
+     "name": "ferrari",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "ferrari ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "ferrari kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "team",
+    "subject": "williams",
+    "session": "race",
+    "name": "williams",
+    "a": {
+     "name": "williams",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "williams ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "williams kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "b": {
+     "name": "williams",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "williams ran a clean weekend with a car that matched its pace (D001).",
+     "paragraph": "williams kept it tidy. No pit-wall call cost them. Both cars got home.",
+     "review": null
+    },
+    "changed": []
+   },
+   {
+    "kind": "race",
+    "subject": "race",
+    "session": "race",
+    "name": "race",
+    "a": {
+     "name": "race",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "A processional race decided by car pace at the front (D001).",
+     "paragraph": "Verstappen controlled the race from the front and the car did the rest.",
+     "review": null
+    },
+    "b": {
+     "name": "race",
+     "status": "rated",
+     "score": 6.5,
+     "one_liner": "A processional race decided by car pace at the front (D001).",
+     "paragraph": "Verstappen controlled the race from the front and the car did the rest.",
+     "review": null
+    },
+    "changed": []
+   }
+  ]
+ }
+}

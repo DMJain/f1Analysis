@@ -7,6 +7,7 @@ import { Breakdown, humanise } from "./breakdown";
 import { CalibrationReport, type Calibration } from "./calibration";
 import { DataSheetTable, type DataSheet } from "./datasheet";
 import { FeedbackForm } from "./feedback";
+import { ScoreDetail, isCouncil, isSplit, lookup, packKey, type Lookup, type Research } from "./score";
 import css from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ type Run = {
   id: number; season: number; round: number; version: number; status: string; data_confidence: string | null; error: string | null;
   reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[]; calibration_notes: number[];
   provider: string | null; model: string | null; doc_sha256: string; created_at: string;
+  headline?: string | null; integrity_flag?: string | null; roles?: Record<string, { preset: string; model: string; effort: string; command: string }>;
 };
 type Feedback = { id: number; run_id: number; on_run_id: number; kind: string; subject: string; session: string; field: string; text: string; fact: boolean; calibration_note_id: number | null };
 type CalendarRound = { round: number; name: string; country: string | null; run: { id: number; version: number; status: string } | null };
@@ -98,6 +100,7 @@ export default async function RoundReview({ params, searchParams }: {
   const sheet = await pipeline<DataSheet>(`/runs/${id}/data-sheet`).catch(() => null);
   const calibration = await pipeline<Calibration>(`/runs/${id}/calibration`).catch(() => null); // 404: not a calibration round
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
+  const research = await pipeline<Research>(`/runs/${id}/research`).catch(() => null); // 404: older runs
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
@@ -112,7 +115,7 @@ export default async function RoundReview({ params, searchParams }: {
   const own = feedback.filter((f) => f.run_id === run.id);
 
   const href = (t: Tab, s?: string) => `?${new URLSearchParams(s ? { tab: t, sel: s } : { tab: t })}`;
-  const ctx: Ctx = { run: run.id, fb: feedback, audit, tab, sel, href };
+  const ctx: Ctx = { run: run.id, fb: feedback, audit, tab, sel, href, research, ids: lookup(sheet?.facts ?? [], research) };
   const picked = pick(sel, drivers, teams, race);
 
   return (
@@ -148,6 +151,7 @@ export default async function RoundReview({ params, searchParams }: {
                 <span className={css.label}>data: {run.data_confidence ?? "unknown"}</span>
               </span>
             </header>
+            <Headline run={run} />
             {race?.story && <p className={css.story}>{race.story}</p>}
             <nav className={css.tabs} aria-label="Round tabs">
               {TABS.filter((t) => t !== "calibration" || calibration !== null).map((t) => (
@@ -206,7 +210,7 @@ export default async function RoundReview({ params, searchParams }: {
   );
 }
 
-type Ctx = { run: number; fb: Feedback[]; audit: Audit; tab: Tab; sel?: string; href: (t: Tab, s?: string) => string };
+type Ctx = { run: number; fb: Feedback[]; audit: Audit; tab: Tab; sel?: string; href: (t: Tab, s?: string) => string; research: Research | null; ids: Lookup };
 type Picked = {
   kind: "driver" | "team" | "race"; subject: string; session: string; label: string; rating: Rating;
   paragraph: string | null; extra?: Json; categories?: Record<string, RaceCategory>;
@@ -225,6 +229,35 @@ function pick(sel: string | undefined, drivers: DriverRow[], teams: TeamRow[], r
   }
   if (kind === "race" && race) return { kind, subject: "race", session: "race", label: "The race", rating: race, paragraph: race.story, categories: race.categories };
   return null;
+}
+
+// The round's headline (the Chair's, or the owner's edit kept beside it) and the race's integrity flag. Older runs have neither.
+function Headline({ run }: { run: Run }) {
+  if (!run.headline && !run.integrity_flag) return null;
+  return (
+    <div className={css.headline}>
+      {run.headline && (
+        <>
+          <h3 className={css.hline}>{run.headline}</h3>
+          <details>
+            <summary>Edit headline</summary>
+            <form action={reviewAction} className={css.row}>
+              <input type="hidden" name="run" value={run.id} />
+              <input type="hidden" name="kind" value="race" />
+              <input type="hidden" name="subject" value="race" />
+              <input type="hidden" name="session" value="race" />
+              <input type="hidden" name="action" value="edit:headline" />
+              <input name="value" aria-label="Headline" defaultValue={run.headline} required className={css.grow} />
+              <button>Save headline</button>
+            </form>
+          </details>
+        </>
+      )}
+      {run.integrity_flag && (
+        <p role="note" className={css.integrity}><Icons.Flag size={16} /> <span><strong>Integrity flag:</strong> {run.integrity_flag}</span></p>
+      )}
+    </div>
+  );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
@@ -354,8 +387,9 @@ function Drivers({ rows, ctx }: { rows: DriverRow[]; ctx: Ctx }) {
               <td key={c}>
                 {r.sessions[c] && (
                   <Link href={ctx.href("drivers", `driver:${r.driver}:${c}`)} className={css.pick} aria-current={selSubject === r.driver && selSession === c ? "true" : undefined}
-                    aria-label={`${r.name} ${c}`}>
+                    aria-label={`${r.name} ${c}${isSplit(r.sessions[c].breakdown) ? ", council split" : ""}`}>
                     <Plate score={r.sessions[c].score} status={r.sessions[c].status} />
+                    {isSplit(r.sessions[c].breakdown) && <span className={css.split} aria-hidden>split</span>}
                   </Link>
                 )}
               </td>
@@ -390,8 +424,9 @@ function Teams({ rows, ctx }: { rows: TeamRow[]; ctx: Ctx }) {
             <td className={css.who}><Swatch team={r.team} />{teamName(r.team)}</td>
             {cols.map((c) => <td key={c} className={css.num} title={r.categories[c].note}>{r.categories[c].status === "rated" ? r.categories[c].score : r.categories[c].status}</td>)}
             <td>
-              <Link href={ctx.href("teams", `team:${r.team}:race`)} className={css.pick} aria-current={selSubject === r.team ? "true" : undefined} aria-label={`${teamName(r.team)} team score`}>
+              <Link href={ctx.href("teams", `team:${r.team}:race`)} className={css.pick} aria-current={selSubject === r.team ? "true" : undefined} aria-label={`${teamName(r.team)} team score${isSplit(r.breakdown) ? ", council split" : ""}`}>
                 <Plate score={r.score} status={r.status} />
+                {isSplit(r.breakdown) && <span className={css.split} aria-hidden>split</span>}
               </Link>
             </td>
             <td>{r.confidence ?? "unknown"}</td>
@@ -449,6 +484,27 @@ function Inspector({ item, ctx }: { item: Picked; ctx: Ctx }) {
         <Link href={ctx.href(ctx.tab)} className={css.close} aria-label="Close the inspector"><Icons.Close size={16} /></Link>
       </div>
       <Flags ratings={[rating]} subject={item.subject} audit={ctx.audit} />
+      {isCouncil(rating.breakdown) ? (
+        <>
+          <section className={css.block} aria-labelledby="why-title">
+            <h3 id="why-title" className={css.h3}>Why</h3>
+            <p className={css.oneLiner}>{rating.one_liner ?? "No reason given."}</p>
+          </section>
+          <ScoreDetail b={rating.breakdown} score={rating.score} pack={ctx.research?.evidence?.packs[packKey(item.kind, item.subject)] ?? null} ids={ctx.ids} />
+          {item.paragraph && <details><summary>{item.kind === "race" ? "Race story" : "Paragraph"}</summary><p className={css.para}>{item.paragraph}</p></details>}
+        </>
+      ) : <OldDetail item={item} />}
+      <ReviewForm run={ctx.run} kind={item.kind} subject={item.subject} session={item.session} fb={ctx.fb} />
+      {item.kind !== "race" && <Rerun run={ctx.run} what={item.kind} name={item.subject} />}
+    </div>
+  );
+}
+
+// An older run's score (removed pipeline): its one-liner, categories and the old breakdown, as before.
+function OldDetail({ item }: { item: Picked }) {
+  const { rating } = item;
+  return (
+    <>
       {rating.one_liner && <p className={css.oneLiner}>{rating.one_liner}</p>}
       {item.categories && (
         <table className={css.mini}>
@@ -463,9 +519,7 @@ function Inspector({ item, ctx }: { item: Picked; ctx: Ctx }) {
         {item.paragraph && <details><summary>{item.kind === "race" ? "Race story" : "Paragraph"}</summary><p className={css.para}>{item.paragraph}</p></details>}
         {item.extra !== undefined && <details><summary>Teammate strength (provisional)</summary><div className={css.breakdown}><Value value={item.extra} /></div></details>}
       </section>
-      <ReviewForm run={ctx.run} kind={item.kind} subject={item.subject} session={item.session} fb={ctx.fb} />
-      {item.kind !== "race" && <Rerun run={ctx.run} what={item.kind} name={item.subject} />}
-    </div>
+    </>
   );
 }
 

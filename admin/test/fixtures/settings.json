@@ -1,0 +1,121 @@
+{
+ "/settings/roles": {
+  "path": "C:\\Users\\darsh\\AppData\\Local\\Temp\\pytest-of-darsh\\pytest-422\\test_record_admin_fixtures0\\ai-roles.yaml",
+  "roles": [
+   {
+    "name": "research",
+    "preset": "claude",
+    "model": "haiku",
+    "effort": "low",
+    "tools": [
+     "WebSearch"
+    ],
+    "time_budget": 600,
+    "concurrency": 8,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+   },
+   {
+    "name": "season_research",
+    "preset": "claude",
+    "model": "haiku",
+    "effort": "low",
+    "tools": [
+     "WebSearch",
+     "WebFetch",
+     "Task"
+    ],
+    "time_budget": 300,
+    "concurrency": 1,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --permission-mode dontAsk --no-session-persistence"
+   },
+   {
+    "name": "retriever",
+    "preset": "claude",
+    "model": "haiku",
+    "effort": "low",
+    "tools": [
+     "Read",
+     "Grep",
+     "Glob"
+    ],
+    "time_budget": 600,
+    "concurrency": 8,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+   },
+   {
+    "name": "council_member",
+    "preset": "claude",
+    "model": "haiku",
+    "effort": "low",
+    "tools": [
+     "Read",
+     "Grep",
+     "Glob"
+    ],
+    "time_budget": 600,
+    "concurrency": 8,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+   },
+   {
+    "name": "chair",
+    "preset": "claude",
+    "model": "sonnet",
+    "effort": "low",
+    "tools": [
+     "Read",
+     "Grep",
+     "Glob"
+    ],
+    "time_budget": 600,
+    "concurrency": 8,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model sonnet --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+   },
+   {
+    "name": "writer",
+    "preset": "claude",
+    "model": "haiku",
+    "effort": "low",
+    "tools": [
+     "Read",
+     "Grep",
+     "Glob"
+    ],
+    "time_budget": 600,
+    "concurrency": 8,
+    "schema": "flag",
+    "output": "claude_json",
+    "command": "claude -p --model haiku --effort low --output-format json --json-schema {schema} --strict-mcp-config --mcp-config {mcp_config} --setting-sources project --disable-slash-commands --tools {tools} --allowedTools {allowed_tools} --disallowedTools WebFetch --permission-mode dontAsk --no-session-persistence"
+   }
+  ],
+  "error": null
+ },
+ "/settings/framework": {
+  "doc_sha256": "1fc63d0e3bdd90f437eeceed16eb7f624818056d0681ad8ade97c36e5ae7198c",
+  "numbers_sha256": "b7922d2189f3281ba54fef540d872bf6d528266f2f95b95029fa1bccb54fac90",
+  "confirmed_doc_sha256": null,
+  "warning": "framework changed: check numbers file"
+ },
+ "/settings/backup": {
+  "folder": "",
+  "last": null,
+  "error": null
+ },
+ "/settings/calibration-notes": {
+  "notes": []
+ },
+ "/queue": {
+  "paused": false,
+  "queue": [],
+  "stopped": []
+ }
+}

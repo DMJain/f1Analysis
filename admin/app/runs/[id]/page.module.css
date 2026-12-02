@@ -60,6 +60,14 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Headline and integrity flag: the round's top line, then the flag beside the racing (never in its score). */
+.headline { display: grid; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.hline { font: 400 26px/1.15 var(--f-hand); color: var(--ink); text-wrap: balance; }
+.headline summary { font-size: 12px; color: var(--text-muted); }
+.headline form { margin-top: 6px; }
+.grow { flex: 1; min-width: 0; }
+.integrity { display: flex; align-items: center; gap: var(--s2); padding: 6px 10px; background: var(--state-paused); color: var(--state-paused-text); border: 1px solid var(--state-paused-line); }
+.integrity svg { flex: none; }
 .storyFull { font: 400 15px/1.6 var(--f-note); color: var(--ink); max-width: 72ch; white-space: pre-line; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
@@ -96,6 +104,7 @@
 .pick { display: inline-block; text-decoration: none; outline-offset: 2px; }
 .pick:hover { box-shadow: 0 0 0 2px var(--ballpoint); }
 .pick[aria-current] { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--paper); }
+.split { display: block; margin-top: 2px; font: 600 10px/1 var(--f-ui); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; color: var(--state-paused-text); background: var(--state-paused); }
 .flags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .total td, .total th { border-top: 1px solid var(--line); }
 .decision summary { color: var(--text); font-weight: 400; }

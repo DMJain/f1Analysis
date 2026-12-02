@@ -113,6 +113,14 @@ def _stage(conn, run_id: int, name: str) -> dict | None:
     return None if row is None else json.loads(row["output"])
 
 
+def research(conn, run_id: int) -> dict | None:
+    """What the round's review reads beside the scores (spec: Weekend research, Evidence packs): the season dossier copy, the
+    weekend research (dossier, ledgers, stewarding ledger, research facts, pages) and the evidence packs. None for older runs."""
+    out = {"season_dossier": _stage(conn, run_id, "season_dossier"), "weekend": _stage(conn, run_id, "weekend_research"),
+           "evidence": _stage(conn, run_id, "evidence")}
+    return out if any(out.values()) else None
+
+
 def writing(conn, run_id: int) -> dict | None:
     """What the Writer wrote, after the checks (spec: Writer, Checks): headline, race story, video script, article, evidence
     file, the numbers-check summary and the wording flags. None for a run without a checks stage."""
