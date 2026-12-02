@@ -1,6 +1,6 @@
 {
  "/settings/roles": {
-  "path": "C:\\Users\\darsh\\AppData\\Local\\Temp\\pytest-of-darsh\\pytest-427\\test_record_admin_fixtures0\\ai-roles.yaml",
+  "path": "ai-roles.yaml",
   "roles": [
    {
     "name": "research",

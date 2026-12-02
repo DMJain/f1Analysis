@@ -59,6 +59,7 @@ def test_record_admin_fixtures(env, ai, tmp_path):
         compare = ok(c.get("/runs/compare?a=1&b=2"))
         # /settings/health runs the CLIs and the network, which tests forbid: the admin test adds a recorded-by-hand answer
         settings = {p: ok(c.get(p)) for p in ("/settings/roles", "/settings/framework", "/settings/backup", "/settings/calibration-notes", "/queue")}
+    settings["/settings/roles"]["path"] = "ai-roles.yaml"  # not the machine's temp folder
     OUT.mkdir(parents=True, exist_ok=True)
     for name, body in (("run1", first), ("run2", second), ("compare", {"/runs/compare?a=1&b=2": compare}), ("settings", settings)):
         (OUT / f"{name}.json").write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
