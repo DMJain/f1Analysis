@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Writer (Haiku, file tools only) reads the Chair's verdicts, `voice.md` and the evidence; adds no facts. Outputs:
   - race story (300–500 words)
@@ -34,3 +34,5 @@
   - Evidence file: every Chair text that cites IDs (in its text, or its `fact_ids` / `missed.ids` / stewarding decision) and every council member evidence point, each ID resolved to its data-sheet fact, dossier claim or ledger entry (with URLs); unknown IDs marked `missing`.
   - The old writer's cite-path validation was already gone (writing.py keeps only the voice sample helpers); nothing more to remove.
   - Export script: a run with a checks stage exports its script (plus a line naming run/version/state); older runs export as before.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

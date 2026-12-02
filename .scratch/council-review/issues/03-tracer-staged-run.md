@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Each stage declares its inputs, budget (from the role config or the numbers file) and output. Output is saved per run as a file in the round folder (per run, in the data directory) and as a step record. A stage whose saved output matches its inputs is skipped.
 - [ ] Inputs are stable: a stage's input hash covers only what it reads. Retrying a failed stage reruns only that stage and what follows, never the stages before it (this fixes "retry starts from the beginning").
@@ -28,3 +28,5 @@
   - Removed: drivers, teams, race, stewards, benchmark, incidents, events, audit modules and their tests; the §1/§11 arithmetic (scoring.py keeps only clamp/half and the §6 pit-stop guide compute uses); writing.py's cite validation (keeps the voice sample helpers); research's request loop (research.initial stays, out of the workflow, until the weekend research stage replaces it; its tests run it through a patched workflow). Old runs read through `readers.py`; routes for removed parts answer 404 "not in this run" for new runs, which the review screens and the script show as "not in this run". Old tables stay.
   - framework.yaml drops `starting_points`, `additions`, `weekend_weights` and `research.max_extra_rounds` (read only by the removed loop). Judge-era keys whose § still exists in the doc (`ceiling_caps`, `impact_bands`, `fault_step`, `stakes_multiplier`, `human_allowance`, `team_weights`, `race_weights`) are kept for the Chair/checks tickets to use or drop.
   - Review actions: the weekend is no longer recomputed from sessions (each score stands alone); old runs' weekend rows keep their stored value. Team history files and the site's race score stay empty for council runs until those stages exist (ticket 13 extends the export).
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

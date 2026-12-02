@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Parses the score table at the end of each calibration file (tab- or pipe-separated, as pasted), tolerating file-name typos already in the folder (`bharain`, `abu-dhani`, `copy`) and team-name variants ("Red Bull" vs "Red Bull-Renault"); driver names matched without accents and by surname within the round.
 - [ ] Reads `calibration/verdicts.md` score verdicts ("about X" and ranges) per subject.
@@ -29,3 +29,5 @@
 - Matching: drivers by surname without accents ("Jr." dropped), teams by the first word of the name before "-" ("BMW "/"Team " dropped), which also matches the run's ids (`red_bull`, `lotus_racing`, `toro_rosso`).
 - Facts fixture for tickets 05/09: `pipeline/tests/fixtures/verdict_facts.json`, written by `python -m f1pipeline.calibration --facts`; a test keeps it equal to verdicts.md. Each fact: `id` ("2010-1-01", stable per round order), `season`, `round`, `text`, `uncertain` (*(uncertain)* or *(likely)*), `numbers` (as written, e.g. "2:01.5", "0.639"), `subjects` (driver surnames and team ids as in the round's tables, in order of mention).
 - Not done: the admin view has no rendering test (admin has no page-test setup yet, ticket 12); checked by typecheck only.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

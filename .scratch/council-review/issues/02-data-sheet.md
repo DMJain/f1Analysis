@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] One classification per session (qualifying, sprint qualifying, sprint, race), every position labelled `on_track`, `after_disqualification` or `after_penalty`; grid with the reason for any difference from qualifying.
 - [ ] One lap-counting convention (the leader's lap, as the timing data counts it) used for stops, incidents and SC/VSC/red-flag periods.
@@ -27,3 +27,5 @@
   - Stops are checked against the tyre stints: a pit visit without a tyre change is a `pit_passage` (`safety_car_drive_through`, `penalty` when race control says a drive-through/stop-go was served, else `no_tyre_change`), not a stop. 2011-17 stops can't be checked (`checked_against_tyres: false`).
   - Pit loss for what-ifs is measured: in-lap + out-lap minus two median green laps, median over green-flag stops (shortcut: also used under SC/VSC). What-ifs: every lead change (gaps before and after) and, for each SC/VSC period, every running car's "would a stop at its first lap keep position". No stop question for red flags.
   - Car potential ranges use compute's ranks with the existing 2r-1..2r shortcut; the pit-stop guide follows the §6 numbers; the reliability guide lists retirements whose status isn't a driver or contact cause and leaves fault to research.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

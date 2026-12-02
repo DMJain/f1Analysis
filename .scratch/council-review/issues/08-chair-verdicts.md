@@ -4,7 +4,7 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Input: the council outputs with members anonymised, medians and spreads, the round folder. Default model Opus at low effort; switching the Chair role to Haiku in the config works with no other change. The stage may split into parallel calls by section (drivers; teams, race, stewarding, Benchmark, headline).
 - [ ] Output per score: final score, "why" (car's level, decisive act and its owner, which way luck ran), a 3–6 sentence paragraph in the owner's voice (`voice.md`), and the breakdown fields (car potential, on-course result, luck removed, mistakes with fault share, occasion).
@@ -34,3 +34,5 @@
   - Storage: `runs.headline` and `runs.integrity_flag` (migration), set by the chair stage's `store` (fresh and reused outputs); `season_dossier.record_round` at the end of the workflow picks the headline up. Stewarding, Benchmark, missed and the log live in the chair stage output (step `chair`, subject `round`; `chair.json` in the folder) and are read by `readers.verdicts` / `GET /runs/{id}/verdicts` (404 for older runs). Old `readers.stewarding`/`benchmark` are unchanged for old runs. The §8 bias log rows are not written (left for a later ticket).
   - The Abu Dhabi-shaped test uses Verstappen and Leclerc: the recorded test grid has no Hamilton.
   - Headline edits (and calling `record_round` on an edit) are ticket 10's: there is no headline edit action yet.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

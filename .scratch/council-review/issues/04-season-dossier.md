@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The season researcher role (Haiku, web search and fetch allowed, parallel subagents allowed) gets the §10 and §15 rules and the blocklist, and returns claims: statement, kind (fact or claim), tier, URLs, subject, date.
 - [ ] Code drops every claim whose only sources are on the blocklist (reuse the existing blocklist data), and logs what it dropped. Published ratings, power rankings, verdict pieces and pundit or YouTube reviews never appear.
@@ -26,3 +26,5 @@
   - Roles: `season_research` now overrides the claude preset's command to drop `--disallowedTools WebFetch` and grants WebSearch, WebFetch and Task (subagents; tool name to confirm in the pilot), `time_budget: 300`. Other roles unchanged.
   - Running list entry `{round, name, run_id, headline, podium: [{position, driver, name, team}], key_results: {pole, did_not_finish}}` from the run's data sheet, written at the end of `runs.workflow` (after `review.finish`, so a failure there leaves the run resumable instead of a half-recorded review). `season_dossier.record_round(config, run_id)` is idempotent and replaces the round's entry; `headline` is the run's `headline` field when the runs row has one (None until ticket 08). Ticket 08 should add that field and call `record_round` again when the headline is set or edited.
   - Known cosmetic: on a resume or re-run after the dossier was built, the `season_dossier` stage runs once more (its input went from "none yet" to the copy) but only copies; its output is unchanged, so nothing after it re-runs.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

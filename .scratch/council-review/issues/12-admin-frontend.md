@@ -4,7 +4,7 @@
 
 **Blocked by:** 09, 10, 11
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Round review opens with the headline (editable) and the race's integrity flag when set.
 - [ ] Each score shows the final score, its "why", and the council: each member's score by lens, median, spread, the outlier re-check if any, and the Chair's bound flag. Splits of 1.5 or more are highlighted.
@@ -30,3 +30,5 @@
   - Per-stage retry: a failed stage's row has Retry, which resumes the run (the engine reruns only the failed stage). Re-running any stage of a finished run is "Re-run one stage" in the round review (a new version), as before.
   - Script and article (Markdown) are shown as written, not rendered: no Markdown library added.
   - Visual check done against a mock pipeline serving the fixtures (`next dev` + the built-in browser): round review with split, clamp, evidence pack, ledgers, writing, compare, settings and an old run render. The live monitor with a running stage was checked only in tests.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

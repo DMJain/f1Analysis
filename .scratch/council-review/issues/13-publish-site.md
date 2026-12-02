@@ -4,7 +4,7 @@
 
 **Blocked by:** 09
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] The export (the contract with the site) gains, per round: headline, integrity flag, race story; per score: "why", paragraph, council split (median, range, and whether it's a big split at the numbers-file threshold); per stewarding decision: verdict and later findings. The schema version is bumped; the export of older runs fills missing fields as absent.
 - [ ] Season pages and the calendar show each round's headline.
@@ -25,3 +25,5 @@
   - Round page: the headline is the `h1` (one size smaller when longer than 32 characters) with the race name moved into the meta line; older rounds keep the race name. A big split shows "council split 5.5–8" on the row and, with a plain explanation, in the working; the integrity flag heads the Stewarding sheet.
   - Methodology: a short "in plain words" section (council of five, median, Chair bounds, code checks numbers, split threshold read from the exported numbers) above the framework doc; the doc itself is the revised one. Home "How we rate" copy no longer describes the start table.
   - Test fixture: `rounds/2018-1.json` is schema 2 with every new field; `rounds/2018-2.json` stays schema 1 with no race score. Checked in a browser at 375px and 1440px: no horizontal overflow.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

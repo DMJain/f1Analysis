@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Each member is the council role with its lens added to its instructions as which evidence it weighs more, never as an attitude; no member is told to disagree. The Fan brings season context and history from the season dossier; the Bias auditor applies the name-swap test and checks halo, result, nationality and narrative bias.
 - [ ] Every member reads the evidence packs, the data sheet and ledgers in full, the anchors (§9.1) and the framework sections (§1, §2.4, §5, §6, §7, §9, §11), and may search the round folder with file tools. No web.
@@ -48,3 +48,5 @@ Implemented on branch ticket-07-council. Decisions (owner away):
 - **Why before the Chair**: each rating's one_liner is the why of the member closest to the median (an NR row: a member who gave NR); `breakdown.why_from` names it.
 - **Teams and the race** are now saved as ratings (team: subject = team id, session "race"; race: subject "race", session "race"), so /runs/{id}/teams and /race return them; the race story stays empty until the Writer.
 - The voice guide (`voice.md`) and the active calibration notes (`calibration_notes.json`) are copied into the round folder by the council stage.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

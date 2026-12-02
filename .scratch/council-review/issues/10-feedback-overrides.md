@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Feedback on a subject creates a new version: data sheet, research and packs copied; the five members rescore that subject only (with the owner's note); aggregation and the Chair rerun for it; the Writer and checks rerun for the round's texts; other subjects copied unchanged.
 - [ ] Feedback marked as a fact goes to research as a hint to check, as before; it changes a score only if backed.
@@ -28,3 +28,5 @@
   - shortcut: a partial (non-feedback) re-run whose parent is a feedback version hashes the council stage without `focus/parent`, so its council redoes all subjects rather than reusing the parent's merged output. Correct, just slower; partial re-runs of a driver already redo the council.
   - **Headline edit**: `POST /runs/{id}/actions` with `{kind: race, subject: race, session: race, action: edit, field: headline, value}` (non-empty; race row only). Stored in `overrides` like any edit (old = the Chair's headline), applied to `runs.headline` by `review.refresh`, then `season_dossier.record_round`. Carried to new versions by `review.finish` with the usual check note. Publish now exports `headline` (from `runs.headline`) in `rounds/<s>-<r>.json`; ticket 13 extends the rest of the export. Schema version unchanged (an added key; older runs export `null`).
   - Eye test left as it was (±0.5 or ±1, framework `eye_test`), owner-only by being an API action.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Code first indexes the round folder: a manifest of files (data sheet, ledgers, dossiers, source pages with their URLs and titles, anchors, framework sections, earlier rounds' verdicts) that the Retriever reads first.
 - [ ] The Retriever role (Haiku, file tools only, working directory = the round folder, no web) runs in a few parallel batches of subjects. For each subject and each §2.4 checklist item it returns:
@@ -35,3 +35,5 @@
   - **Index.** `framework.md` (the doc as it stood for this run) is written into the folder; the manifest lists each file with a one-line description and sha256, every saved source page (file, URL, title, published), the framework's section headings, the anchors (§9.1 in framework.md) and the earlier rounds in `season_dossier.json`. The manifest's hash keys the Retriever calls. Pages whose URL is on the §15.5 blocklist are left out of the index (and so can't be quoted): that is the stage's "apply the blocklist". Ledgers are already validated by the weekend research stage's check (known drivers, splits adding to 100), so this stage doesn't re-validate them. Voice guide and calibration notes are not copied into the folder yet (Writer/Chair tickets).
   - **Did not start.** A driver whose race classification says did_not_start gets `did_not_start: true` and a `note` saying so.
   - **Council tracer.** The council stage now reads `evidence` and gets `evidence: {manifest, packs: {subject: file}, sha256}` in its input; its prompt says to read the packs first, then the data sheet and folder.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.

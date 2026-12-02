@@ -4,7 +4,7 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] The research role gets the data sheet (including its list of missing facts), the season dossier when present, the §2.4 checklists, the §10/§15 rules and the owner's observation as a hint. It returns, schema-checked:
   - dossier claims (statement, kind, tier, URLs, subject)
@@ -39,3 +39,5 @@
   - IDs: dossier claims W001, incidents I001, luck L001, call owners C001, stewarding rulings R001 (S left for the season dossier).
   - The research call is granted WebSearch, Task (parallel subagents) and the gate fetch tool. shortcut: `Task` is Claude Code's subagent tool name; check it in the live pilot and on other CLIs.
   - Tests use calibration facts on the six-car test grid (Race): 2011 Canada's never-pitted red-flag gainers are albon and sargeant; 2021 Abu Dhabi's Bottas team call is perez's; 2010 Bahrain's pit laps 15/16/17 go to verstappen/perez/leclerc and fill the missing pit-stop fact D029.
+
+- 2026-12-02 (Claude): resolved: implemented on the integration branch `council-review` (merged, code-reviewed, review fixes in); full pipeline suite green. Live results are recorded on ticket 14.
