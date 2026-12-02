@@ -12,7 +12,7 @@ from tests.fakes.ai_cli import RESEARCH, claude_result, fix, research, story
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_runs_api import ok
-from tests.test_staged_run import agent_input, ai, by_driver, finish  # noqa: F401 (ai is a fixture)
+from tests.test_staged_run import agent_input, ai, budgets, by_driver, finish, stages  # noqa: F401 (ai is a fixture)
 
 
 def margin(gap=5.5) -> Race:
@@ -122,3 +122,17 @@ def test_about_6_seconds_where_the_sheet_says_5_5_is_within_the_stated_rounding_
         w = writing(c)
     assert w["story"] == "Verstappen won by about 6 seconds, and 1:30.0 laps were his rhythm."
     assert w["numbers"]["flagged"] == [] and w["numbers"]["checked"] >= 2 and w["wording"] == [] and fixes(ai) == []  # (the Chair's Benchmark laps count too)
+
+
+def test_a_correction_call_that_hangs_past_the_checks_budget_leaves_the_code_only_fix_and_the_round_still_reaches_review(env, ai, tmp_path):
+    budgets(env[0], tmp_path, checks=3)
+    ai.reply(WRITER_STORY, claude_result(story(text="Verstappen won by 8 seconds. Perez never got close.")))
+    ai.reply(FIX, claude_result(fix(("story", "Verstappen won by 5.5 seconds. Perez never got close."))), delay=60)
+    finish(ai)
+    with ran(env, margin(5.5)) as (c, _):
+        run = ok(c.get("/runs/1"))
+        w = writing(c)
+    assert run["status"] == "needs_review" and stages(run)["checks"]["attempts"] == 1
+    assert w["story"] == "Perez never got close."  # the wrong sentence removed by code, the hung correction ignored
+    assert [(f["figure"], f["outcome"]) for f in w["numbers"]["flagged"]] == [("8 seconds", "removed")]
+    assert [x["owner"] for x in w["numbers"]["log"]] == ["writer"] and "budget" in w["numbers"]["log"][0]["reason"]

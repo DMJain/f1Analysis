@@ -22,7 +22,7 @@ import copy
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import chair, council, datasheet, llm, weekend, writer
+from f1pipeline import chair, council, datasheet, llm, stages, weekend, writer
 
 SECONDS = re.compile(r"(?<![\d.:])(\d+(?:\.\d+)?) ?(?:s|secs?|seconds?)\b")
 LAPTIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2}(?:\.\d+)?)(?![\d:])")
@@ -207,6 +207,9 @@ def run(ctx, inputs: dict) -> dict:
                     "data_sheet": {"file": "data_sheet.json", "sha256": council._sha(inputs["data_sheet"])}}
         try:
             answer = ctx.agent(fix_agent(owner), "numbers", question)
+        except stages.Overrun:  # the stage's budget killed the call: finish with code alone, never fail the round (story 70)
+            log.append({"owner": owner, "reason": "the correction call ran past the checks stage's budget and was stopped: wrong figures are removed"})
+            return {}
         except (llm.CallFailed, llm.InvalidOutput) as exc:
             log.append({"owner": owner, "reason": f"the correction call failed ({type(exc).__name__}: {exc}): wrong figures are removed"})
             return {}
