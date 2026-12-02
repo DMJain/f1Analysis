@@ -1,5 +1,5 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "season": 2018,
  "round": 1,
  "name": "Australian Grand Prix",
@@ -28,6 +28,13 @@
   },
   "breakdown": {
    "mean": 7.5
+  },
+  "why": "Australian Grand Prix one-liner.",
+  "split": {
+   "median": 7.5,
+   "min": 7,
+   "max": 8,
+   "big": false
   }
  },
  "drivers": [
@@ -55,7 +62,9 @@
       "deductions": [],
       "rounded": 7.0
      },
-     "one_liner": null
+     "one_liner": null,
+     "why": null,
+     "split": null
     },
     "race": {
      "status": "rated",
@@ -83,7 +92,14 @@
        }
       }
      },
-     "one_liner": "Lucky with the safety car."
+     "one_liner": "Lucky with the safety car.",
+     "why": "Lucky with the safety car.",
+     "split": {
+      "median": 6.0,
+      "min": 6.0,
+      "max": 6.0,
+      "big": false
+     }
     },
     "weekend": {
      "status": "rated",
@@ -100,7 +116,14 @@
       "deductions": [],
       "rounded": 6.0
      },
-     "one_liner": "Lucky with the safety car."
+     "one_liner": "Lucky with the safety car.",
+     "why": "Lucky with the safety car.",
+     "split": {
+      "median": 6,
+      "min": 5.5,
+      "max": 8,
+      "big": true
+     }
     }
    }
   },
@@ -128,7 +151,14 @@
       "deductions": [],
       "rounded": 7.0
      },
-     "one_liner": null
+     "one_liner": null,
+     "why": null,
+     "split": {
+      "median": 7.0,
+      "min": 7.0,
+      "max": 7.0,
+      "big": false
+     }
     },
     "race": {
      "status": "rated",
@@ -145,7 +175,14 @@
       "deductions": [],
       "rounded": 7.0
      },
-     "one_liner": "Quietly quick."
+     "one_liner": "Quietly quick.",
+     "why": "Quietly quick.",
+     "split": {
+      "median": 7.0,
+      "min": 7.0,
+      "max": 7.0,
+      "big": false
+     }
     },
     "weekend": {
      "status": "rated",
@@ -162,7 +199,14 @@
       "deductions": [],
       "rounded": 7.0
      },
-     "one_liner": "Quietly quick."
+     "one_liner": "Quietly quick.",
+     "why": "Quietly quick.",
+     "split": {
+      "median": 7.0,
+      "min": 7.0,
+      "max": 7.0,
+      "big": false
+     }
     }
    }
   }
@@ -183,37 +227,50 @@
    },
    "breakdown": {
     "mean": 6.5
+   },
+   "why": "force_india had a tidy day.",
+   "split": {
+    "median": 6.5,
+    "min": 6,
+    "max": 7,
+    "big": false
    }
   }
  ],
  "stewarding": [
   {
-   "decision": "5 s time penalty",
-   "verdict": "too_harsh",
+   "decision": "R001",
+   "what": "5 s time penalty",
+   "session": "race",
    "lap": 12,
    "drivers": [
     "perez"
    ],
-   "rules": "Art. 33"
+   "precedents": [
+    {
+     "case": "Monaco 2016: the same move, no penalty",
+     "date": "2016-05-29",
+     "url": "https://www.fia.com/monaco-2016"
+    }
+   ],
+   "verdict": "too_harsh",
+   "merits": "Pérez left a car's width.",
+   "reasoning": "Harsher than past practice for the same move.",
+   "deciding_call": false,
+   "normal_procedure": null,
+   "neutralised": [],
+   "learned_later": "The FIA later clarified the rule."
   }
  ],
- "benchmark": {
-  "decision_points": [],
-  "drivers": [
-   {
-    "subject": "perez",
-    "ceiling": {
-     "range": [
-      2,
-      4
-     ],
-     "lap": 1,
-     "basis": "pace"
-    }
-   }
-  ],
-  "teams": []
- },
+ "benchmark": [
+  {
+   "lap": 14,
+   "who": "perez",
+   "what": "Stayed out under the safety car.",
+   "ideal": "Pit under the safety car: the gap held.",
+   "cost": "one place"
+  }
+ ],
  "sources": [
   {
    "id": "F1",
@@ -228,5 +285,7 @@
     }
    ]
   }
- ]
+ ],
+ "headline": "Pérez gambles on the safety car and the restart splits the field down the middle at Albert Park",
+ "integrity_flag": "A disputed race-control call decided the podium."
 }

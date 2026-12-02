@@ -2,7 +2,7 @@ import { PageHead } from "../../components/PageHead";
 import { Awaits, Sheet, Sheets } from "../../components/Sheet";
 import { Side, Sides, Track } from "../../components/Tracklist";
 import { readSeason, seasonsIndex, type Season } from "../../lib/data";
-import { longDate, plural } from "../../lib/format";
+import { longDate, plural, unscored } from "../../lib/format";
 
 export const metadata = { title: "Races · F1 Analysis" };
 
@@ -20,7 +20,8 @@ export default function Races() {
               <Sheet key={x.season} title={String(x.season)} note={<a href={`/seasons/${x.season}`}>{done.length} of {x.rounds.length} analysed · full calendar</a>}>
                 <Sides single>
                   <Side label={`${x.season} analysed races`}>
-                    {done.map((r) => <Track key={r.round} href={`/rounds/${x.season}-${r.round}`} num={`R${r.round}`} title={r.name} sub={longDate(r.date)} score={r.published!.race_score} />)}
+                    {done.map(({ published: p, ...r }) => <Track key={r.round} href={`/rounds/${x.season}-${r.round}`} num={`R${r.round}`} title={r.name}
+                      note={p!.headline} sub={longDate(r.date)} score={unscored(p!.race_status, p!.race_score) ? undefined : p!.race_score} />)}
                   </Side>
                 </Sides>
               </Sheet>

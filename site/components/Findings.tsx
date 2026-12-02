@@ -28,16 +28,19 @@ const lap = (n: Json | undefined) => (typeof n === "number" ? (n === 0 ? "the st
 function Decision({ d, name }: { d: Obj; name: Names }) {
   const drivers = arr(d.drivers).map((x) => name(String(x)));
   const proc = obj(d.procedure);
-  const effects = arr(d.effects).map(obj);
+  const effects = [...arr(d.effects), ...arr(d.neutralised)].map(obj); // older runs: effects; the Chair: neutralised
   const over = obj(d.overturned);
   return (
     <li className={s.item}>
       <p className={s.lead}>
-        <b>{typeof d.lap === "number" ? `Lap ${d.lap}` : str(d.session) ? words(String(d.session)) : "Decision"}: {str(d.decision) ?? "decision"}</b>
+        <b>{typeof d.lap === "number" ? `Lap ${d.lap}` : str(d.session) ? words(String(d.session)) : "Decision"}: {str(d.what) ?? str(d.decision) ?? "decision"}</b>
         {str(d.verdict) && <span className={`${s.verdict} ${s[String(d.verdict)] ?? ""}`}>{lower(words(String(d.verdict)))}</span>}
       </p>
       {drivers.length > 0 && <p>{drivers.join(" and ")}{str(d.rules) && <> · {d.rules as string}</>}</p>}
       {str(d.description) && <p className={s.note}>{d.description as string}</p>}
+      {str(d.merits) && <p>On the merits: {d.merits as string}</p>}
+      {str(d.reasoning) && <p className={s.note}>{d.reasoning as string}</p>}
+      {d.deciding_call === true && <p>This call decided the result.{str(d.normal_procedure) && ` The normal procedure would have given: ${d.normal_procedure}`}</p>}
       {str(over.original) && <p>Overturned by {String(over.by ?? "appeal")}; originally {String(over.original)}.</p>}
       {str(proc.note) && <p>Procedure {proc.consistent === false ? "not consistent" : "consistent"}: {String(proc.note)}</p>}
       {effects.length > 0 && (
@@ -50,10 +53,12 @@ function Decision({ d, name }: { d: Obj; name: Names }) {
       )}
       {arr(d.precedents).length > 0 && (
         <ul className={s.sub}>
-          {arr(d.precedents).map(obj).map((p, i) => <li key={i}>Precedent{p.season ? ` (${p.season})` : ""}: {String(p.description ?? p.ref ?? "")}</li>)}
+          {arr(d.precedents).map(obj).map((p, i) => <li key={i}>Precedent{p.season ? ` (${p.season})` : ""}: {String(p.case ?? p.description ?? p.ref ?? "")}</li>)}
         </ul>
       )}
-      {rest(d, ["decision", "verdict", "lap", "drivers", "rules", "description", "procedure", "effects", "precedents", "overturned", "cites", "session", "kind", "source", "applied", "panel", "incident"])}
+      {str(d.learned_later) && <p>Learned later: {d.learned_later as string}</p>}
+      {rest(d, ["decision", "what", "verdict", "lap", "drivers", "rules", "description", "procedure", "effects", "neutralised", "precedents", "overturned", "cites",
+        "session", "kind", "source", "applied", "panel", "incident", "merits", "reasoning", "deciding_call", "normal_procedure", "learned_later", "urls"])}
     </li>
   );
 }
@@ -86,7 +91,24 @@ function Subject({ x, label }: { x: Obj; label: string }) {
   );
 }
 
+// The Chair's Benchmark (council runs): where the ideal call differed from what happened, lap by lap.
+function Divergences({ items, name }: { items: Obj[]; name: Names }) {
+  return (
+    <ul className={s.list}>
+      {items.map((d, i) => (
+        <li key={i} className={s.item}>
+          <p><b>{words(lap(d.lap) ?? "the race")} · {name(String(d.who))}:</b> {String(d.what ?? "")}</p>
+          <p>Should have: {String(d.ideal ?? "")}{str(d.cost) && <span className={s.note}> (cost: {String(d.cost)})</span>}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Benchmark({ bench, name }: { bench: Json; name: Names }) {
+  if (Array.isArray(bench)) {
+    return bench.length ? <Divergences items={bench.map(obj)} name={name} /> : <Awaits>The Benchmark found nothing to change in this race.</Awaits>;
+  }
   const b = obj(bench);
   const points = arr(b.decision_points).map(obj);
   const drivers = arr(b.drivers).map(obj).filter((x) => x.ceiling || arr(x.divergences).length);

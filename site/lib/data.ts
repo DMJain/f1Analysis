@@ -1,4 +1,4 @@
-// The site's only input: the published JSON export (schema_version 1) the pipeline writes on publish.
+// The site's only input: the published JSON export (schema_version 2; 1 still renders) the pipeline writes on publish.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Json, SeasonViewData } from "@f1/ui";
@@ -24,19 +24,24 @@ export type Review = {
   override?: { score: number; reason: string };
   eye_test?: { value: number; reason: string };
 };
-export type Rating = { status: string; score: number | null; confidence: string | null; breakdown: { review?: Review } & Record<string, Json>; one_liner: string | null };
+// Fields added in schema 2 are optional: an older export lacks them, a newer one has null where a run never made them.
+export type Split = { median: number; min: number; max: number; big: boolean };
+export type Rating = { status: string; score: number | null; confidence: string | null; breakdown: { review?: Review } & Record<string, Json>; one_liner: string | null;
+  why?: string | null; split?: Split | null };
 export type Driver = { driver: string; name: string; team: string | null; confidence: string | null; one_liner: string | null; paragraph: string | null; sessions: Record<string, Rating> };
 export type Team = Rating & { team: string; paragraph: string | null; categories: Record<string, Json> };
 export type Round = {
   season: number; round: number; name: string; date: string; circuit: string; locality?: string; country: string; version: number; data_confidence: string | null;
+  headline?: string | null; integrity_flag?: string | null;
   framework: { doc_sha256: string; numbers_sha256: string };
   race: { status: string | null; score: number | null; confidence: string | null; one_liner: string | null; story: string | null;
-    categories: Record<string, { score: number; note?: string; one_liner: string | null }> | null; breakdown: Json };
+    categories: Record<string, { score: number; note?: string; one_liner: string | null }> | null; breakdown: Json; split?: Split | null };
   drivers: Driver[]; teams: Team[]; stewarding: Json[]; benchmark: Json;
   sources: { id: string; kind: string; statement: string; tier: number; sources: { url: string; outlet?: string }[] }[];
 };
 export type Season = { season: number; rounds: { round: number; name: string; date: string; circuit: string; country: string;
-  published: { version: number; race_score: number | null; data_confidence: string | null } | null }[]; view: SeasonViewData };
+  published: { version: number; race_score: number | null; data_confidence: string | null; race_status?: string | null; headline?: string | null } | null }[];
+  view: SeasonViewData };
 export type Entry = { season: number; round: number; race: string; team?: string; status: string | null; score: number | null; one_liner: string | null };
 export type Link = { from: string; to: string; season: number };
 

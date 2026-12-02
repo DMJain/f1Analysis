@@ -1,4 +1,5 @@
 import { shortName, type Season } from "../lib/data";
+import { unscored } from "../lib/format";
 import { Awaits } from "./Sheet";
 import { Pending, Side, Sides, Track } from "./Tracklist";
 
@@ -11,7 +12,8 @@ export function Calendar({ season, short = false }: { season: Season; short?: bo
   const side = (label: string, rounds: Season["rounds"]) => (
     <Side label={label}>
       {rounds.map((r) => r.published
-        ? <Track key={r.round} href={`/rounds/${season.season}-${r.round}`} num={pad(r.round)} title={name(r.name)} score={r.published.race_score} />
+        ? <Track key={r.round} href={`/rounds/${season.season}-${r.round}`} num={pad(r.round)} title={name(r.name)} note={r.published.headline}
+            score={unscored(r.published.race_status, r.published.race_score) ? undefined : r.published.race_score} />
         : <Pending key={r.round} num={pad(r.round)} title={name(r.name)} />)}
     </Side>
   );

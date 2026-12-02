@@ -4,7 +4,7 @@ import { Awaits, Sheet, Sheets } from "../components/Sheet";
 import { Actions, Button, FoldHead, Lede, Meta, Plate, Plates, Score, Tape, Title } from "../components/Tape";
 import { Calendar } from "../components/Calendar";
 import { read, readSeason, seasonsIndex, shortName, type Round, type Season } from "../lib/data";
-import { fmt, longDate, opening, plural, scoreOf } from "../lib/format";
+import { longDate, opening, plural, raceText } from "../lib/format";
 import s from "./home.module.css";
 
 export default function Home() {
@@ -26,10 +26,10 @@ export default function Home() {
         label={race ? `Latest analysed race: ${race.season} ${race.name}` : "F1 Analysis"}
         spine={race ? [shortName(race.name), `Season ${race.season}`] : ["F1 Analysis", "Since 2010"]}
         front={race ? <>
-          <Title>{race.name}</Title>
-          <Meta>The latest analysed race · Round {race.round} · {longDate(race.date)} · {race.circuit}</Meta>
+          {race.headline ? <Title long={race.headline.length > 32}>{race.headline}</Title> : <Title>{race.name}</Title>}
+          <Meta>The latest analysed race{race.headline && `: ${race.name}`} · Round {race.round} · {longDate(race.date)} · {race.circuit}</Meta>
           <Plates>
-            <Plate tone="hl" label="Race" value={race.race.status === "rated" ? fmt(scoreOf(race.race)) : race.race.status ?? "NR"} />
+            <Plate tone="hl" label="Race" value={raceText(race.race)} />
             <Plate label="Drivers rated" value={race.drivers.length} />
             <Plate tone="plain" label="Data" value={race.data_confidence ?? "unknown"} />
           </Plates>
@@ -65,9 +65,9 @@ export default function Home() {
       <Sheets cols={2}>
         <Sheet title="How we rate, in 30 seconds">
           <ol className={s.steps}>
-            <li><b>1</b>Every driver starts from the result they actually controlled. Luck is taken out both ways.</li>
-            <li><b>2</b>Points are added for beating the expected result, and taken off for mistakes, by fault and impact.</li>
-            <li><b>3</b>Every score opens up to show its working and its sources. Owner overrides are shown with their reasons.</li>
+            <li><b>1</b>Every driver is judged on what they did with the car they had. Luck is taken out both ways.</li>
+            <li><b>2</b>Five AI reviewers score each drive on their own; the score is the median, the middle of their views. When they disagree a lot, it says so.</li>
+            <li><b>3</b>Every score opens up to show its reason, its working and its sources. Owner overrides are shown with their reasons.</li>
           </ol>
           <Actions><Button ghost href="/methodology">Read the method</Button></Actions>
         </Sheet>

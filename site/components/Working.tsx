@@ -1,5 +1,5 @@
 import { Icons, Value, words, type Json } from "@f1/ui";
-import type { Rating, Review } from "../lib/data";
+import type { Rating, Review, Split } from "../lib/data";
 import { fmt, statusText } from "../lib/format";
 import { Score } from "./Tape";
 import { TeamStripe } from "./Tracklist";
@@ -47,14 +47,29 @@ export function Owner({ review, session }: { review?: Review; session?: string }
   );
 }
 
-// One score's working: bars to exact length, the confidence, and every figure behind it.
+// A council split: the reviewers far apart on a score (the export says when, at the numbers file's threshold).
+const range = (sp: Split) => `council split ${sp.min}–${sp.max}`;
+export function SplitNote({ split, explain = false }: { split?: Split | null; explain?: boolean }) {
+  if (!split?.big) return null;
+  return (
+    <span className={s.split}>
+      <b>{range(split)}</b>
+      {explain && <> · The reviewers disagreed by {split.max - split.min} points on this one. The score is the middle of their views (the median), not one they all shared.</>}
+    </span>
+  );
+}
+
+// One score's working: its why, any council split, bars to exact length (older runs), the confidence, and every figure behind it.
 export function Working({ title, rating, extra }: { title: string; rating: Rating; extra?: Record<string, Json> }) {
   const { review, ...rest } = rating.breakdown;
   const ps = rating.status === "rated" ? parts(rest, rating.score, review) : [];
   const neutral = list(rest.neutralisations);
+  const why = rating.why ?? rating.one_liner;
   return (
     <section className={s.working} aria-label={`${title} working`}>
       <h4>{title} <span>{statusText(rating)}</span></h4>
+      {why && <p className={s.line}>{why}</p>}
+      <SplitNote split={rating.split} explain />
       {ps.length > 0 && (
         <ol className={s.bars}>
           {ps.map((p, i) => (
@@ -79,9 +94,9 @@ export function Working({ title, rating, extra }: { title: string; rating: Ratin
 }
 
 // A tracklist row that opens in place: identity on the left, the score on the right as the toggle.
-export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLiner, owner, open = false, children }: {
+export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLiner, split, owner, open = false, children }: {
   team?: string | null; name: string; href?: string; teamHref?: string; teamLabel?: string; score: number | null; oneLiner?: string | null;
-  owner?: React.ReactNode; open?: boolean; children: React.ReactNode;
+  split?: Split | null; owner?: React.ReactNode; open?: boolean; children: React.ReactNode;
 }) {
   return (
     <li className={s.rated}>
@@ -93,6 +108,7 @@ export function RatedRow({ team, name, href, teamHref, teamLabel, score, oneLine
             {teamLabel && <>{" "}<span className={s.team}>{teamHref ? <a href={teamHref}>{teamLabel}</a> : teamLabel}</span></>}
           </p>
           {oneLiner && <p className={s.line}>{oneLiner}</p>}
+          <SplitNote split={split} />
           {owner}
         </div>
       </div>

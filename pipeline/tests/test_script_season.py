@@ -149,3 +149,10 @@ def test_an_older_run_opens_read_only_its_review_screens_publish_and_script_work
     detail = read(config, "rounds/2018-2.json")
     assert detail["race"]["story"] == "OLD-STORY." and detail["teams"][0]["team"] == "red_bull" and detail["stewarding"][0]["id"] == "S1"
     assert detail["benchmark"]["drivers"][0]["subject"] == "leclerc"
+    # what the removed judges never made is absent, not an error
+    assert detail["integrity_flag"] is None and detail["race"]["split"] is None and detail["teams"][0]["split"] is None
+    assert by_session(detail, "verstappen", "race")["split"] is None and by_session(detail, "verstappen", "race")["why"] == "OLD-RACE-LINE"
+
+
+def by_session(detail, driver, session):
+    return next(d for d in detail["drivers"] if d["driver"] == driver)["sessions"][session]
