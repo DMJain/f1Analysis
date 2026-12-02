@@ -33,3 +33,18 @@
   - a sprint weekend scored per session
   - an innocent lap-1 DNF (race NR, weekend judged on qualifying)
   - members never receive each other's scores (asserted on the prompts the fake CLI received)
+
+## Comments
+
+Implemented on branch ticket-07-council. Decisions (owner away):
+- **"Two members failing fails the run"**: the spec's rule is "fewer than three successful members fails". With five members two failures leave three, so the tests cover both sides: two failing members still finish (3 left), three failing fail the run at the council stage (resumable; members that succeeded are reused on resume). `council.min_members: 3` is in framework.yaml.
+- **Failing twice**: a CLI failure (CallFailed) is retried once; an InvalidOutput already means two rejected answers (the runner retries schema/structure once), so the member is dropped. Structure errors (a driver, team or ranking missing, an NR cell without its reason) go through the runner; the rule checks (§11 NR, occasion, evidence IDs, teammate note) are code checks with one send-back, then the subject is dropped for that member.
+- **NR reasons** are an enum: `did_not_start` or `few_green_flag_laps` (the §11 cases code can check). few_green_flag_laps needs green-flag share under `mechanical_dnf_min_distance` (0.25, already in the numbers file) and no fault share > 0 in the incident ledger; never allowed for qualifying. did_not_start needs the session's classification to show it (or no lap time in qualifying, or no classification row). The weekend is NR only when every session is NR. "No readable pace" (§11) is not offered: code can't check it.
+- **Occasion** is per driver, bound `council.occasion_max` (0.5), non-zero and named; not schema-bounded so a violation is a rule send-back, not a member failure.
+- **Median** is the plain median (an even count gives the mean of the middle two, e.g. 7.75): not rounded to half points; the Chair (ticket 08) sets the final half-point score. Status is NR when more members gave NR than a score.
+- **Outliers**: strictly more than `council.outlier_distance` (1.5) from the first median. The re-check input has the member's own score and its own reasoning (its driver/team/race entry) and the data sheet file; no median, no direction, no other score. An unanswered flagged score is kept (logged); a failed re-check call keeps the member's scores. One re-check round only.
+- **Big split**: `spread >= council.big_split` (1.5) sets `split: true`. `council.chair_bound: 0.5` is in framework.yaml for ticket 08.
+- **Blindness and the round folder**: the council and outlier_recheck stage outputs are NOT written to the round folder (new `Stage(folder=False)`), so no member reading files can find another's scores. The Chair stage should write what it needs (anonymised) itself.
+- **Why before the Chair**: each rating's one_liner is the why of the member closest to the median (an NR row: a member who gave NR); `breakdown.why_from` names it.
+- **Teams and the race** are now saved as ratings (team: subject = team id, session "race"; race: subject "race", session "race"), so /runs/{id}/teams and /race return them; the race story stays empty until the Writer.
+- The voice guide (`voice.md`) and the active calibration notes (`calibration_notes.json`) are copied into the round folder by the council stage.

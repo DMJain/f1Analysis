@@ -1,0 +1,226 @@
+"""Pipeline API seam: the five-member council and its aggregation (spec: Council output, Aggregation; stories 35-45, 52-55;
+framework §1, §9, §9.1, §11; ADR 0004), end to end through the run API with the fake AI CLI.
+
+Five members score the whole round blind to each other; code checks what it can, takes the median per score, keeps the
+spread, and sends a member's outliers back for one blind re-check.
+"""
+
+import json
+
+from tests.fakes.ai_cli import COUNCIL, MEMBERS, RECHECK, SIX, claude_result, council, member, recheck, recheck_of, research
+from tests.fakes.ai_cli import RESEARCH
+from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
+from tests.test_compute import Race, ran
+from tests.test_data_sheet import sprint
+from tests.test_runs_api import ok
+from tests.test_staged_run import agent_input, ai, by_driver, finish, stages  # noqa: F401 (ai is a fixture)
+
+
+def scores(ai, by_member: dict, **kw):
+    """Record one reply per member: by_member = {member: {driver: score or {session: score}}}; kw go to every reply."""
+    for m in MEMBERS:
+        ai.reply(member(m), claude_result(council(SIX, **kw, **by_member.get(m, {}))))
+
+
+def weekend(drivers, d):
+    return drivers[d]["sessions"]["weekend"]
+
+
+def test_the_median_of_five_members_is_the_score_and_min_max_and_each_members_score_are_kept(env, ai):
+    scores(ai, {"analyst": {"verstappen": 7}, "racer": {"verstappen": 7.5}, "engineer": {"verstappen": 8}, "fan": {"verstappen": 8},
+                "bias_auditor": {"verstappen": 8.5}})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        drivers = by_driver(c)
+        run = ok(c.get("/runs/1"))
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "save"]
+    w = weekend(drivers, "verstappen")
+    assert w["score"] == 8 and w["status"] == "rated"
+    b = w["breakdown"]
+    assert (b["median"], b["min"], b["max"], b["spread"], b["split"]) == (8, 7, 8.5, 1.5, True)
+    assert b["council"] == {"analyst": 7, "racer": 7.5, "engineer": 8, "fan": 8, "bias_auditor": 8.5}
+    assert b["rechecks"] == {} and b["dropped"] == []
+    p = weekend(drivers, "perez")["breakdown"]
+    assert (p["median"], p["spread"], p["split"]) == (6.5, 0, False)
+    assert set(drivers["verstappen"]["sessions"]) == {"qualifying", "race", "weekend"}  # sessions judged separately
+
+
+def test_a_member_failing_twice_is_dropped_with_a_note_and_the_even_median_is_the_mean_of_the_middle_two(env, ai):
+    for _ in range(2):
+        ai.reply(member("racer"), "", exit_code=1, stderr="the CLI crashed", once=True)
+    scores(ai, {"analyst": {"verstappen": 7}, "engineer": {"verstappen": 7.5}, "fan": {"verstappen": 8}, "bias_auditor": {"verstappen": 9}})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        drivers = by_driver(c)
+        run = ok(c.get("/runs/1"))
+    assert run["status"] == "needs_review"
+    b = weekend(drivers, "verstappen")["breakdown"]
+    assert weekend(drivers, "verstappen")["score"] == 7.75
+    assert (b["median"], b["min"], b["max"]) == (7.75, 7, 9)
+    assert set(b["council"]) == {"analyst", "engineer", "fan", "bias_auditor"}
+    assert [d["member"] for d in b["dropped"]] == ["racer"] and "the CLI crashed" in b["dropped"][0]["reason"]
+    racer = [c for c in ai.calls if member("racer") in c["stdin"]]
+    assert len(racer) == 2
+
+
+def test_two_members_failing_still_leaves_three_but_three_failing_fails_the_run_at_the_council_and_resume_redoes_only_them(env, ai):
+    for m in ("racer", "fan", "engineer"):
+        for _ in range(2):
+            ai.reply(member(m), "", exit_code=1, stderr="the CLI crashed", once=True)
+    finish(ai)
+
+    def stopped(c, run):
+        assert run["status"] == "failed" and "2 of 5 council members succeeded" in run["error"]
+        assert stages(run)["council"]["status"] == "failed" and stages(run)["save"]["status"] == "pending"
+        ok(c.post("/runs/1/resume"))
+
+    with ran(env, Race(), stopped=stopped) as (c, _):
+        assert len(by_driver(c)) == len(SIX)
+    assert len([c for c in ai.calls if member("analyst") in c["stdin"]]) == 1  # its saved answer was reused on resume
+    assert len([c for c in ai.calls if member("racer") in c["stdin"]]) == 3
+
+
+def test_two_failing_members_leave_three_and_the_run_finishes(env, ai):
+    for m in ("racer", "fan"):
+        for _ in range(2):
+            ai.reply(member(m), "", exit_code=1, stderr="the CLI crashed", once=True)
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        b = weekend(by_driver(c), "verstappen")["breakdown"]
+    assert set(b["council"]) == {"analyst", "engineer", "bias_auditor"} and len(b["dropped"]) == 2
+
+
+def test_an_outlier_re_checks_blind_and_its_new_score_moves_the_median(env, ai):
+    ai.reply(recheck_of("bias_auditor"), claude_result(recheck(("driver", "verstappen", "weekend", 6.5))))
+    scores(ai, {"analyst": {"verstappen": 6.5}, "racer": {"verstappen": 6.5}, "engineer": {"verstappen": 7}, "fan": {"verstappen": 7},
+                "bias_auditor": {"verstappen": 9.5}})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        b = weekend(by_driver(c), "verstappen")["breakdown"]
+    assert b["council"]["bias_auditor"] == 6.5 and b["median"] == 6.5 and (b["min"], b["max"]) == (6.5, 7)
+    assert b["first"]["bias_auditor"] == 9.5
+    assert b["rechecks"]["bias_auditor"]["before"] == 9.5 and b["rechecks"]["bias_auditor"]["after"] == 6.5
+    [call] = [c for c in ai.calls if RECHECK in c["stdin"]]  # only the outlier's member re-checks, in one call
+    asked = agent_input(call)
+    assert asked["member"] == "bias_auditor"
+    assert [(s["subject"], s["session"], s["score"]) for s in asked["scores"]] == [("verstappen", x, 9.5) for x in ("qualifying", "race", "weekend")]
+    assert all(s["your_reasoning"]["driver"] == "verstappen" for s in asked["scores"])  # its own reasoning, nobody else's
+    assert "median" not in json.dumps(asked)
+
+
+def test_members_never_receive_each_others_scores_or_reasons(env, ai):
+    token = lambda m: f"WHY-OF-{m.upper()}"
+    ai.reply(recheck_of("fan"), claude_result(recheck(("driver", "perez", "race", 6.5))))
+    for m in MEMBERS:
+        ai.reply(member(m), claude_result(council(SIX, why={d: f"{token(m)} (D001)." for d in SIX}, perez={"race": 9.5} if m == "fan" else 6.5)))
+    finish(ai)
+    with ran(env, Race()):
+        pass
+    calls = [c for c in ai.calls if COUNCIL in c["stdin"] or RECHECK in c["stdin"]]
+    assert len(calls) == 6
+    for c in calls:
+        own = next(m for m in MEMBERS if member(m) in c["stdin"] or recheck_of(m) in c["stdin"])
+        assert not [m for m in MEMBERS if m != own and token(m) in c["stdin"]]
+        assert "council.json" not in c["stdin"]
+
+
+def test_an_nr_for_a_research_gap_is_sent_back_once_then_that_members_score_for_the_driver_is_dropped(env, ai):
+    gap = council(SIX, nr={"leclerc": {"race": "few_green_flag_laps", "weekend": "few_green_flag_laps"}})  # he ran every lap
+    ai.reply(member("racer"), claude_result(gap), once=True)
+    ai.reply(member("racer"), claude_result(gap), once=True)
+    scores(ai, {})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        drivers = by_driver(c)
+    racer = [c for c in ai.calls if member("racer") in c["stdin"]]
+    assert len(racer) == 2 and any("leclerc" in r for r in agent_input(racer[1])["rejected"])
+    w = weekend(drivers, "leclerc")
+    assert w["status"] == "rated" and "racer" not in w["breakdown"]["council"] and len(w["breakdown"]["council"]) == 4
+    assert "racer" in weekend(drivers, "perez")["breakdown"]["council"]  # only that driver is dropped for the member
+
+
+def test_an_occasion_of_one_point_is_rejected_and_a_corrected_answer_is_kept(env, ai):
+    ai.reply(member("fan"), claude_result(council(SIX, verstappen=9, occasion={"verstappen": (1, "first win")})), once=True)
+    ai.reply(member("fan"), claude_result(council(SIX, verstappen=8.5, occasion={"verstappen": (0.5, "first win on merit")})), once=True)
+    scores(ai, {})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        b = weekend(by_driver(c), "verstappen")["breakdown"]
+    fan = [c for c in ai.calls if member("fan") in c["stdin"]]
+    assert len(fan) == 2 and any("occasion" in r for r in agent_input(fan[1])["rejected"])
+    assert b["council"]["fan"] == 8.5
+
+
+def test_evidence_ids_must_exist_and_a_teammate_ranked_ahead_is_not_scored_below_without_a_note(env, ai):
+    bad = council(SIX, evidence={"albon": ("D999", "D001")}, ranking=["perez", "verstappen", "leclerc", "sainz", "albon", "sargeant"],
+                  perez=6, verstappen=8)
+    ai.reply(member("engineer"), claude_result(bad), once=True)
+    ai.reply(member("engineer"), claude_result(bad), once=True)
+    scores(ai, {})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        drivers = by_driver(c)
+    engineer = [c for c in ai.calls if member("engineer") in c["stdin"]]
+    rejected = " ".join(agent_input(engineer[1])["rejected"])
+    assert "D999" in rejected and "perez" in rejected
+    assert "engineer" not in weekend(drivers, "albon")["breakdown"]["council"]
+    assert "engineer" not in weekend(drivers, "perez")["breakdown"]["council"]
+    assert "engineer" in weekend(drivers, "leclerc")["breakdown"]["council"]
+
+
+def test_a_sprint_weekend_is_scored_per_session(env, ai):
+    for m in MEMBERS:
+        ai.reply(member(m), claude_result(council(SIX, sprint=True, verstappen={"qualifying": 9, "sprint": 7, "race": 8, "weekend": 8})))
+    finish(ai)
+    before = sprint(2021, list(SIX), {d: i + 1 for i, d in enumerate(SIX)})
+    with ran(env, Race(season=2021), before) as (c, _):
+        v = by_driver(c)["verstappen"]["sessions"]
+    assert {s: v[s]["score"] for s in v} == {"qualifying": 9, "sprint": 7, "race": 8, "weekend": 8}
+    asked = agent_input([c for c in ai.calls if member("analyst") in c["stdin"]][0])
+    assert asked["sessions"] == ["qualifying", "sprint", "race", "weekend"]
+
+
+def test_an_innocent_lap_1_dnf_is_nr_for_the_race_and_the_weekend_is_judged_on_qualifying(env, ai):
+    race = Race()
+    race.times["sargeant"] = race.times["sargeant"][:1]
+    hit = {"lap": 1, "drivers": ["albon", "sargeant"], "what": "Albon hit Sargeant at turn 1",
+           "fault": [{"driver": "albon", "percent": 100}, {"driver": "sargeant", "percent": 0}], "source": "https://www.fia.com/decision.pdf"}
+    ai.reply(RESEARCH, claude_result(research(incidents=[hit])))
+    for m in MEMBERS:
+        ai.reply(member(m), claude_result(council(SIX, nr={"sargeant": {"race": "few_green_flag_laps"}}, sargeant={"qualifying": 7, "weekend": 6.5})))
+    finish(ai)
+    with ran(env, race) as (c, _):
+        s = by_driver(c)["sargeant"]["sessions"]
+    assert (s["race"]["status"], s["race"]["score"]) == ("NR", None)
+    assert s["race"]["breakdown"]["nr_reason"] == "few_green_flag_laps"
+    assert (s["qualifying"]["score"], s["weekend"]["status"], s["weekend"]["score"]) == (7, "rated", 6.5)
+    assert not [c for c in ai.calls if '"rejected"' in c["stdin"] and COUNCIL in c["stdin"]]  # §11 allows it: nothing sent back
+
+
+def test_an_nr_for_a_lap_1_exit_the_driver_caused_is_rejected_they_are_rated(env, ai):
+    race = Race()
+    race.times["sargeant"] = race.times["sargeant"][:1]
+    hit = {"lap": 1, "drivers": ["albon", "sargeant"], "what": "Sargeant hit Albon at turn 1",
+           "fault": [{"driver": "sargeant", "percent": 70}, {"driver": "albon", "percent": 30}], "source": "https://www.fia.com/decision.pdf"}
+    ai.reply(RESEARCH, claude_result(research(incidents=[hit])))
+    nr = council(SIX, nr={"sargeant": {"race": "few_green_flag_laps"}})
+    ai.reply(member("analyst"), claude_result(nr), once=True)
+    ai.reply(member("analyst"), claude_result(council(SIX, sargeant={"race": 3})), once=True)
+    scores(ai, {}, sargeant={"race": 3})
+    finish(ai)
+    with ran(env, race) as (c, _):
+        s = by_driver(c)["sargeant"]["sessions"]["race"]
+    analyst = [c for c in ai.calls if member("analyst") in c["stdin"]]
+    assert any("at fault in I001" in r for r in agent_input(analyst[1])["rejected"])
+    assert (s["status"], s["score"]) == ("rated", 3) and s["breakdown"]["council"]["analyst"] == 3
+
+
+def test_teams_and_the_race_get_council_scores_too(env, ai):
+    scores(ai, {"analyst": {"teams": {"ferrari": 8}}, "racer": {"teams": {"ferrari": 9}}, "engineer": {"race": 7}})
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        teams = {t["team"]: t for t in ok(c.get("/runs/1/teams"))["teams"]}
+        race = ok(c.get("/runs/1/race"))
+    assert set(teams) == {"red_bull", "ferrari", "williams"}
+    assert teams["ferrari"]["score"] == 6.5 and teams["ferrari"]["breakdown"]["max"] == 9
+    assert race["score"] == 6.5 and race["breakdown"]["council"]["engineer"] == 7

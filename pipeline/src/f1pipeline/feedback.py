@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from f1pipeline import runs
 
 FIELDS = ("score", "one_liner", "paragraph")
-COUNCIL = "council"  # the agent behind every score and its why (council.member)
+COUNCIL = "council"  # the agent behind every score and its why: all five members (council.member)
 SCOPE = ("agent", "circuit", "team", "driver")
 
 FEEDBACK_NOTE = """
@@ -76,8 +76,8 @@ def history(conn, run_id: int) -> list[dict]:
 def behind(f: dict, agent: str, subject: str) -> bool:
     """Is (agent, subject) the call behind feedback f's item?
 
-    shortcut: the tracer's one council call writes every score and its why, so it is behind all of them; feedback per
-    subject (all members, that subject only, then the Chair) comes with the full council."""
+    shortcut: each member's one council call writes every score and its why, so all five are behind every item; feedback
+    per subject (all members, that subject only, then the Chair) comes with ticket 10 (council.score takes a subset)."""
     return not f["fact"] and agent == COUNCIL  # a fact: research checks it instead
 
 

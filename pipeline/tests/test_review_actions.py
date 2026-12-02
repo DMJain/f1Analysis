@@ -42,15 +42,17 @@ def test_an_override_needs_a_reason_keeps_the_original_and_shows_both(env, ai):
     review = v["breakdown"]["review"]
     assert review["computed"] == {"status": "rated", "score": 8.5}
     assert review["override"] == {"score": 6, "reason": "he was lucky the safety car came", "check": None}
-    assert v["breakdown"]["council"] == {"analyst": 8.5}  # the council's breakdown is still all there
+    assert v["breakdown"]["council"] == {m: 8.5 for m in ("analyst", "racer", "engineer", "fan", "bias_auditor")}  # the council's breakdown is still all there
     assert [(a["action"], a["old"], a["new"]) for a in actions] == [("override", 8.5, 6)]
 
 
 def test_the_eye_test_moves_a_rated_score_by_at_most_one_with_a_reason_and_is_clamped(env, ai):
-    ai.reply(COUNCIL, claude_result(council(SIX, nr={"sainz": "hit on lap 1, not at fault"}, perez=7, verstappen=9.5)))
+    ai.reply(COUNCIL, claude_result(council(SIX, nr={"sainz": {s: "did_not_start" for s in ("qualifying", "race", "weekend")}}, perez=7, verstappen=9.5)))
     finish(ai)
     perez = {"kind": "driver", "subject": "perez", "session": "weekend"}
-    with ran(env, Race()) as (c, _):
+    race = Race()  # sainz drove no session
+    race.times["sainz"], race.quali["sainz"], race.result_status["sainz"] = [], {}, "Did not start"
+    with ran(env, race) as (c, _):
         assert act(c, **perez, action="eye_test", value=1.5, reason="x").status_code == 422
         assert act(c, **perez, action="eye_test", value=0.3, reason="x").status_code == 422
         assert act(c, **perez, action="eye_test", value=1).status_code == 422  # no reason
@@ -86,7 +88,8 @@ def test_editing_text_changes_only_that_field_records_old_and_new_and_reruns_not
 
 
 def test_actions_carry_forward_into_a_rerun_and_an_override_whose_underlying_value_changed_is_marked_check(env, ai):
-    ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8)), once=True)
+    for _ in range(5):  # the five members' first run
+        ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8)), once=True)
     ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8.5)))
     finish(ai)
     perez = {"kind": "driver", "subject": "perez", "session": "weekend"}
@@ -125,7 +128,8 @@ def test_an_action_on_a_published_run_goes_to_a_new_version_and_compare_shows_th
 
 
 def test_rerunning_one_driver_makes_a_partial_version_that_copies_the_data_sheet_and_reruns_the_council(env, ai):
-    ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8)), once=True)
+    for _ in range(5):  # the five members' first run
+        ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8)), once=True)
     ai.reply(COUNCIL, claude_result(council(SIX, verstappen=8.5)))  # the re-run scores him higher
     finish(ai)
     with ran(env, Race()) as (c, _):
@@ -137,9 +141,9 @@ def test_rerunning_one_driver_makes_a_partial_version_that_copies_the_data_sheet
         sheets = [ok(c.get(f"/runs/{i}/data-sheet")) for i in (1, run["id"])]
         data = ok(c.get(f"/runs/{run['id']}/data"))
     assert (run["version"], run["reason"], run["parent_run_id"]) == (2, "partial", 1)
-    # shortcut: the tracer's one council call scores every driver, so the whole call re-runs; the data sheet is copied
-    assert len(council_calls(ai)) == 2 and sheets[0] == sheets[1] and data
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "save": 1}
+    # shortcut: each member's one call scores every driver, so the whole council re-runs (ticket 10 narrows it); the data sheet is copied
+    assert len(council_calls(ai)) == 10 and sheets[0] == sheets[1] and data
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "outlier_recheck": 1, "save": 1}
     assert after["verstappen"]["sessions"]["weekend"]["score"] == 8.5 and before["verstappen"]["sessions"]["weekend"]["score"] == 8
     assert {d: r for d, r in after.items() if d != "verstappen"} == {d: r for d, r in before.items() if d != "verstappen"}
     assert run["data_confidence"] == ok(c.get("/runs/1"))["data_confidence"]
@@ -156,4 +160,4 @@ def test_rerunning_after_the_framework_doc_changed_records_the_new_fingerprint_a
         first = ok(c.get("/runs/1"))
     assert run["doc_sha256"] != first["doc_sha256"] and run["numbers_sha256"] == first["numbers_sha256"]
     assert "mixes two framework versions" in run["warning"] and first["warning"] is None
-    assert len(council_calls(ai)) == 2
+    assert len(council_calls(ai)) == 10

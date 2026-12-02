@@ -19,6 +19,13 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
   checks: 30
   save: 30
 
+council:                     # spec: Aggregation, Chair; §1 Occasion
+  outlier_distance: 1.5      # a member further than this from the median re-checks that score (strictly more than)
+  big_split: 1.5             # max - min at or above this is a council split, shown on the review and the site
+  chair_bound: 0.5           # the Chair may go this far beyond the council's range, naming a fact ID
+  occasion_max: 0.5          # §1: occasion moves a score by at most this, either way, and must be named
+  min_members: 3             # fewer successful members than this fails the run at the council stage
+
 ceiling_caps:                # §9, race ratings only, against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
   at: 9.5                    # flawless at the Ceiling
   below: 9                   # near-flawless, a margin left

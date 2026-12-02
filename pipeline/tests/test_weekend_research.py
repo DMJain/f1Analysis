@@ -53,7 +53,7 @@ def test_the_research_stage_runs_after_the_data_sheet_with_the_sheet_its_missing
 
     with ran(env, Race(season=2010), queued=queued) as (c, _):
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "save"]
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "save"]
     assert run["stages"][2]["budget_s"] == 240  # spec: 4 minutes
     [call] = research_calls(ai)
     asked = agent_input(call)

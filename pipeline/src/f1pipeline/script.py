@@ -15,7 +15,7 @@ def write(config, conn, run_id: int) -> dict:
     run = runs.get_run(conn, run_id)
     if run["status"] not in EXPORTABLE:
         raise runs.Refused(409, f"run {run_id} is {run['status']}; export the script of a reviewed run")
-    # shortcut: a council run has no race rating or story until the Writer stage exists; the script says so
+    # shortcut: a council run has no race story until the Writer stage exists; the script says so
     rt = readers.race(conn, run_id) or {"status": "not in this run", "score": None, "one_liner": None, "story": None}
     s, rnd = run["season"], run["round"]
     info = conn.execute("SELECT name FROM rounds WHERE season = ? AND round = ?", (s, rnd)).fetchone()

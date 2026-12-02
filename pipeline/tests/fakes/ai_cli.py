@@ -76,11 +76,52 @@ TWO = ("alonso", "vettel")  # tests.test_runs_api.record_round's grid
 SIX = ("verstappen", "perez", "leclerc", "sainz", "albon", "sargeant")  # tests.test_compute.Race's grid
 
 
-def council(drivers=SIX, nr=None, why=None, **scores) -> dict:
-    """A council member's reply: every driver rated (default 6.5) with a why; nr = {driver: §11 reason} scores NR."""
-    nr, why = nr or {}, why or {}
-    return {"drivers": [{"driver": d, "status": "NR" if d in nr else "rated", "score": None if d in nr else scores.get(d, 6.5),
-                         "nr_reason": nr.get(d), "why": why.get(d, f"{d.title()} did what the car allowed (D001).")} for d in drivers]}
+TEAM = {"verstappen": "red_bull", "perez": "red_bull", "leclerc": "ferrari", "sainz": "ferrari", "albon": "williams", "sargeant": "williams",
+        "alonso": "team_alonso", "vettel": "team_vettel"}
+MEMBERS = {"analyst": "Analyst", "racer": "Racer", "engineer": "Engineer", "fan": "Fan", "bias_auditor": "Bias auditor"}
+
+
+def member(name: str) -> str:
+    """Matches one council member's own calls (its scoring call and its rule-fix call), never its re-check."""
+    return f"{COUNCIL} (the {MEMBERS[name]})"
+
+
+RECHECK = "You are re-checking scores you gave"
+
+
+def recheck_of(name: str) -> str:
+    """Matches one member's outlier re-check call."""
+    return f'"member": "{name}"'
+
+
+def recheck(*scores) -> dict:
+    """A re-check reply: (kind, subject, session, score) tuples."""
+    return {"scores": [{"kind": k, "subject": s, "session": x, "score": v, "reason": "Re-checked against the data sheet (D001)."} for k, s, x, v in scores]}
+
+
+def council(drivers=SIX, nr=None, why=None, sprint=False, occasion=None, ranking=None, note=None, teams=None, race=6.5, evidence=None, team=None, **scores) -> dict:
+    """A council member's reply. scores: {driver: n (every session) or {session: n}} (default 6.5); nr: {driver: {session:
+    §11 reason}}; occasion: {driver: (value, reason)}; note: {driver: teammate note}; teams: {team: score}; evidence: {driver: [ids]}; team: {driver: team id} where it differs from TEAM."""
+    nr, why, occasion, note, teams, evidence = nr or {}, why or {}, occasion or {}, note or {}, teams or {}, evidence or {}
+    sessions = ("qualifying", "sprint", "race", "weekend") if sprint else ("qualifying", "race", "weekend")
+
+    def cell(d, s):
+        if s in nr.get(d, {}):
+            return {"score": None, "nr_reason": nr[d][s]}
+        v = scores.get(d, 6.5)
+        return {"score": v.get(s, 6.5) if isinstance(v, dict) else v, "nr_reason": None}
+
+    points = lambda ids: [{"point": f"Point from {i}.", "ids": [i]} for i in ids]
+    return {"ranking": list(ranking or drivers),
+            "drivers": [{"driver": d, "scores": {s: cell(d, s) for s in sessions}, "car_potential": "P3-P4 on pace (D001)",
+                         "on_course_result": "P3", "luck_removed": "none", "mistakes": [],
+                         "occasion": {"value": occasion[d][0], "reason": occasion[d][1]} if d in occasion else None,
+                         "evidence": points(evidence.get(d, ("D001", "D002"))), "why": why.get(d, f"{d.title()} did what the car allowed (D001)."),
+                         "note": note.get(d)} for d in drivers],
+            "teams": [{"team": t, "score": teams.get(t, 6.5), "categories": {"strategy": "No pit-wall call cost them (D001)."},
+                       "evidence": points(("D001", "D002")), "why": f"{t} ran a clean weekend (D001)."} for t in dict.fromkeys({**TEAM, **(team or {})}[d] for d in drivers)],
+            "race": {"score": race, "categories": {"fight_for_win": "No fight for the lead (D001)."}, "integrity_flag": None,
+                     "evidence": points(("D001", "D002")), "why": "A processional race (D001)."}}
 
 
 RESEARCH = "You are the weekend researcher"
@@ -140,5 +181,7 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(SEASON, claude_result(season()))
     ai.reply(RESEARCH, claude_result(research()))  # before the council default: its prompt holds the grid too
     ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
+    ai.reply(RECHECK, claude_result(recheck()))  # likewise: no answer keeps every flagged score
+    ai.reply('"sprint": true', claude_result(council(SIX, sprint=True)))  # the recorded sprint weekends use the six-driver grid
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))

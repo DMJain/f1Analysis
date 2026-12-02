@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
+from tests.fakes.ai_cli import SIX, claude_result, council
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
@@ -52,8 +53,8 @@ def test_publishing_marks_the_run_published_supersedes_the_old_one_and_exports_o
     detail = read(config, "rounds/2018-2.json")
     assert detail["version"] == 2 and detail["data_confidence"]
     ver = next(d for d in detail["drivers"] if d["driver"] == "verstappen")
-    assert ver["one_liner"] and ver["sessions"]["weekend"]["breakdown"]["council"] == {"analyst": 6.5}
-    assert detail["teams"] == [] and detail["race"]["score"] is None  # not in a council tracer run: no team or race stage yet
+    assert ver["one_liner"] and ver["sessions"]["weekend"]["breakdown"]["council"] == {m: 6.5 for m in ("analyst", "racer", "engineer", "fan", "bias_auditor")}
+    assert len(detail["teams"]) == 3 and detail["race"]["score"] == 6.5 and detail["race"]["story"] is None  # no Writer stage yet
     assert {"stewarding", "benchmark", "sources"} <= detail.keys()
     history = read(config, "drivers/verstappen.json")
     assert [(e["season"], e["round"]) for e in history["entries"]] == [(2018, 2)] and history["entries"][0]["score"] is not None
@@ -128,6 +129,8 @@ def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
 
 
 def test_a_team_renamed_mid_season_keeps_each_drivers_team_per_round_and_the_lineage_map_links_the_two(env, ai):
+    for team in ("force_india", "racing_point"):  # the council scores the round's teams by their names that weekend
+        ai.reply(f'"{team}": [', claude_result(council(SIX, team={"verstappen": team, "perez": team})))
     finish(ai)
     config, transport, _ = env
     record_season(transport, 2018)

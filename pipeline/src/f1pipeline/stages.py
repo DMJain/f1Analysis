@@ -28,6 +28,7 @@ class Stage:
     params: Callable | None = None  # (ctx) -> dict of other inputs it reads (hashed too)
     store: Callable | None = None  # (ctx, output): also write the output elsewhere (ratings); runs on fresh and saved outputs
     budget: str = ""  # key in the numbers file's stage_budgets; default: the name
+    folder: bool = True  # save the output in the round folder (False: the AI roles reading the folder must not see it)
 
 
 class Overrun(Exception):
@@ -53,9 +54,10 @@ def run(ctx, stages: list[Stage]) -> dict:
     for s in stages:
         inputs = {r: outputs[r] for r in s.reads} | (s.params(ctx) if s.params else {})
         out = _attempt(ctx, s, inputs)
-        path = folder(ctx.config, ctx.run_id) / f"{s.name}.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+        if s.folder:
+            path = folder(ctx.config, ctx.run_id) / f"{s.name}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
         if s.store:
             s.store(ctx, out)
         outputs[s.name] = out

@@ -64,14 +64,14 @@ class Refused(Exception):
         self.status = status
 
 
-SCORING = ("council", "save")  # the stages that score subjects: re-running a driver or team redoes them
+SCORING = ("council", "outlier_recheck", "save")  # the stages that score subjects: re-running a driver or team redoes them
 
 
 def affected(target: tuple[str, str] | None) -> tuple[str, list]:
     """SQL condition on step_outputs: what re-running target redoes ("driver"|"team"|"step", name); None redoes nothing.
 
-    A driver or team: the stages that score them (shortcut: the council scores every subject in one call, so the whole call
-    is redone; feedback per subject comes with the full council). A step: that step or stage and every step of that stage.
+    A driver or team: the stages that score them (shortcut: each member scores every subject in one call, so the whole council
+    is redone; ticket 10 narrows it to the subject with council.score). A step: that step or stage and every step of that stage.
     What depends on them re-runs on its own: its input hash no longer matches the copied output."""
     if target is None:
         return "0", []
@@ -320,8 +320,10 @@ STAGES = [
     stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round, "numbers": ctx.framework.numbers}),
     stages.Stage("weekend_research", weekend.run, reads=("data_sheet", "season_dossier"), params=weekend.params, store=weekend.store),
     stages.Stage("evidence", evidence.run, reads=("data_sheet", "weekend_research", "season_dossier"), params=evidence.params, store=evidence.store),
-    stages.Stage("council", council.run, reads=("data_sheet", "weekend_research", "evidence"), params=lambda ctx: {"guidance": ctx.guidance()}),
-    stages.Stage("save", council.ratings, reads=("data_sheet", "council"), store=council.store),
+    # members never see each other's scores, so neither stage's output goes into the folder they read
+    stages.Stage("council", council.run, reads=("data_sheet", "weekend_research", "evidence", "season_dossier"), params=council.params, folder=False),
+    stages.Stage("outlier_recheck", council.recheck, reads=("council",), params=council.recheck_params, folder=False),
+    stages.Stage("save", council.ratings, reads=("data_sheet", "council", "outlier_recheck"), store=council.store),
 ]
 
 

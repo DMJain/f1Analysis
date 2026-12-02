@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import COUNCIL, RESEARCH, SEASON, SIX, claude_result, council, research, season
+from tests.fakes.ai_cli import COUNCIL, RESEARCH, RETRIEVER, SEASON, SIX, claude_result, council, research, retriever, season
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_publish import publish, read
@@ -34,7 +34,7 @@ def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_wh
         assert heads == ["## Race story", "## What should have happened (Benchmark)", "## Drivers", "## Teams", "## Stewarding verdicts"]
         lines = [md.index(f"{d.upper()}-LINE") for d in SIX]
         assert lines == sorted(lines)  # finishing order
-        assert md.count("Not in this run.") == 4  # story, Benchmark, teams, stewarding: no stage makes them yet
+        assert md.count("Not in this run.") == 3  # story, Benchmark, stewarding: no stage makes them yet
         ok(publish(c, 1))
         res2, md2 = script(c, 1)
         assert res2["path"] == res["path"] and "v1 (published)" in md2  # one file per round, rewritten
@@ -45,13 +45,21 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
     config, transport, _ = env
     ai.reply(SEASON, claude_result(season()))  # its calendar input names round 4 too
     ai.reply(RESEARCH, claude_result(research()))  # before the round-4 match below: the research prompt holds the round too
-    ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": "did not start"})))  # sargeant's round 4: NR
+    ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
+    racing_point = {"verstappen": "racing_point", "perez": "racing_point"}
+    dns = {s: "did_not_start" for s in ("qualifying", "race", "weekend")}
+    ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": dns}, team=racing_point)))  # sargeant's round 4: NR
+    ai.reply('"round": 3,', claude_result(council(SIX, team=racing_point)))
+    ai.reply(COUNCIL, claude_result(council(SIX, team={"verstappen": "force_india", "perez": "force_india"})))
     finish(ai)
     record_season(transport, 2018, rounds=(1, 2, 3, 4))
     record_circuit(transport, 2017, 1)
     base = "https://api.jolpi.ca/ergast/f1/2018"
     for rnd in (1, 2, 3, 4):
-        Race(rnd=rnd).record(transport, config.fastf1)
+        race = Race(rnd=rnd)
+        if rnd == 4:  # sargeant drove no session
+            race.times["sargeant"], race.quali["sargeant"], race.result_status["sargeant"] = [], {}, "Did not start"
+        race.record(transport, config.fastf1)
         for kind in ("results", "qualifying"):  # perez's team became racing_point after round 2
             rename(transport, f"{base}/{rnd}/{kind}.json?limit=100&offset=0", "red_bull", "force_india" if rnd <= 2 else "racing_point")
     with TestClient(create_app(config)) as c:
@@ -95,6 +103,7 @@ def as_old_run(conn, run_id):
         " VALUES (?, ?, ?, ?, ?, ?, 'rated', ?, 'high', ?, ?, ?, ?)",
         (run_id, kind, subject, session, subject.title() if kind == "driver" else None, "red_bull" if kind == "driver" else None, score,
          json.dumps({"start": {"row": "win", "cap": 10}}), json.dumps(notes), one_liner, paragraph))
+    conn.execute("DELETE FROM ratings WHERE run_id = ? AND NOT (kind = 'driver' AND session = 'weekend')", (run_id,))  # the council's own
     rating("driver", "verstappen", "race", 8.5, {"read": "tidy"}, "OLD-RACE-LINE")
     rating("team", "red_bull", "race", 7.5, {"categories": {"strategy": {"score": 7, "note": "fine"}}}, "OLD-TEAM-LINE", "OLD-TEAM-PARAGRAPH")
     rating("race", "race", "race", 6, {"categories": {"battles": {"score": 6, "note": "some"}},
@@ -113,10 +122,11 @@ def test_an_older_run_opens_read_only_its_review_screens_publish_and_script_work
     finish(ai)
     config = env[0]
     with ran(env, Race()) as (c, _):
-        for path in ("race", "stewarding", "benchmark", "events", "incidents"):  # the council run doesn't have these
+        for path in ("stewarding", "benchmark", "events", "incidents"):  # the council run doesn't have these
             res = c.get(f"/runs/1/{path}")
             assert res.status_code == 404 and "not in this run" in res.json()["detail"], path
-        assert ok(c.get("/runs/1/teams"))["teams"] == [] and ok(c.get("/runs/1/audit"))["open"] == 0
+        assert ok(c.get("/runs/1/race"))["story"] is None  # the council scores the race; the Writer tells its story
+        assert len(ok(c.get("/runs/1/teams"))["teams"]) == 3 and ok(c.get("/runs/1/audit"))["open"] == 0
         run_rounds(c, 2, season=2018)  # run 2: made old below
         wait_until(c, idle)
         with storage.connect(config.db_path) as conn:
