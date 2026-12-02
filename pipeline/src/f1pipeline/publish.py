@@ -71,6 +71,9 @@ def _round(conn, run: sqlite3.Row, info: dict) -> dict:
     drivers = [{**d, "sessions": {k: _scored(v) for k, v in d["sessions"].items()}} for d in readers.drivers(conn, rid)]
     sources = [{k: f[k] for k in ("id", "kind", "statement", "subject", "tier", "sources")}
                for f in research.verified(conn, rid) if f["origin"] == "research"]  # owner observations and fact feedback stay private
+    weekend = (readers.research(conn, rid) or {}).get("weekend") or {}  # council runs: the weekend dossier's claims (W001..)
+    sources += [{k: c[k] for k in ("id", "kind", "statement", "subject", "tier")} | {"sources": [{"url": u} for u in c["urls"]]}
+                for c in weekend.get("dossier", [])]
     return _public({
         "schema_version": SCHEMA_VERSION, **info, "version": run["version"], "data_confidence": run["data_confidence"],
         "headline": run["headline"],  # the owner's edit when there is one (review.refresh); None for older runs

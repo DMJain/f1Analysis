@@ -146,6 +146,17 @@ def test_the_export_never_holds_drafts_prompts_raw_ai_output_or_unverified_findi
     assert [s["statement"] for s in detail["sources"]] == ["VERIFIED-FACT"]
 
 
+def test_a_council_run_publishes_its_weekend_dossier_claims_as_the_rounds_sources_with_their_urls(env, ai):
+    url = "https://www.formula1.com/en/latest/article/race-report.html"
+    found = {"statement": "Red Bull brought a new floor.", "kind": "claim", "tier": 1, "urls": [url], "subject": "red_bull", "date": "2018-04-08"}
+    ai.reply(RESEARCH, claude_result(research(claims=[found])))
+    finish(ai)
+    with ran(env, Race(), pages=[url]) as (c, _):
+        ok(publish(c, 1))
+    assert read(env[0], "rounds/2018-2.json")["sources"] == [
+        {"id": "W001", "kind": "claim", "statement": "Red Bull brought a new floor.", "subject": "red_bull", "tier": 1, "sources": [{"url": url}]}]
+
+
 def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
     finish(ai)
     config = env[0]
