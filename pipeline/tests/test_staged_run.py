@@ -92,7 +92,7 @@ def test_each_stage_records_its_budget_and_elapsed_time_and_saves_its_output_in_
     for call in calls:
         assert Path(call["cwd"]) == folder  # it reads the round folder, with file tools only
         argv = call["argv"]
-        assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read,Grep,Glob"
+        assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read(./**),Grep(./**),Glob(./**)"  # never ../<other run>
         asked = agent_input(call)
         assert asked["data_sheet"]["file"] == "data_sheet.json" and sorted(asked["drivers"]) == sorted(SIX)
         assert "facts" not in json.dumps(asked)  # the sheet itself is read from the folder, not sent in the prompt

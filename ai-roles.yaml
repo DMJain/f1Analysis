@@ -5,7 +5,8 @@
 # A role takes everything from its preset and may override any preset field (command, env, schema, output).
 #   preset        one of the presets below
 #   model, effort passed to the command through {model} and {effort}
-#   tools         tools the role may use (added to what the calling code grants); [] for none
+#   tools         tools the role may use (added to what the calling code grants); [] for none. A tool may carry a
+#                 permission rule, e.g. "Read(./**)"
 #   time_budget   seconds one call may take before it is killed; at most its stage's budget in framework.yaml
 #   concurrency   how many calls of this role run at once
 #
@@ -52,6 +53,9 @@ presets:
 
 # Retriever, council member, Chair and Writer run with the run's round folder as their working directory and file tools only
 # (Read, Grep, Glob): they read it, never the web (spec: The round folder). Research roles run in a neutral empty folder.
+# The file tools carry a permission rule, "(./**)": inside the working directory only, so no call reads another run's folder
+# (../<run>/council_review.json). A bare "Read" would allow any path: checked with the real CLI, 2026-12-02.
+# {tools} gets the bare names, {allowed_tools} the rules.
 roles:
   research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 240, concurrency: 8}
   # The season researcher reads the pages it cites (WebFetch) and may split work across subagents (Task): its command is the
@@ -60,7 +64,7 @@ roles:
                     command: [claude, -p, --model, "{model}", --effort, "{effort}", --output-format, json, --json-schema, "{schema}",
                               --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
                               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
-  retriever:       {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 90, concurrency: 8}
-  council_member:  {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 180, concurrency: 8}
-  chair:           {preset: claude, model: opus, effort: low, tools: [Read, Grep, Glob], time_budget: 150, concurrency: 8}
-  writer:          {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 120, concurrency: 8}
+  retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 90, concurrency: 8}
+  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 8}
+  chair:           {preset: claude, model: opus, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 150, concurrency: 8}
+  writer:          {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 120, concurrency: 8}

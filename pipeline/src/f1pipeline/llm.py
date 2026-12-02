@@ -250,7 +250,8 @@ def _attempt(config, role, agent, subject, prompt, run_id, folder=None):
     servers = _mcp(agent)
     argv, env = roles.render(role, {
         "model": role["model"], "effort": role["effort"], "schema": json.dumps(agent.schema), "schema_file": str(schema_file),
-        "tools": ",".join(t for t in tools if not t.startswith("mcp__")), "allowed_tools": ",".join(tools),
+        # a tool may carry a permission rule ("Read(./**)": inside the cwd only); {tools} takes the bare built-in names
+        "tools": ",".join(dict.fromkeys(t.split("(")[0] for t in tools if not t.startswith("mcp__"))), "allowed_tools": ",".join(tools),
         "mcp_config": json.dumps({"mcpServers": servers}), "output_file": str(out_file), "prompt": prompt,
         "opencode_config": json.dumps({"$schema": "https://opencode.ai/config.json", "tools": {"webfetch": False},
                                        "mcp": {n: {"type": "local", "command": [s["command"], *s["args"]]} for n, s in servers.items()}}),

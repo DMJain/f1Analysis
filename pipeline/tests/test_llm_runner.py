@@ -73,7 +73,7 @@ def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_stri
     assert argv[argv.index("--output-format") + 1] == "json"
     assert json.loads(argv[argv.index("--json-schema") + 1]) == SCHEMA
     assert "--strict-mcp-config" in argv and json.loads(argv[argv.index("--mcp-config") + 1]) == {"mcpServers": {}}
-    assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read,Grep,Glob"  # file tools only
+    assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read(./**),Grep(./**),Glob(./**)"  # file tools, inside the cwd only
     assert argv[argv.index("--disallowedTools") + 1] == "WebFetch"
     assert "Write it up." in call["stdin"] and '"lap": 12' in call["stdin"]
     assert "Write it up." not in " ".join(argv)
