@@ -42,6 +42,13 @@ def test_settings_list_every_role_from_the_file_all_on_haiku_via_claude_but_the_
     assert chair.startswith("claude -p --model opus --effort low") and "--bare" not in chair
 
 
+def test_no_role_may_take_longer_per_call_than_its_stage_may_take():
+    budgets = yaml.safe_load((roles.DEFAULT_PATH.parent / "framework.yaml").read_text(encoding="utf-8"))["stage_budgets"]
+    stage = {"research": "weekend_research", "season_research": "season_dossier", "retriever": "evidence",
+             "council_member": "council", "chair": "chair", "writer": "writer"}
+    assert {n: r["time_budget"] <= budgets[stage[n]] for n, r in roles.load().items()} == {n: True for n in ROLES}
+
+
 @pytest.mark.parametrize("changes, named", [
     ({"referee": {"preset": "claude", "model": "haiku", "effort": "low", "tools": [], "time_budget": 60, "concurrency": 1}}, r"roles\.referee is not a role"),
     ({"chair": {"model": None}}, r"roles\.chair\.model is missing"),
