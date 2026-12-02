@@ -1,68 +1,13 @@
-"""The Writer's output shape (spec: Voice): every sentence carries its citations, and the citations must resolve.
+"""The owner's voice sample (spec: Voice): read from voice.md by the Writer and the Settings health check.
 
-A sentence is `{text, cites}`. Its cites must be dotted paths of the writer's own input or ids it carries (F12, E3, I1,
-S2): `check` rejects a citation that doesn't resolve, and the call is retried like a schema error.
-Lengths are in the schema too: a one-liner is one sentence, a paragraph 3–6, the race story about the sample's length.
+The old writer's cite-path validation is gone (ADR 0004: code checks every number in written output instead).
 """
 
 import re
 from pathlib import Path
 
-PARAGRAPH = (3, 6)
 # No sample yet: a story of 10–20 sentences (about two spoken minutes). Replaced by the sample's length once it is pasted.
 DEFAULT_STORY = (10, 20)
-
-
-def citable(inputs) -> list[str]:
-    """Every dotted path in the input (list items by index), plus every string `id` it carries."""
-    out: set[str] = set()
-
-    def walk(x, path):
-        if path:
-            out.add(path)
-        if isinstance(x, dict):
-            if isinstance(x.get("id"), str):
-                out.add(x["id"])
-            for k, v in x.items():
-                walk(v, f"{path}.{k}" if path else str(k))
-        elif isinstance(x, list):
-            for i, v in enumerate(x):
-                walk(v, f"{path}.{i}")
-
-    walk(inputs, "")
-    return sorted(out)
-
-
-SENTENCE = {"type": "object", "required": ["text", "cites"], "properties": {
-    "text": {"type": "string", "minLength": 1}, "cites": {"type": "array", "minItems": 1, "items": {"type": "string"}}}}
-
-
-def sentences(bounds=PARAGRAPH) -> dict:
-    return {"type": "array", "minItems": bounds[0], "maxItems": bounds[1], "items": SENTENCE}
-
-
-def uncited(x):
-    """The writer's input without the judges' `cites`/`ref`: they point into the judges' input, so the writer can't cite them."""
-    if isinstance(x, dict):
-        return {k: uncited(v) for k, v in x.items() if k not in ("cites", "ref")}
-    return [uncited(v) for v in x] if isinstance(x, list) else x
-
-
-def check(inputs):
-    """The writer's extra validation: every sentence's cites resolve in `inputs`."""
-    known = set(citable(inputs))
-
-    def unresolved(x):
-        if isinstance(x, dict):
-            return [c for c in x.get("cites") or [] if c not in known] if "text" in x else [c for v in x.values() for c in unresolved(v)]
-        return [c for v in x for c in unresolved(v)] if isinstance(x, list) else []
-
-    return lambda output: (bad := unresolved(output)) and f"these cites don't resolve to an input path or id: {sorted(set(bad))}"
-
-
-def text(written) -> str:
-    """The plain text of a sentence or a list of sentences."""
-    return " ".join(s["text"].strip() for s in written) if isinstance(written, list) else written["text"].strip()
 
 
 def sample(voice_path: Path) -> str | None:

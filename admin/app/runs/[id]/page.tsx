@@ -156,10 +156,10 @@ export default async function RoundReview({ params, searchParams }: {
             </nav>
             <div className={css.tabBody}>
               {tab === "drivers" && (drivers.length === 0 ? <Empty>No driver ratings yet.</Empty> : <Drivers rows={drivers} ctx={ctx} />)}
-              {tab === "teams" && (teams.length === 0 ? <Empty>No team ratings yet.</Empty> : <Teams rows={teams} ctx={ctx} />)}
-              {tab === "race" && (race === null ? <Empty>No race rating yet.</Empty> : <Race row={race} ctx={ctx} />)}
-              {tab === "stewarding" && (stewarding === null ? <Empty>No stewarding review yet.</Empty> : <StewardingTab review={stewarding} />)}
-              {tab === "events" && (events === null ? <Empty>No event log yet.</Empty> : (
+              {tab === "teams" && (teams.length === 0 ? <Empty>No team ratings: not in this run.</Empty> : <Teams rows={teams} ctx={ctx} />)}
+              {tab === "race" && (race === null ? <Empty>No race rating: not in this run.</Empty> : <Race row={race} ctx={ctx} />)}
+              {tab === "stewarding" && (stewarding === null ? <Empty>No stewarding review: not in this run.</Empty> : <StewardingTab review={stewarding} />)}
+              {tab === "events" && (events === null ? <Empty>No event log: not in this run.</Empty> : (
                 <div className={css.stack}>
                   <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
                   <details><summary>Checked claims</summary><Value value={events.claims} /></details>
@@ -168,7 +168,7 @@ export default async function RoundReview({ params, searchParams }: {
               ))}
               {tab === "benchmark" && (
                 <div className={css.stack}>
-                  {bench === null ? <Empty>No Benchmark yet.</Empty> : (
+                  {bench === null ? <Empty>No Benchmark: not in this run.</Empty> : (
                     <>
                       <Benchmark rows={bench.drivers} who="Driver" />
                       <Benchmark rows={bench.teams} who="Team" />
@@ -180,7 +180,7 @@ export default async function RoundReview({ params, searchParams }: {
               )}
               {tab === "audit" && <AuditTab audit={audit} />}
               {tab === "data" && (sheet === null ? <Empty>No data sheet in this run.</Empty> : <DataSheetTable sheet={sheet} />)}
-              {tab === "data" && (data === null ? <Empty>No computed data yet.</Empty> : (
+              {tab === "data" && (data === null ? <Empty>No computed data in this run.</Empty> : (
                 <div className={css.stack}>
                   {SECTIONS.map(([key, title]) => (
                     <details key={key} open={key === "expected"}>

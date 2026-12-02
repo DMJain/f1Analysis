@@ -18,25 +18,12 @@ class FrameworkError(Exception):
     pass
 
 
-START_CAP = ("start", "cap")
 # Every key the code reads from framework.yaml: dotted path -> (§, kind, required sub-keys).
 SCHEMA = {
     "scale.min": ("§9", "number"),
     "scale.max": ("§9", "number"),
     "scale.step": ("§9", "number"),
-    "starting_points.win": ("§1", "start_cap"),
-    "starting_points.expected_win": ("§1", "start_cap"),
-    "starting_points.beat_expected": ("§1", "start_cap"),
-    "starting_points.matched_expected": ("§1", "start_cap"),
-    "starting_points.below_expected.cap": ("§1", "number"),
-    "starting_points.below_expected.by_gap": ("§1", "gaps"),
-    "additions.beat_expected_per_position": ("§1", "number"),
-    "additions.beat_expected_max": ("§1", "number"),
-    "additions.racecraft": ("§1", "range"),
-    "additions.damage_management": ("§1", "range"),
-    "additions.tyre_energy": ("§1", "range"),
-    "additions.adaptability": ("§1", "range"),
-    "additions.racing_iq": ("§1", "range"),
+    **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("data_sheet", "council", "save")},
     "ceiling_caps.at": ("§9", "number"),
     "ceiling_caps.below": ("§9", "number"),
     "eye_test.max_abs": ("§1", "number"),
@@ -61,8 +48,6 @@ SCHEMA = {
     "pace.drs_gap_s": ("§4.2", "number"),
     "pace.drs_from_season": ("§4.2", "number"),
     "regulations": ("§2.1", "strings"),
-    "weekend_weights.normal": ("§11", "weights", ("race", "qualifying")),
-    "weekend_weights.sprint": ("§11", "weights", ("race", "qualifying", "sprint")),
     "team_weights": ("§6", "weights", ("strategy", "pit_stops", "race_operations", "reliability", "car_fit_upgrades", "driver_management")),
     "customer_pu_failure_share": ("§6", "number"),
     "pit_stop_scoring.at_median": ("§6", "number"),
@@ -75,7 +60,6 @@ SCHEMA = {
     "race_weights": ("§7", "weights", ("fight_for_win", "battles", "unpredictability", "strategic_intrigue", "stakes", "significance")),
     "pre_race_expectation": ("§7", "weights", ("grid", "practice_long_run", "last5_avg_finish")),
     "track_difficulty_min_races": ("§4.2", "number"),
-    "research.max_extra_rounds": ("§15.4", "number"),
     "research.retrospective_after_days": ("§15.4", "number"),
     "source_tiers.unknown": ("§10.2", "number"),
     "source_tiers.domains": ("§14.1", "tiers"),
@@ -106,16 +90,6 @@ def _check(path: str, sect: str, kind: str, value, keys=()) -> None:
             bad("must be a [min, max] pair of numbers")
         if value[0] > value[1]:
             bad(f"range is not ordered: {value[0]} > {value[1]}")
-    if kind == "start_cap":
-        if not isinstance(value, dict) or not all(_is_number(value.get(k)) for k in START_CAP):
-            bad("must have numeric start and cap")
-        if value["start"] > value["cap"]:
-            bad("start is above cap")
-    if kind == "gaps":
-        if not isinstance(value, list) or not value or not all(
-            isinstance(r, dict) and _is_number(r.get("max_gap")) and _is_number(r.get("start")) for r in value
-        ):
-            bad("must be a non-empty list of {max_gap, start}")
     if kind == "strings" and not (isinstance(value, list) and value and all(isinstance(s, str) for s in value)):
         bad("must be a non-empty list of strings")
     if kind == "numbers" and not (isinstance(value, list) and value and all(map(_is_number, value))):

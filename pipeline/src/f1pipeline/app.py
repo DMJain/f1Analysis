@@ -17,8 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import audit, backups, benchmark, bundle, calendar, drivers, feedback, health, incidents, llm, publish, race, research, review, roles, runs, script, season, source_gate, stewards, storage, teams
-from f1pipeline import events as event_log  # the app has its own `events` (SSE) route
+from f1pipeline import backups, bundle, calendar, feedback, health, llm, publish, readers, research, review, roles, runs, script, season, source_gate, storage
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -267,9 +266,9 @@ def create_app(config: Config) -> FastAPI:
         """Classified passes, battles with their time cost, missed opportunities (confirmed by the Benchmark), rated incidents."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            found = incidents.of(conn, run_id)
+            found = readers.incidents(conn, run_id)
         if found is None:
-            raise HTTPException(404, f"run {run_id} has no incidents yet")
+            raise HTTPException(404, f"run {run_id} has no incidents: not in this run")
         return found
 
     @app.get("/runs/{run_id}/stewarding")
@@ -277,9 +276,9 @@ def create_app(config: Config) -> FastAPI:
         """The Stewarding tab: each decision, its precedents, verdict and effect, and the bias log (counts only)."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            found = stewards.tab(conn, run_id)
+            found = readers.stewarding(conn, run_id)
         if found is None:
-            raise HTTPException(404, f"run {run_id} has no stewarding review yet")
+            raise HTTPException(404, f"run {run_id} has no stewarding review: not in this run")
         return found
 
     @app.get("/runs/{run_id}/events")
@@ -287,9 +286,9 @@ def create_app(config: Config) -> FastAPI:
         """The event log: context-card fields from research, every uncontrollable event with its treatment, checked claims."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            found = event_log.log_of(conn, run_id)
+            found = readers.event_log(conn, run_id)
         if found is None:
-            raise HTTPException(404, f"run {run_id} has no event log yet")
+            raise HTTPException(404, f"run {run_id} has no event log: not in this run")
         return found
 
     @app.get("/runs/{run_id}/benchmark")
@@ -297,9 +296,9 @@ def create_app(config: Config) -> FastAPI:
         """The Benchmark tab: decision points, and per driver and team the Ceiling, actual result, ideal decisions and divergences."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            found = benchmark.output_of(conn, run_id)
+            found = readers.benchmark(conn, run_id)
         if found is None:
-            raise HTTPException(404, f"run {run_id} has no Benchmark yet")
+            raise HTTPException(404, f"run {run_id} has no Benchmark: not in this run")
         return found
 
     @app.get("/runs/{run_id}/drivers")
@@ -307,23 +306,23 @@ def create_app(config: Config) -> FastAPI:
         """The Drivers tab: session and weekend scores, data confidence, one-liners, breakdowns and category notes."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            return {"drivers": drivers.tab(conn, run_id)}
+            return {"drivers": readers.drivers(conn, run_id)}
 
     @app.get("/runs/{run_id}/teams")
     def get_teams(run_id: int):
         """The Teams tab: category scores, team score, data confidence, one-liner, paragraph and breakdown."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            return {"teams": teams.tab(conn, run_id)}
+            return {"teams": readers.teams(conn, run_id)}
 
     @app.get("/runs/{run_id}/race")
     def get_race(run_id: int):
         """The Race tab: category scores and one-liners, the race score, the story, and the stewarding review beside it."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            found = race.tab(conn, run_id)
+            found = readers.race(conn, run_id)
         if found is None:
-            raise HTTPException(404, f"run {run_id} has no race rating yet")
+            raise HTTPException(404, f"run {run_id} has no race rating: not in this run")
         return found
 
     @app.get("/runs/{run_id}/audit")
@@ -331,7 +330,7 @@ def create_app(config: Config) -> FastAPI:
         """The Audit tab: the Auditor's issues (open or resolved by the fix pass) and the low-confidence ratings."""
         with storage.connect(config.db_path) as conn:
             existing(conn, run_id)
-            return audit.tab(conn, run_id)
+            return readers.audit(conn, run_id)
 
     @app.post("/runs/{run_id}/cancel")
     def cancel_run(run_id: int):

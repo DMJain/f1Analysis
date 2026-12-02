@@ -3,8 +3,8 @@
 - override: a new score (1-10) with a reason. The computed value stays in the breakdown (`review.computed`).
 - eye test: ±0.5 or ±1 with a reason on a rated score, after rounding, may pass the cap, clamped to 1-10.
 - edit: new text for one field (one_liner, paragraph); no re-run.
-Every action is a row in `overrides` (old and new kept). The driver's weekend score is recomputed from the sessions
-after each one. On a published run an action goes to a new version (a copy of it) that needs publishing again.
+Every action is a row in `overrides` (old and new kept). Each score stands alone: the weekend is a judgment of its
+own (§11), not recomputed from the sessions. On a published run an action goes to a new version (a copy of it) that needs publishing again.
 Partial re-runs live in runs.rerun; `finish` ends every run's workflow and carries the parent's actions forward.
 """
 
@@ -85,17 +85,11 @@ def refresh(conn, n: dict, run_id: int) -> None:
         else:
             latest[(a["kind"], a["subject"], a["session"], a["action"])] = a
     rows = conn.execute("SELECT kind, subject, session, status, score, breakdown FROM ratings WHERE run_id = ?", (run_id,)).fetchall()
-    effective = {}
-    for r in sorted(rows, key=lambda r: r["session"] == "weekend" and r["kind"] == "driver"):  # weekends last: they read the sessions
+    for r in rows:  # each score stands alone: the weekend is judged whole (§11), never recomputed from the sessions
         key = (r["kind"], r["subject"], r["session"])
         bd = json.loads(r["breakdown"])
         computed = bd.pop("review", {}).get("computed") or {"status": r["status"], "score": r["score"]}
-        if key[0] == "driver" and key[2] == "weekend":
-            sessions = {s: effective[(k, d, s)] for (k, d, s) in effective if k == "driver" and d == key[1]}
-            w = scoring.weekend_score(n, sessions)
-            computed, bd = {"status": w["status"], "score": w["score"]}, w["breakdown"]
         status, score, bd = _apply(n, computed, bd, latest.get((*key, "override")), latest.get((*key, "eye_test")))
-        effective[key] = {"status": status, "score": score}
         conn.execute("UPDATE ratings SET status = ?, score = ?, breakdown = ? WHERE run_id = ? AND kind = ? AND subject = ? AND session = ?",
                      (status, score, json.dumps(bd), run_id, *key))
     for a in edits:

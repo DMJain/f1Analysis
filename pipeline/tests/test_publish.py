@@ -7,12 +7,10 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import claude_result, judgment
-from tests.test_audit import audits, issue
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
-from tests.test_driver_ratings import ai, finish, judge_for  # noqa: F401 (ai is a fixture)
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
+from tests.test_staged_run import ai, finish  # noqa: F401 (ai is a fixture)
 
 
 def publish(c, run_id, **body):
@@ -52,14 +50,13 @@ def test_publishing_marks_the_run_published_supersedes_the_old_one_and_exports_o
     [r2] = [r for r in season["rounds"] if r["round"] == 2]
     assert r2["published"]["version"] == 2 and all(r["published"] is None for r in season["rounds"] if r["round"] != 2)
     detail = read(config, "rounds/2018-2.json")
-    assert detail["version"] == 2 and detail["data_confidence"] and detail["race"]["story"]
+    assert detail["version"] == 2 and detail["data_confidence"]
     ver = next(d for d in detail["drivers"] if d["driver"] == "verstappen")
-    assert ver["one_liner"] and ver["sessions"]["race"]["breakdown"]["start"] is not None
-    assert {t["team"] for t in detail["teams"]} >= {"red_bull", "ferrari"}
+    assert ver["one_liner"] and ver["sessions"]["weekend"]["breakdown"]["council"] == {"analyst": 6.5}
+    assert detail["teams"] == [] and detail["race"]["score"] is None  # not in a council tracer run: no team or race stage yet
     assert {"stewarding", "benchmark", "sources"} <= detail.keys()
     history = read(config, "drivers/verstappen.json")
     assert [(e["season"], e["round"]) for e in history["entries"]] == [(2018, 2)] and history["entries"][0]["score"] is not None
-    assert read(config, "teams/red_bull.json")["entries"][0]["round"] == 2
     framework = read(config, "framework.json")
     assert "Retrospective" in framework["doc"] and framework["doc_sha256"] == detail["framework"]["doc_sha256"]
     assert "links" in read(config, "lineage.json")
@@ -78,18 +75,17 @@ def test_publishing_an_older_version_needs_a_confirm_and_the_latest_stays_a_draf
 
 
 def test_a_round_with_open_audit_issues_asks_for_a_confirm_before_publishing(env, ai):
-    stuck = issue("writer", "verstappen", "race.one_liner", "sentiment_as_evidence", "kudos is sentiment, not evidence")
-    audits(ai, "draft", stuck)
-    audits(ai, "recheck", stuck)
     finish(ai)
     with ran(env, Race()) as (c, _):
+        with storage.connect(env[0].db_path) as conn:  # an older run the Auditor left an issue open on
+            conn.execute("INSERT INTO audit_issues VALUES (1, 1, 'writer', 'verstappen', 'race.one_liner', 'sentiment_as_evidence',"
+                         " 'kudos is sentiment, not evidence', '[]', 'open', 0)")
         refused = publish(c, 1)
         assert refused.status_code == 409 and "1 audit issue(s) still open" in refused.json()["detail"]
         assert ok(publish(c, 1, confirm=True))["run"]["status"] == "published"
 
 
-def test_the_export_never_holds_drafts_prompts_raw_ai_output_judges_notes_or_unverified_findings(env, ai):
-    judge_for(ai, "verstappen:race", {**judgment(racecraft=0.5), "read": "PRIVATE-JUDGE-NOTE"})
+def test_the_export_never_holds_drafts_prompts_raw_ai_output_or_unverified_findings(env, ai):
     finish(ai)
     config = env[0]
     with ran(env, Race()) as (c, _):
@@ -104,7 +100,6 @@ def test_the_export_never_holds_drafts_prompts_raw_ai_output_judges_notes_or_unv
     rounds = sorted(p.name for p in (config.export_dir / "rounds").iterdir())
     assert rounds == ["2018-2.json"]  # round 1 only has a draft
     assert "VERIFIED-FACT" in dump and "UNVERIFIED-CLAIM" not in dump
-    assert "PRIVATE-JUDGE-NOTE" not in dump
     assert "You are the" not in dump  # no agent prompt
     assert "structured_output" not in dump and "total_cost_usd" not in dump  # no raw AI CLI output
     detail = read(config, "rounds/2018-2.json")
@@ -114,10 +109,10 @@ def test_the_export_never_holds_drafts_prompts_raw_ai_output_judges_notes_or_unv
 def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
     finish(ai)
     config = env[0]
-    judged = {"kind": "driver", "subject": "verstappen", "session": "race"}
+    judged = {"kind": "driver", "subject": "verstappen", "session": "weekend"}
     with ran(env, Race()) as (c, _):
         two = ok(c.post("/runs/1/feedback", json={**judged, "text": "FEEDBACK-NOTE-TEXT",
-                                                  "remember": {"agent": "driver_judge", "driver": "verstappen"}}))["run_id"]
+                                                  "remember": {"agent": "council", "driver": "verstappen"}}))["run_id"]
         wait_until(c, idle)
         three = ok(c.post(f"/runs/{two}/feedback", json={**judged, "text": "FACT-FEEDBACK-TEXT", "fact": True}))["run_id"]
         wait_until(c, idle)
@@ -132,7 +127,7 @@ def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
         assert private not in dump, private
 
 
-def test_a_team_renamed_mid_season_has_two_entries_linked_through_the_lineage_map(env, ai):
+def test_a_team_renamed_mid_season_keeps_each_drivers_team_per_round_and_the_lineage_map_links_the_two(env, ai):
     finish(ai)
     config, transport, _ = env
     record_season(transport, 2018)
@@ -148,10 +143,8 @@ def test_a_team_renamed_mid_season_has_two_entries_linked_through_the_lineage_ma
         assert statuses(c, 1, 2) == ["needs_review", "needs_review"], ok(c.get("/runs/2"))["error"]
         ok(publish(c, 1))
         ok(publish(c, 2))
-    before, after = read(config, "teams/force_india.json"), read(config, "teams/racing_point.json")
-    assert [e["round"] for e in before["entries"]] == [1] and [e["round"] for e in after["entries"]] == [2]
-    assert {"from": "force_india", "to": "racing_point", "season": 2018} in before["next"]
-    assert {"from": "force_india", "to": "racing_point", "season": 2018} in after["previous"]
+    # team history files (with their previous/next links) come back with team ratings, a later council stage
+    assert {"from": "force_india", "to": "racing_point", "season": 2018} in read(config, "lineage.json")["links"]
     perez = read(config, "drivers/perez.json")["entries"]
     assert [(e["round"], e["team"]) for e in perez] == [(1, "force_india"), (2, "racing_point")]
 

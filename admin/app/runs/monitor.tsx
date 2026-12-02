@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Icons, countryTheme, themeVars } from "@f1/ui";
 import { Chip } from "../ui/chip";
 import { useLive } from "../ui/live";
-import { STAGES, progress, stage, type RunSummary } from "../ui/runs";
+import { clock, elapsed, progress, stage, stageLabel, type RunSummary } from "../ui/runs";
 import { queueControl, runControl } from "./actions";
 import css from "./monitor.module.css";
 
 export type { Snapshot } from "../ui/runs";
 type Places = Record<string, { name: string; country: string | null }>;
 
-// The deck (the round being worked on, its 14 steps and controls), the queue beside it, and on the Runs page every run's step log.
+// The deck (the round being worked on, its stages with elapsed time against budget, and controls), the queue beside it, and on
+// the Runs page every run's step log.
 export function Monitor({ log = false, places = {} }: { log?: boolean; places?: Places }) {
   const { snap } = useLive();
   const deck = snap.queue.find((r) => r.status === "running") ?? snap.queue[0] ?? snap.stopped.at(-1);
@@ -78,10 +80,23 @@ function PausedBanner({ paused, runs }: { paused: boolean; runs: RunSummary[] })
   );
 }
 
+// Ticks once a second while a stage runs, so its elapsed time moves between monitor updates.
+function useNow(running: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [running]);
+  return now;
+}
+
 function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title: string; country: string | null; queuePaused: boolean }) {
+  const stages = run.stages;
   const at = stage(run);
   const p = progress(run);
-  const current = Math.min(at, STAGES.length - 1);
+  const now = useNow(run.status === "running");
+  const current = Math.min(at, stages.length - 1);
   const segment = (i: number) => (i < at ? css.done : i === at ? (run.status === "failed" ? css.fail : run.status === "running" ? css.cur : css.hold) : "");
   return (
     <div className={css.now}>
@@ -92,14 +107,33 @@ function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title:
           <Chip status={run.status} />
           <span className={css.muted}>v{run.version}</span>
         </div>
-        <ol className={css.steps} aria-label={`Step ${current + 1} of ${STAGES.length}`}>
-          {STAGES.map((s, i) => <li key={s} className={segment(i)} title={`${i + 1}. ${s}`}><span className="visually-hidden">{s}</span></li>)}
+        <ol className={css.steps} aria-label={`Stage ${current + 1} of ${stages.length}`}>
+          {stages.map((s, i) => (
+            <li key={s.name} className={segment(i)} title={`${i + 1}. ${stageLabel(s.name)}`}><span className="visually-hidden">{stageLabel(s.name)}</span></li>
+          ))}
         </ol>
         <p className={css.meta}>
-          {at >= STAGES.length ? "All 14 steps done" : `Step ${current + 1} of ${STAGES.length} · ${STAGES[current]}`} · {p.done}/{p.total} calls done ·{" "}
-          {p.retries} {p.retries === 1 ? "retry" : "retries"} · research rounds {p.research}
+          {at >= stages.length ? `All ${stages.length} stages done` : `Stage ${current + 1} of ${stages.length} · ${stageLabel(stages[current].name)}`}
+          {" "}· {p.done}/{p.total} steps done · {p.retries} {p.retries === 1 ? "retry" : "retries"}
           {run.cancel_requested && " · cancelling"}
         </p>
+        <table className={css.stages}>
+          <caption className="visually-hidden">Time per stage against its budget</caption>
+          <thead><tr><th>Stage</th><th>Status</th><th>Elapsed / budget</th></tr></thead>
+          <tbody>
+            {stages.map((s) => {
+              const took = elapsed(s, now);
+              const over = took !== null && s.budget_s !== null && took > s.budget_s;
+              return (
+                <tr key={s.name} className={over || s.status === "failed" ? css.failedRow : undefined}>
+                  <td>{stageLabel(s.name)}</td>
+                  <td>{s.status}{(s.attempts ?? 0) > 1 && ` · attempt ${s.attempts}`}</td>
+                  <td>{took === null ? "–" : clock(took)} / {s.budget_s === null ? "–" : clock(s.budget_s)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
         {run.error && <p className={css.error} role="alert">{run.error}</p>}
         <div className={css.controls}>
           <button type="button" onClick={() => queueControl(queuePaused ? "resume" : "pause")}>
@@ -137,11 +171,12 @@ function RunLog({ runs, title }: { runs: RunSummary[]; title: (r: RunSummary) =>
           </summary>
           {r.error && <p className={css.error} role="alert">{r.error}</p>}
           <table>
-            <thead><tr><th>Step</th><th>Subject</th><th>Status</th><th>Attempts</th><th>Error</th></tr></thead>
+            <thead><tr><th>Stage</th><th>Step</th><th>Subject</th><th>Status</th><th>Attempts</th><th>Took</th><th>Error</th></tr></thead>
             <tbody>
               {r.steps.map((s, j) => (
                 <tr key={j} className={s.status === "failed" ? css.failedRow : undefined}>
-                  <td>{s.step}</td><td>{s.subject}</td><td>{s.status}</td><td>{s.attempts}</td><td>{s.error ?? ""}</td>
+                  <td>{s.stage ? stageLabel(s.stage) : ""}</td><td>{s.step}</td><td>{s.subject}</td><td>{s.status}</td><td>{s.attempts}</td>
+                  <td>{s.elapsed_ms === null ? "" : `${(s.elapsed_ms / 1000).toFixed(1)} s`}</td><td>{s.error ?? ""}</td>
                 </tr>
               ))}
             </tbody>

@@ -76,13 +76,22 @@ function meanRows(parts: Obj[], b: Obj, score: number | null): Row[] {
   return rows;
 }
 
+// A council score (ADR 0004): each member's score; an NR names its §11 reason.
+function councilRows(council: Obj, b: Obj, score: number | null): Row[] {
+  const rows: Row[] = Object.entries(council).map(([member, s]) => ({ kind: "step", label: humanise(member), value: num(s) === null ? "NR" : fmt(num(s)!) }));
+  if (typeof b.nr_reason === "string") rows.push({ kind: "sub", label: "NR reason", detail: b.nr_reason, value: "" });
+  rows.push({ kind: "total", label: "Score", value: score === null ? "NR" : fmt(score) });
+  return rows;
+}
+
 export function Breakdown({ value, score, fallback }: { value: Json; score: number | null; fallback: ReactNode }) {
   if (!isObj(value)) return <>{fallback}</>;
   if (typeof value.reason === "string" && Object.keys(value).every((k) => k === "reason" || k === "distance_run")) {
     return <p className={css.reason}>Not rated: {value.reason}{num(value.distance_run) !== null && ` (distance run ${pct(value.distance_run)})`}</p>;
   }
   const parts = Array.isArray(value.categories) ? value.categories : Array.isArray(value.sessions) ? value.sessions : null;
-  const rows = isObj(value.start) && Array.isArray(value.additions) ? sessionRows(value, score)
+  const rows = isObj(value.council) ? councilRows(value.council, value, score)
+    : isObj(value.start) && Array.isArray(value.additions) ? sessionRows(value, score)
     : parts && parts.every(isObj) && num(value.mean) !== null ? meanRows(parts as Obj[], value, score) : null;
   if (!rows) return <>{fallback}</>;
   return (

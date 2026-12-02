@@ -5,15 +5,13 @@ import { Icons } from "@f1/ui";
 import { giveFeedback } from "../actions";
 import css from "./feedback.module.css";
 
-const AGENTS: Record<string, string> = { driver: "driver_judge", team: "team_judge", race: "race_judge" };
-
 // Plain-English feedback on a rating, its reason or the race story: only the agent behind it re-runs, as a new version.
 // "Remember" shows the calibration note and its scope for confirmation before it is saved.
 export function FeedbackForm({ run, kind, subject, session }: { run: number; kind: string; subject: string; session: string }) {
   const [text, setText] = useState("");
   const [field, setField] = useState("score");
   const [remember, setRemember] = useState(false);
-  const agent = field === "score" ? AGENTS[kind] : "writer";
+  const agent = "council"; // shortcut: the council writes every score and its why until the Chair and Writer stages exist
   return (
     <form action={giveFeedback} className={css.form}>
       <input type="hidden" name="run" value={run} />

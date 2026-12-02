@@ -1,6 +1,7 @@
 """Smoke tests for the shared test harness: fake transport, fake AI CLI, and the real-call guard."""
 
 import json
+import os
 import subprocess
 
 import httpx
@@ -55,7 +56,7 @@ def test_fake_ai_cli_replays_by_prompt_match_and_records_calls(tmp_path):
     assert run("you are the judge").stdout == "second"
     unknown = run("nobody recorded this")
     assert unknown.returncode != 0 and "no recorded response" in unknown.stderr
-    assert cli.calls[0] == {"argv": ["-p", "--output-format", "json"], "stdin": "you are the researcher"}
+    assert cli.calls[0] == {"argv": ["-p", "--output-format", "json"], "stdin": "you are the researcher", "cwd": os.getcwd()}
     assert len(cli.calls) == 4
 
 

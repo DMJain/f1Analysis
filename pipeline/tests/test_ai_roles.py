@@ -100,7 +100,7 @@ def test_a_role_switched_to_the_gemini_or_codex_preset_gets_its_command_and_its_
     cli = FakeAICli(tmp_path / preset)
     cli.reply("", stdout)  # the codex fake writes this to --output-last-message, as codex does, and prints nothing
     config.commands = {**config.commands, preset: cli.command}
-    write_roles(config, tmp_path, chair={"preset": preset, "model": model})
+    write_roles(config, tmp_path, chair={"preset": preset, "model": model, "tools": []})
     with TestClient(create_app(config)) as api:
         assert ok(api.post("/settings/roles/chair/check")) == {"ok": True, "output": {"ok": True}}
     [call] = cli.calls

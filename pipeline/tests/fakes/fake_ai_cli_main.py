@@ -32,7 +32,7 @@ def main() -> int:
     haystack = stdin + "\n" + " ".join(argv)
     with locked(directory):
         with (directory / "calls.jsonl").open("a", encoding="utf-8") as log:
-            log.write(json.dumps({"argv": argv, "stdin": stdin, "start": time.time(), "pid": os.getpid()}) + "\n")
+            log.write(json.dumps({"argv": argv, "stdin": stdin, "cwd": os.getcwd(), "start": time.time(), "pid": os.getpid()}) + "\n")
         replies = json.loads((directory / "replies.json").read_text(encoding="utf-8"))
         used_file = directory / "used.json"
         used = set(json.loads(used_file.read_text())) if used_file.exists() else set()

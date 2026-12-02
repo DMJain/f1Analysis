@@ -7,27 +7,16 @@ scale:                       # §9
   max: 10
   step: 0.5
 
-starting_points:             # §1
-  win: { start: 8, cap: 10 }
-  expected_win: { start: 7.5, cap: 10 }
-  beat_expected: { start: 7.5, cap: 10 }
-  matched_expected: { start: 6.5, cap: 8 }
-  below_expected:
-    cap: 6.5
-    by_gap:                  # positions below the bottom of the Expected range
-      - { max_gap: 2, start: 5 }
-      - { max_gap: 4, start: 4.5 }
-      - { max_gap: 6, start: 4 }
-      - { max_gap: 999, start: 3.5 }
-
-additions:                   # §1
-  beat_expected_per_position: 0.5
-  beat_expected_max: 1.5
-  racecraft: [0, 1]
-  damage_management: [0, 1]
-  tyre_energy: [0, 0.5]
-  adaptability: [0, 0.5]
-  racing_iq: [0, 0.5]
+stage_budgets:               # spec: Stages and time budget. Seconds a stage may take before it is stopped and retried once
+  data_sheet: 60
+  weekend_research: 240
+  evidence: 90
+  council: 180
+  outlier_recheck: 60
+  chair: 150
+  writer: 120
+  checks: 30
+  save: 30
 
 ceiling_caps:                # §9, race ratings only, against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
   at: 9.5                    # flawless at the Ceiling
@@ -81,10 +70,6 @@ regulations:                 # §2.1 era / regs, "<from season> <change>"
   - 2022 ground effect
   - 2026 new PU and aero
 
-weekend_weights:             # §11
-  normal: { race: 0.7, qualifying: 0.3 }
-  sprint: { race: 0.6, qualifying: 0.25, sprint: 0.15 }
-
 team_weights:                # §6
   strategy: 1
   pit_stops: 1
@@ -117,7 +102,6 @@ pre_race_expectation:        # §7
 track_difficulty_min_races: 5    # §4.2: below this, marked provisional
 
 research:                    # §15.4
-  max_extra_rounds: 2        # extra research rounds an agent can ask for
   retrospective_after_days: 30
 
 source_tiers:                # §10.2, §14.1, §15.1, §15.2: the gate sets each source's tier (and country) by domain, never the AI

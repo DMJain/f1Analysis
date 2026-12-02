@@ -2,8 +2,8 @@
 
 Feedback is a plain-English note on one rating (field score), its reason (one_liner, paragraph) or the race story (the
 race row's paragraph). It makes a feedback re-run: a copy of the run where the note is in the input of the agent behind
-the item (the judge for a score, the writer for text), so only that call misses the step cache; what reads its output
-re-runs on its own. A note marked fact goes to research as an owner observation instead of to an agent.
+the item (the council call for a score or its why), so only that call misses the step cache (its stage reads the
+feedback ids too); what reads its output re-runs on its own. A note marked fact goes to research as an owner observation instead of to an agent.
 "Remember" also saves it as a calibration note: scoped to an agent and optionally a circuit, team or driver, added to the
 input of matching calls in runs made after it. Both live in their own tables and are never exported.
 """
@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from f1pipeline import runs
 
 FIELDS = ("score", "one_liner", "paragraph")
-JUDGES = {"driver": "driver_judge", "team": "team_judge", "race": "race_judge"}
+COUNCIL = "council"  # the agent behind every score and its why (council.member)
 SCOPE = ("agent", "circuit", "team", "driver")
 
 FEEDBACK_NOTE = """
@@ -74,17 +74,11 @@ def history(conn, run_id: int) -> list[dict]:
 
 
 def behind(f: dict, agent: str, subject: str) -> bool:
-    """Is (agent, subject) the call behind feedback f's item?"""
-    if f["fact"]:
-        return False  # research checks it instead
-    kind, s, session = f["kind"], f["subject"], f["session"]
-    if f["field"] != "score":
-        return agent == "writer" and subject == {"driver": s, "team": f"team:{s}", "race": "race"}[kind]
-    if agent != JUDGES[kind]:
-        return False
-    if kind == "driver":
-        return subject == f"{s}:{session}" or (session == "weekend" and subject.startswith(f"{s}:"))
-    return subject == ("race" if kind == "race" else f"team:{s}")
+    """Is (agent, subject) the call behind feedback f's item?
+
+    shortcut: the tracer's one council call writes every score and its why, so it is behind all of them; feedback per
+    subject (all members, that subject only, then the Chair) comes with the full council."""
+    return not f["fact"] and agent == COUNCIL  # a fact: research checks it instead
 
 
 def applicable(conn, run_id: int, circuit: str) -> list[dict]:
@@ -99,7 +93,8 @@ def matches(n: dict, agent: str, subject: str, inputs: dict) -> bool:
         return False
     if n["team"] and not (inputs.get("team") == n["team"] or subject == f"team:{n['team']}"):
         return False
-    return not n["driver"] or inputs.get("driver") == n["driver"] or subject == n["driver"] or subject.startswith(f"{n['driver']}:")
+    return (not n["driver"] or inputs.get("driver") == n["driver"] or n["driver"] in (inputs.get("drivers") or [])  # a council call scores all
+            or subject == n["driver"] or subject.startswith(f"{n['driver']}:"))
 
 
 def notes(conn) -> list[dict]:

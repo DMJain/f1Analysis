@@ -111,6 +111,12 @@ MIGRATIONS = [
     ALTER TABLE llm_calls ADD COLUMN command TEXT;
     ALTER TABLE llm_calls ADD COLUMN startup_ms INTEGER;
     ALTER TABLE runs ADD COLUMN roles TEXT;""",
+    # Staged run (council-review ticket 03): each step (a stage's record too) keeps when its last attempt started, how long it
+    # took, the stage it ran in and, for a stage's own record, its budget in seconds.
+    """ALTER TABLE step_outputs ADD COLUMN started_at TEXT;
+    ALTER TABLE step_outputs ADD COLUMN elapsed_ms INTEGER;
+    ALTER TABLE step_outputs ADD COLUMN budget_s REAL;
+    ALTER TABLE step_outputs ADD COLUMN stage TEXT;""",
 ]
 
 

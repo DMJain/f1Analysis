@@ -30,8 +30,8 @@ class FakeAICli:
 
     @property
     def calls(self) -> list[dict]:
-        """[{"argv": [...], "stdin": "..."}] in call order."""
-        return [{"argv": c["argv"], "stdin": c["stdin"]} for c in self._log("calls.jsonl")]
+        """[{"argv": [...], "stdin": "...", "cwd": "..."}] in call order."""
+        return [{"argv": c["argv"], "stdin": c["stdin"], "cwd": c["cwd"]} for c in self._log("calls.jsonl")]
 
     def max_overlap(self) -> int:
         """Most calls that were in flight at the same moment."""
@@ -70,81 +70,20 @@ CLAUDE_NOT_LOGGED_IN = claude_error("Not logged in · Please run /login")
 CLAUDE_OFFLINE = claude_error("API Error: Connection error. (getaddrinfo ENOTFOUND api.anthropic.com)")
 
 
-# Recorded agent replies. They match on the start of each agent's prompt.
-JUDGE, WRITER = "You are the Driver judge", "You are the Writer"
-CONTEXT, EVENTS = "You are the Context agent", "You are the Events agent"
-BENCHMARK = "You are the Benchmark"
-PASSES, INCIDENTS = "You are the Pass classifier", "You are the Incident judge"
-TEAM_JUDGE, TEAM_WRITER = "You are the Team judge", "You are the Team writer"
-STEWARDS = "You are the Steward reviewer"
-RACE_JUDGE, RACE_WRITER = "You are the Race judge", "You are the Race writer"
-AUDITOR = "You are the Auditor"
-RACE_CATEGORIES = ("fight_for_win", "battles", "unpredictability", "strategic_intrigue", "stakes", "significance")
-CATEGORIES = ("racecraft", "damage_management", "tyre_energy", "adaptability", "racing_iq")
+# Recorded agent replies. They match on the start of each agent's prompt, or on an input fragment.
+COUNCIL = "You are a council member"
+TWO = ("alonso", "vettel")  # tests.test_runs_api.record_round's grid
+SIX = ("verstappen", "perez", "leclerc", "sainz", "albon", "sargeant")  # tests.test_compute.Race's grid
 
 
-def judgment(status="rated", reason=None, **values) -> dict:
-    """A Driver judge reply: categories named in values are relevant with that value, the rest N/A."""
-    return {
-        "status": status, "status_reason": reason,
-        "categories": {c: {"relevant": True, "value": values[c], "note": f"{c}: judged from the data", "cites": ["pace.drivers"]}
-                       if c in values else {"relevant": False, "value": None, "note": "not relevant this session", "cites": ["position_changes"]} for c in CATEGORIES},
-        "read": "a tidy, controlled session", "teammate_strength": {"estimate": "similar", "note": "close on one-lap and race pace"},
-        "cites": ["expected", "pace.drivers"],
-    }
-
-
-def team_judgment(failures=(), notes=None, **scores) -> dict:
-    """A Team judge reply: each judged category scored (default 6) with a note; failures assess events for team control."""
-    notes = notes or {}
-    return {"categories": {c: {"score": scores.get(c, 6), "note": notes.get(c, f"{c}: judged from the data"), "cites": ["pit_stops"]}
-                           for c in ("strategy", "race_operations", "car_fit_upgrades", "driver_management")},
-            "failures": list(failures), "read": "a tidy team weekend", "cites": ["results"]}
-
-
-def sentence(text, *cites) -> dict:
-    """One written sentence with its citations (paths into the writer's input, or ids like F1)."""
-    return {"text": text, "cites": list(cites)}
-
-
-def paragraph(cite, n=3, text="It went the way the numbers say.") -> list[dict]:
-    return [sentence(text, cite)] * n
-
-
-def reasons(paragraph_=None, **text) -> dict:
-    """A Writer reply: one line per session plus the weekend, and the weekend paragraph (all cite `name`)."""
-    return {"reasons": {s: sentence(text.get(s, f"Solid {s}, kudos to him."), "name") for s in ("qualifying", "sprint", "race", "weekend")},
-            "paragraph": paragraph_ or paragraph("name")}
-
-
-def team_writing(one_liner="Tidy job from the team.", paragraph_=None) -> dict:
-    return {"one_liner": sentence(one_liner, "team"), "paragraph": paragraph_ or paragraph("team")}
-
-
-def race_judgment(**scores) -> dict:
-    """A Race judge reply: each category scored (default 6) with a note."""
-    return {"categories": {c: {"score": scores.get(c, 6), "note": f"{c}: judged from the data", "cites": ["passes"]} for c in RACE_CATEGORIES},
-            "read": "a steady race", "cites": ["results"]}
-
-
-def race_writing(story=None, **lines) -> dict:
-    """A Race writer reply: a one-liner per category and for the race, and the story (default 12 sentences, all cite `score`)."""
-    return {"one_liners": {c: sentence(lines.get(c, f"{c} was what it was."), "score") for c in (*RACE_CATEGORIES, "race")},
-            "story": story or paragraph("score", 12)}
+def council(drivers=SIX, nr=None, why=None, **scores) -> dict:
+    """A council member's reply: every driver rated (default 6.5) with a why; nr = {driver: §11 reason} scores NR."""
+    nr, why = nr or {}, why or {}
+    return {"drivers": [{"driver": d, "status": "NR" if d in nr else "rated", "score": None if d in nr else scores.get(d, 6.5),
+                         "nr_reason": nr.get(d), "why": why.get(d, f"{d.title()} did what the car allowed (D001).")} for d in drivers]}
 
 
 def default_agents(ai: FakeAICli) -> None:
-    """Every Context, Events, Pass classifier, Incident judge, Steward reviewer, Benchmark, Driver, Team and Race judge and Writer call gets a valid plain reply (record specific replies before calling this)."""
-    ai.reply(CONTEXT, claude_result({"drivers": {}, "teams": {}}))
-    ai.reply(EVENTS, claude_result({"events": [], "claims": []}))
-    ai.reply(PASSES, claude_result({"passes": [], "battles": [], "missed": []}))
-    ai.reply(INCIDENTS, claude_result({"incidents": []}))
-    ai.reply(STEWARDS, claude_result({"decisions": []}))
-    ai.reply(BENCHMARK, claude_result({"ceilings": [], "decisions": [], "cites": ["laps"]}))
-    ai.reply(JUDGE, claude_result(judgment()))
-    ai.reply(TEAM_JUDGE, claude_result(team_judgment()))
-    ai.reply(TEAM_WRITER, claude_result(team_writing()))
-    ai.reply(WRITER, claude_result(reasons()))
-    ai.reply(RACE_JUDGE, claude_result(race_judgment()))
-    ai.reply(RACE_WRITER, claude_result(race_writing()))
-    ai.reply(AUDITOR, claude_result({"issues": []}))
+    """A valid plain council reply for either recorded grid (record specific replies before calling this)."""
+    ai.reply('"verstappen"', claude_result(council(SIX)))
+    ai.reply(COUNCIL, claude_result(council(TWO)))

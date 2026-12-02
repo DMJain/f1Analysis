@@ -1,8 +1,17 @@
-// Shared run vocabulary for the admin: state labels and the 14-step workflow (spec: Workflow) the deck draws.
+// Shared run vocabulary for the admin: state labels and the run's stages (spec: Stages and time budget) the deck draws.
 
-export type Step = { step: string; subject: string; status: string; attempts: number; error: string | null };
+export type Step = {
+  step: string; subject: string; status: string; attempts: number; error: string | null;
+  started_at: string | null; elapsed_ms: number | null; stage: string | null;
+};
+// A stage of the run, in order; "pending" until it starts. budget_s comes from the numbers file once the stage has started.
+export type StageRow = {
+  name: string; status: string; attempts: number | null; error: string | null;
+  started_at: string | null; elapsed_ms: number | null; budget_s: number | null;
+};
 export type RunSummary = {
-  id: number; season: number; round: number; version: number; status: string; error: string | null; cancel_requested: boolean; steps: Step[];
+  id: number; season: number; round: number; version: number; status: string; error: string | null; cancel_requested: boolean;
+  steps: Step[]; stages: StageRow[];
 };
 export type Snapshot = { paused: boolean; queue: RunSummary[]; stopped: RunSummary[] };
 
@@ -11,26 +20,27 @@ export const STATE_LABEL: Record<string, string> = {
   failed: "failed", cancelled: "cancelled", needs_review: "needs review", published: "published", superseded: "superseded",
 };
 
-export const STAGES = ["fetch", "compute", "research", "events", "incidents", "stewarding", "Benchmark", "driver and team judges",
-  "race judge", "scoring", "writer", "auditor", "fix pass", "needs review"];
+export const stageLabel = (name: string) => name.replace(/_/g, " ");
 
-// Step (or agent) name to its workflow stage; researcher calls belong to whichever judge asked, so they only mark stage 3.
-const STAGE_OF: Record<string, number> = {
-  fetch: 0, compute: 1, researcher: 2, findings: 2, context: 3, events: 3, event_log: 3, pass_classifier: 4, incident_judge: 4, incidents: 4,
-  steward_reviewer: 5, stewarding: 5, benchmark: 6, benchmark_output: 6, missed_opportunities: 6, driver_judge: 7, team_judge: 7,
-  race_judge: 8, scoring: 9, writer: 10, auditor: 11,
-};
 const FINISHED = ["needs_review", "published", "superseded"];
 
-// shortcut: the fix pass re-runs agents under their own names, so it can't be told apart; the bar shows auditor until the run finishes.
-export function stage(run: { status: string; steps: Step[] }): number {
-  if (FINISHED.includes(run.status)) return STAGES.length;
-  return Math.max(0, ...run.steps.map((s) => STAGE_OF[s.step] ?? 0));
+// The stage the run is at: the first one not finished (stages.length once the run is done).
+export function stage(run: { status: string; stages: StageRow[] }): number {
+  if (FINISHED.includes(run.status)) return run.stages.length;
+  const i = run.stages.findIndex((s) => s.status !== "succeeded");
+  return i < 0 ? run.stages.length : i;
 }
+
+// Seconds a stage has taken: live from its start while it runs, else as recorded.
+export function elapsed(s: StageRow, now: number): number | null {
+  if (s.status === "running" && s.started_at) return Math.max(0, (now - Date.parse(s.started_at)) / 1000);
+  return s.elapsed_ms === null ? null : s.elapsed_ms / 1000;
+}
+
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 export function progress(run: { steps: Step[] }) {
   const done = run.steps.filter((s) => s.status === "succeeded").length;
   const retries = run.steps.reduce((n, s) => n + Math.max(0, s.attempts - 1), 0);
-  const research = run.steps.filter((s) => s.step === "researcher" && s.subject !== "initial").length;
-  return { done, total: run.steps.length, retries, research };
+  return { done, total: run.steps.length, retries };
 }

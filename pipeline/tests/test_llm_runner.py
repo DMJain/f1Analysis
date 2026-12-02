@@ -33,8 +33,8 @@ def with_workflow(monkeypatch, steps):
     """Run the real fetch step (without research), then the given agent steps: steps(ctx). Stands in for the agents ticket 07 adds."""
 
 
-    def workflow(ctx, fetcher, fastf1):
-        bundle.fetch(ctx, fetcher, fastf1)
+    def workflow(ctx):
+        bundle.fetch(ctx, ctx.fetcher, ctx.fastf1)
         steps(ctx)
 
     monkeypatch.setattr(runs, "workflow", workflow)
@@ -55,7 +55,7 @@ def agent_steps(run):
     return [s for s in run["steps"] if s["step"] not in ("fetch", "compute")]
 
 
-def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_strict_mcp_no_tools_prompt_on_stdin(ai, api, monkeypatch):
+def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_strict_mcp_file_tools_prompt_on_stdin(ai, api, monkeypatch):
     _, claude, _ = ai
     claude.reply("", claude_result({"verdict": "racing incident"}))
     with_workflow(monkeypatch, lambda ctx: ctx.agent(WRITER, "lap 12", {"lap": 12}))
@@ -73,7 +73,7 @@ def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_stri
     assert argv[argv.index("--output-format") + 1] == "json"
     assert json.loads(argv[argv.index("--json-schema") + 1]) == SCHEMA
     assert "--strict-mcp-config" in argv and json.loads(argv[argv.index("--mcp-config") + 1]) == {"mcpServers": {}}
-    assert argv[argv.index("--tools") + 1] == "" and "--allowedTools" not in argv
+    assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read,Grep,Glob"  # file tools only
     assert argv[argv.index("--disallowedTools") + 1] == "WebFetch"
     assert "Write it up." in call["stdin"] and '"lap": 12' in call["stdin"]
     assert "Write it up." not in " ".join(argv)
@@ -86,7 +86,7 @@ def test_a_role_gets_its_tools_plus_the_agents_mcp_servers_and_never_web_fetch(a
     run_rounds(api, 1)
     wait_until(api, finished)
     member = claude.calls[1]["argv"]
-    assert member[member.index("--tools") + 1] == "" and "--allowedTools" not in member  # the role grants none
+    assert member[member.index("--tools") + 1] == "Read,Grep,Glob"  # the role grants file tools only
     argv = claude.calls[0]["argv"]
     assert argv[argv.index("--tools") + 1] == "WebSearch"
     assert argv[argv.index("--allowedTools") + 1] == "WebSearch,mcp__source_gate__fetch"

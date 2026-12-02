@@ -9,14 +9,14 @@ import hashlib
 import json
 import sqlite3
 import threading
+import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import audit, benchmark, bundle, calendar, compute, datasheet, drivers, events, feedback, incidents, llm, race, research, review, roles, stewards, storage, teams
+from f1pipeline import bundle, calendar, compute, council, datasheet, feedback, llm, review, roles, stages, storage
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -64,45 +64,49 @@ class Refused(Exception):
         self.status = status
 
 
+SCORING = ("council", "save")  # the stages that score subjects: re-running a driver or team redoes them
+
+
 def affected(target: tuple[str, str] | None) -> tuple[str, list]:
     """SQL condition on step_outputs: what re-running target redoes ("driver"|"team"|"step", name); None redoes nothing.
 
-    A driver's or team's judge, scoring and writer calls and their research batches, or every call of one step. What
-    depends on them re-runs on its own: its input hash no longer matches the copied output."""
+    A driver or team: the stages that score them (shortcut: the council scores every subject in one call, so the whole call
+    is redone; feedback per subject comes with the full council). A step: that step or stage and every step of that stage.
+    What depends on them re-runs on its own: its input hash no longer matches the copied output."""
     if target is None:
         return "0", []
     kind, name = target
-    if kind == "driver":
-        return "(subject = ? OR subject LIKE ? OR subject LIKE ?)", [name, f"{name}:%", f"%:{name}:%"]
-    if kind == "team":
-        return "(subject = ? OR subject LIKE ?)", [f"team:{name}", f"%:team:{name}:%"]
-    return "(step = ? OR (step IN ('researcher', 'findings') AND subject LIKE ?))", [name, f"{name}:%"]
+    if kind in ("driver", "team"):
+        return f"(stage IN {SCORING} OR step IN {SCORING})", []
+    return "(step = ? OR stage = ?)", [name, name]
 
 
 def rerun(config, conn: sqlite3.Connection, run_id: int, target: tuple[str, str] | None, reason: str = "partial") -> dict:
     """Queue a new version of run_id's round that copies every output except the target's (spec: Workflow, partial re-runs).
 
-    The worker replays the workflow on it: copied outputs are reused, the rest re-run. Returns the new run."""
+    The worker replays the stages on it: copied outputs are reused, the rest re-run. Returns the new run."""
     parent = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
     if parent["status"] not in RERUNNABLE:
         raise Refused(409, f"run {run_id} is {parent['status']}; only a finished run ({', '.join(RERUNNABLE)}) re-runs")
     if conn.execute(f"SELECT 1 FROM runs WHERE season = ? AND round = ? AND status IN {ACTIVE}", (parent["season"], parent["round"])).fetchone():
         raise Refused(409, f"round {parent['season']}/{parent['round']} already has a run in the queue")
     where, args = affected(target)
-    if target and not conn.execute(f"SELECT 1 FROM step_outputs WHERE run_id = ? AND {where}", (run_id, *args)).fetchone():
+    found = target and (conn.execute("SELECT 1 FROM ratings WHERE run_id = ? AND kind = ? AND subject = ?", (run_id, *target)).fetchone()
+                        if target[0] in ("driver", "team") else conn.execute(f"SELECT 1 FROM step_outputs WHERE run_id = ? AND {where}", (run_id, *args)).fetchone())
+    if target and not found:
         raise Refused(422, f"run {run_id} has no {target[0]} {target[1]!r}")
     fw = load_framework(config.doc_path, config.numbers_path)
     mixed = (fw.doc_sha256, fw.numbers_sha256) != (parent["doc_sha256"], parent["numbers_sha256"])
     warning = f"framework changed since v{parent['version']}: this run mixes two framework versions (copied outputs used the old one)" if mixed else None
     version = conn.execute("SELECT MAX(version) FROM runs WHERE season = ? AND round = ?", (parent["season"], parent["round"])).fetchone()[0]
     new = conn.execute(
-        "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, roles, created_at, warning)"
-        " VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO runs (season, round, version, parent_run_id, reason, status, doc_sha256, numbers_sha256, provider, model, roles, created_at, warning,"
+        " data_confidence) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?)",
         (parent["season"], parent["round"], version + 1, run_id, reason, fw.doc_sha256, fw.numbers_sha256,
-         *_roles_used(config), _now(config), warning),
+         *_roles_used(config), _now(config), warning, parent["data_confidence"]),  # a reused data sheet stage doesn't fetch again
     ).lastrowid
-    conn.execute("INSERT INTO step_outputs (run_id, step, subject, input_hash, status, output, attempts, updated_at, copied_from)"
-                 " SELECT ?, step, subject, input_hash, status, output, 0, updated_at, run_id FROM step_outputs"
+    conn.execute("INSERT INTO step_outputs (run_id, step, subject, input_hash, status, output, attempts, updated_at, copied_from, stage, started_at, elapsed_ms, budget_s)"
+                 " SELECT ?, step, subject, input_hash, status, output, 0, updated_at, run_id, stage, started_at, elapsed_ms, budget_s FROM step_outputs"
                  f" WHERE run_id = ? AND status = 'succeeded' AND NOT {where}", (new, run_id, *args))
     conn.execute("INSERT INTO fetch_log (run_id, url, final_url, domain, status, reason, title, published, wire, fetched_at)"
                  " SELECT ?, url, final_url, domain, status, reason, title, published, wire, fetched_at FROM fetch_log WHERE run_id = ? ORDER BY id",
@@ -118,14 +122,19 @@ def _roles_used(config) -> tuple[str, str, str]:
 
 
 def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
+    """The run, its steps (each call's status, attempts and duration) and its stages in order (elapsed against budget; a
+    stage not started yet is pending). started_at lets the monitor tick a running stage's elapsed time live."""
     row = conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
     if row is None:
         return None
-    steps = conn.execute(
-        "SELECT step, subject, status, attempts, error, updated_at FROM step_outputs WHERE run_id = ? ORDER BY rowid", (run_id,)
-    ).fetchall()
+    steps = [dict(s) for s in conn.execute(
+        "SELECT step, subject, status, attempts, error, updated_at, started_at, elapsed_ms, budget_s, stage FROM step_outputs WHERE run_id = ? ORDER BY rowid",
+        (run_id,))]
+    records = {s["step"]: s for s in steps if s["subject"] == stages.SUBJECT and s["budget_s"] is not None}  # the latest record per stage
     return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "calibration_notes": json.loads(row["calibration_notes"] or "[]"),
-            "roles": json.loads(row["roles"] or "{}"), "steps": [dict(s) for s in steps]}
+            "roles": json.loads(row["roles"] or "{}"), "steps": steps,
+            "stages": [{"name": s.name, **{k: (records.get(s.name) or {}).get(k) for k in ("attempts", "error", "started_at", "elapsed_ms", "budget_s")},
+                        "status": (records.get(s.name) or {}).get("status", "pending")} for s in STAGES]}
 
 
 def snapshot(conn: sqlite3.Connection) -> dict:
@@ -186,23 +195,36 @@ def data_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
 
 
 class RunContext:
-    """Handed to workflow steps. ctx.step saves every output keyed by (run, step, subject, input hash)."""
+    """Handed to stages. ctx.step saves every output keyed by (run, step, subject, input hash)."""
 
-    def __init__(self, config, run: dict):
-        self.config = config
+    def __init__(self, config, run: dict, fetcher=None, fastf1=None):
+        self.config, self.fetcher, self.fastf1 = config, fetcher, fastf1
         self.run_id, self.season, self.round = run["id"], run["season"], run["round"]
         self.framework = load_framework(config.doc_path, config.numbers_path)  # one snapshot for the whole run
-        self.fixes: dict[tuple[str, str], list[dict]] = {}  # (agent, subject) -> Auditor issues, set during the fix pass
         with storage.connect(config.db_path) as conn:
             self.feedback = feedback.history(conn, self.run_id)  # the owner's feedback on this version and the re-runs before it
             circuit = conn.execute("SELECT circuit_id FROM rounds WHERE season = ? AND round = ?", (self.season, self.round)).fetchone()
             self.notes = feedback.applicable(conn, self.run_id, circuit and circuit[0])
         self.facts = [f["text"] for f in self.feedback if f["fact"]]  # feedback on a fact: research checks it, like an owner observation
         self.notes_used: set[int] = set()
+        self.stage: str | None = None  # the stage running now (stages.run); its steps are recorded under it
+        self.deadline: float | None = None  # monotonic time the running stage's budget ends
+        self.overran = False  # the running stage's budget timer fired
 
-    def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None):
+    @property
+    def folder(self):
+        return stages.folder(self.config, self.run_id)
+
+    def guidance(self) -> dict:
+        """The owner's input a stage's AI calls may receive (feedback, calibration notes): part of what an AI stage reads."""
+        return {"feedback": [f["id"] for f in self.feedback if not f["fact"]], "calibration_notes": [n["id"] for n in self.notes]}
+
+    def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None, budget: float | None = None):
         """on_copy(conn, source_run_id) runs when this output was copied from a parent run and is first reused, so rows the
-        step writes besides its output (findings) are copied at the same point of the workflow."""
+        step writes besides its output are copied at the same point of the workflow. budget: a stage's, recorded with it.
+
+        The output comes back as saved (through JSON) on the first attempt too, so what later steps hash is the same on a
+        retry: a dict with int keys or a tuple would otherwise hash differently once reloaded and redo everything after it."""
         key = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
         where = (self.run_id, step, subject, key)
         with storage.connect(self.config.db_path) as conn:
@@ -213,41 +235,56 @@ class RunContext:
                     if on_copy:
                         on_copy(conn, row["copied_from"])
                     conn.execute("UPDATE step_outputs SET copied_from = NULL WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?", where)
+                    if budget is not None:  # a reused stage keeps the steps it ran in its parent run
+                        conn.execute("UPDATE step_outputs SET copied_from = NULL WHERE run_id = ? AND stage = ?", (self.run_id, step))
                 return json.loads(row["output"])
             run = conn.execute("SELECT cancel_requested FROM runs WHERE id = ?", (self.run_id,)).fetchone()
             if run["cancel_requested"] or storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1":
                 raise Stopped()
+            if self.deadline is not None and time.monotonic() >= self.deadline:
+                self.overran = True
+                raise stages.Overrun(f"the {self.stage} stage is over its budget")
+            stage = step if budget is not None else self.stage
             conn.execute(
-                "INSERT INTO step_outputs (run_id, step, subject, input_hash, status, attempts, updated_at) VALUES (?, ?, ?, ?, 'running', 1, ?)"
-                " ON CONFLICT DO UPDATE SET status = 'running', error = NULL, attempts = attempts + 1, updated_at = excluded.updated_at",
-                (*where, _now(self.config)),
+                "INSERT INTO step_outputs (run_id, step, subject, input_hash, status, attempts, updated_at, started_at, elapsed_ms, budget_s, stage)"
+                " VALUES (?, ?, ?, ?, 'running', 1, ?, ?, NULL, ?, ?)"
+                " ON CONFLICT DO UPDATE SET status = 'running', error = NULL, attempts = attempts + 1, updated_at = excluded.updated_at,"
+                " started_at = excluded.started_at, elapsed_ms = NULL, budget_s = excluded.budget_s, stage = excluded.stage",
+                (*where, _now(self.config), _now(self.config), budget, stage),
             )
+        t0 = time.monotonic()
+        outer, self.stage = self.stage, stage
         try:
-            output = call()
+            output = json.loads(json.dumps(call()))
         except llm.Interrupted:
-            self._save(where, "failed", None, "interrupted: the run was cancelled")  # a failed step is redone on resume
+            if self.overran:
+                self._save(where, "failed", None, f"stopped: the {stage} stage went over its budget", t0)
+                raise stages.Overrun(f"the {stage} stage went over its budget")
+            self._save(where, "failed", None, "interrupted: the run was cancelled", t0)  # a failed step is redone on resume
             raise Stopped()
         except Exception as exc:
-            self._save(where, "failed", None, f"{type(exc).__name__}: {exc}")
+            self._save(where, "failed", None, f"{type(exc).__name__}: {exc}", t0)
             raise
-        self._save(where, "succeeded", json.dumps(output), None)
+        finally:
+            self.stage = outer
+        self._save(where, "succeeded", json.dumps(output), None, t0)
         return output
 
     def agent(self, agent: "llm.Agent", subject: str, inputs):
-        """One agent call as a step. A usage limit pauses the whole queue, so parallel calls stop too.
-
-        In the fix pass a call the Auditor flagged gets its issues in the input, so only it (and what depends on it) is redone."""
-        if issues := self.fixes.get((agent.name, subject)):
-            agent, inputs = replace(agent, prompt=agent.prompt + audit.FIX_NOTE), {**inputs, "audit_issues": issues}
+        """One agent call as a step. A usage limit pauses the whole queue, so parallel calls stop too. Roles that read the
+        round folder (FOLDER_ROLES) run in it."""
         if notes := [n for n in self.notes if feedback.matches(n, agent.name, subject, inputs)]:
             self.notes_used.update(n["id"] for n in notes)
             agent, inputs = replace(agent, prompt=agent.prompt + feedback.CALIBRATION_NOTE), {**inputs, "calibration_notes": [{"id": n["id"], "note": n["text"]} for n in notes]}
         if owner := [f["text"] for f in self.feedback if feedback.behind(f, agent.name, subject)]:
             agent, inputs = replace(agent, prompt=agent.prompt + feedback.FEEDBACK_NOTE), {**inputs, "owner_feedback": owner}
+        cwd = self.folder if agent.role in FOLDER_ROLES else None
+        if cwd:
+            cwd.mkdir(parents=True, exist_ok=True)
 
         def call():
             try:
-                return llm.call(self.config, agent, subject, inputs, self.run_id)
+                return llm.call(self.config, agent, subject, inputs, self.run_id, cwd=cwd)
             except llm.UsageLimit as exc:
                 with storage.connect(self.config.db_path) as conn:
                     storage.set_setting(conn, QUEUE_PAUSED_KEY, "1")
@@ -256,34 +293,35 @@ class RunContext:
 
         return self.step(agent.name, subject, inputs, call)
 
-    def _save(self, where, status, output, error):
+    def _save(self, where, status, output, error, t0):
         with storage.connect(self.config.db_path) as conn:
             conn.execute(
-                "UPDATE step_outputs SET status = ?, output = ?, error = ?, updated_at = ? WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?",
-                (status, output, error, _now(self.config), *where),
+                "UPDATE step_outputs SET status = ?, output = ?, error = ?, updated_at = ?, elapsed_ms = ?"
+                " WHERE run_id = ? AND step = ? AND subject = ? AND input_hash = ?",
+                (status, output, error, _now(self.config), round((time.monotonic() - t0) * 1000), *where),
             )
 
 
-def workflow(ctx: RunContext, fetcher, fastf1) -> None:
-    """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
-    b = bundle.fetch(ctx, fetcher, fastf1)
-    data = compute.compute(ctx, b, ctx.framework.numbers)
-    datasheet.stage(ctx, b, data, ctx.framework.numbers)
-    research.initial(ctx, b)
-    log = events.run(ctx, b, data)  # context card fields and neutralised events
-    inc = incidents.run(ctx, b, data, log)  # classified passes, battles, rated incidents
-    rev = stewards.run(ctx, b, data, log, inc)  # after the incidents are rated: the verdicts never anchor them
-    bench = benchmark.run(ctx, b, data, log)  # Ceilings and ideal decisions, each decision point without hindsight
-    inc = ctx.step("missed_opportunities", "round", {"incidents": inc, "benchmark": bench}, lambda: incidents.confirm_missed(inc, bench))
+FOLDER_ROLES = ("retriever", "council_member", "chair", "writer")  # run with the round folder as cwd, file tools only (spec)
 
-    def rate():  # steps 8-11, run again by the fix pass
-        with ThreadPoolExecutor(2) as pool:  # step 8: driver and team judges in parallel (each then scores and writes its own)
-            for f in [pool.submit(drivers.rate, ctx, b, data, log, inc, bench, rev=rev), pool.submit(teams.rate, ctx, b, data, log, inc, bench)]:
-                f.result()
-        race.rate(ctx, b, data, log, inc)  # step 9: the race judge, then its score and the story (it reads the driver and team ratings)
 
-    rate()
-    audit.run(ctx, rate)  # steps 12-13: the Auditor and one fix pass
+def _data_sheet(ctx, inputs: dict) -> dict:
+    b = bundle.fetch(ctx, ctx.fetcher, ctx.fastf1)
+    data = compute.compute(ctx, b, inputs["numbers"])
+    return datasheet.build(b, data, inputs["numbers"])
+
+
+# The fixed stage order (spec: Stages and time budget). A later ticket adds its stage here: its name, what it reads, its run
+# function and, if its output goes beyond the round folder and its step record, where (store). Budgets: framework.yaml.
+STAGES = [
+    stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round, "numbers": ctx.framework.numbers}),
+    stages.Stage("council", council.run, reads=("data_sheet",), params=lambda ctx: {"guidance": ctx.guidance()}),
+    stages.Stage("save", council.ratings, reads=("data_sheet", "council"), store=council.store),
+]
+
+
+def workflow(ctx: RunContext) -> None:
+    stages.run(ctx, STAGES)
     review.finish(ctx)  # keep last: drops copied outputs this version no longer uses, carries the owner's actions forward
 
 
@@ -328,7 +366,7 @@ class Worker:
         error = None
         llm.clear_interrupt(run["id"])  # a resumed run may run agents again
         try:
-            workflow(RunContext(self.config, run), self.fetcher, self.fastf1)
+            workflow(RunContext(self.config, run, self.fetcher, self.fastf1))
             status = "needs_review"
         except Stopped:
             status = None  # decided below: cancelled, or back to queued when the queue was paused

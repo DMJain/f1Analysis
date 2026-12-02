@@ -25,11 +25,6 @@ NEUTRAL = {compute.SC: "safety_car", compute.VSC[0]: "vsc", compute.VSC[1]: "vsc
 LAP_CONVENTION = "leader's lap as the timing data counts it (laps the leader had completed when the car completed that lap)"
 
 
-def stage(ctx, b: dict, data: dict, n: dict) -> dict:
-    """One step output (subject "round"), so resume skips it."""
-    return ctx.step("data_sheet", "round", {"bundle": b, "data": data, "numbers": n}, lambda: build(b, data, n))
-
-
 # ---- the public interface ------------------------------------------------------------------------
 
 def find(sheet: dict, kind=None, subject=None, session=None, source=None) -> list[dict]:

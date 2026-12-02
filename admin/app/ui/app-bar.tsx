@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icons } from "@f1/ui";
 import { queueControl, runControl } from "../runs/actions";
 import { useLive } from "./live";
-import { STAGES, stage } from "./runs";
+import { stage, stageLabel } from "./runs";
 import css from "./app-bar.module.css";
 
 const REVIEW = /^\/runs\/(\d+|compare)/;
@@ -42,8 +42,8 @@ function QueueStatus() {
   let text: string;
   if (paused) text = `Queue paused${limit ? ": usage limit" : offline ? ": offline" : ""}`;
   else if (running) {
-    const s = Math.min(stage(running), STAGES.length - 1);
-    text = `Running ${running.season} R${running.round} · step ${s + 1} of ${STAGES.length}, ${STAGES[s]}`;
+    const n = running.stages.length, s = Math.min(stage(running), n - 1);
+    text = `Running ${running.season} R${running.round} · stage ${s + 1} of ${n}, ${stageLabel(running.stages[s].name)}`;
   } else text = "Queue idle";
   if (waiting) text += ` · ${waiting} waiting`;
   return (

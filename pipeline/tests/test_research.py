@@ -7,11 +7,11 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from f1pipeline import research, runs, source_gate, storage
+from f1pipeline import bundle, research, runs, source_gate, storage
 from f1pipeline.app import create_app
 from f1pipeline.framework import load_framework
 from tests.fakes import FakeAICli
-from tests.fakes.ai_cli import claude_result, default_agents
+from tests.fakes.ai_cli import claude_result
 from tests.test_calendar_api import env  # noqa: F401 (fixture)
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
 
@@ -20,11 +20,12 @@ UNFETCHED = "https://www.motorsport.com/f1/news/never-read/"
 
 
 @pytest.fixture
-def api(env, tmp_path):
+def api(env, tmp_path, monkeypatch):
     config, transport, _ = env
     record_season(transport)
     ai = FakeAICli(tmp_path / "ai")  # same directory as the env default: replaces its replies
-    default_agents(ai)  # driver judges and the writer; tests record the researcher's replies
+    # shortcut: research is no stage yet (the weekend research stage replaces it); run it after the fetch to keep it tested
+    monkeypatch.setattr(runs, "workflow", lambda ctx: research.initial(ctx, bundle.fetch(ctx, ctx.fetcher, ctx.fastf1)))
     with TestClient(create_app(config)) as c:
         ok(c.get("/calendar/2011"))
         yield c, ai, config
@@ -89,8 +90,8 @@ def test_findings_are_checked_against_the_runs_fetch_log_and_the_sources_tab_lis
     _, transport, _ = env
     real = runs.workflow
 
-    def workflow(ctx, *a):
-        real(ctx, *a)
+    def workflow(ctx):
+        real(ctx)
         ctx.step("driver_judge", "vettel", {}, lambda: {"cites": ["F1"]})  # a judgment citing finding F1
 
     monkeypatch.setattr(runs, "workflow", workflow)

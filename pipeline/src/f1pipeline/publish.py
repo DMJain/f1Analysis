@@ -10,7 +10,7 @@ import json
 import shutil
 import sqlite3
 
-from f1pipeline import benchmark, drivers, race, research, runs, season, stewards, teams
+from f1pipeline import readers, research, runs, season
 from f1pipeline.framework import load_framework
 
 SCHEMA_VERSION = 1
@@ -58,15 +58,15 @@ def _public(value):
 
 def _round(conn, run: sqlite3.Row, info: dict) -> dict:
     rid = run["id"]
-    rt = race.tab(conn, rid) or {}
+    rt = readers.race(conn, rid) or {}
     sources = [{k: f[k] for k in ("id", "kind", "statement", "subject", "tier", "sources")}
                for f in research.verified(conn, rid) if f["origin"] == "research"]  # owner observations and fact feedback stay private
     return _public({
         "schema_version": SCHEMA_VERSION, **info, "version": run["version"], "data_confidence": run["data_confidence"],
         "framework": {"doc_sha256": run["doc_sha256"], "numbers_sha256": run["numbers_sha256"]},
         "race": {k: rt.get(k) for k in ("status", "score", "confidence", "one_liner", "story", "categories", "breakdown")},
-        "drivers": drivers.tab(conn, rid), "teams": teams.tab(conn, rid),
-        "stewarding": (stewards.tab(conn, rid) or {}).get("decisions", []), "benchmark": benchmark.output_of(conn, rid), "sources": sources,
+        "drivers": readers.drivers(conn, rid), "teams": readers.teams(conn, rid),
+        "stewarding": (readers.stewarding(conn, rid) or {}).get("decisions", []), "benchmark": readers.benchmark(conn, rid), "sources": sources,
     })
 
 

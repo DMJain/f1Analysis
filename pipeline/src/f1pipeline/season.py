@@ -7,7 +7,7 @@ No single combined number. NR and N/A weekends are listed apart and left out of 
 
 from statistics import median, quantiles
 
-from f1pipeline import incidents, scoring
+from f1pipeline import readers, scoring
 
 MIN_CONSISTENCY = 4  # rated weekends before an interquartile range says anything
 
@@ -21,7 +21,7 @@ def view(conn, n: dict, season: int) -> dict:
                               " ORDER BY rowid", (run["id"],)):
             drivers.setdefault(r["subject"], {"driver": r["subject"], "name": r["name"], "rounds": []})["rounds"].append(
                 {"round": run["round"], "team": r["team"], "status": r["status"], "score": r["score"]})
-        for x in (incidents.of(conn, run["id"]) or {}).get("incidents", []):
+        for x in (readers.incidents(conn, run["id"]) or {}).get("incidents", []):
             if x.get("mistake") in (None, "other"):  # "other" is no one type, so it never makes a pattern
                 continue
             for d, share in x["fault"].items():

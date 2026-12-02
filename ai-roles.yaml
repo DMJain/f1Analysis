@@ -50,12 +50,12 @@ presets:
     schema: flag
     output: codex_file
 
-# Retriever, council and Chair get file tools (Read, Grep, Glob) once calls run in the round folder (spec: RAG-AI council);
-# until then every call runs in an empty folder, so they have none.
+# Retriever, council member, Chair and Writer run with the run's round folder as their working directory and file tools only
+# (Read, Grep, Glob): they read it, never the web (spec: The round folder). Research roles run in a neutral empty folder.
 roles:
   research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 600, concurrency: 8}
   season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 900, concurrency: 1}
-  retriever:       {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}
-  council_member:  {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}
-  chair:           {preset: claude, model: opus, effort: low, tools: [], time_budget: 600, concurrency: 8}
-  writer:          {preset: claude, model: haiku, effort: low, tools: [], time_budget: 600, concurrency: 8}
+  retriever:       {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}
+  council_member:  {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}
+  chair:           {preset: claude, model: opus, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}
+  writer:          {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}

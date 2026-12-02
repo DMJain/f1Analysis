@@ -71,10 +71,9 @@ def test_real_numbers_file_is_valid():
     [
         (lambda d: d["scale"].pop("step"), "scale.step (§9)"),
         (lambda d: d.pop("impact_bands"), "impact_bands (§5.2)"),
-        (lambda d: d["starting_points"]["below_expected"].pop("by_gap"), "starting_points.below_expected.by_gap (§1)"),
+        (lambda d: d["stage_budgets"].pop("council"), "stage_budgets.council (spec: Stages and time budget)"),
         (lambda d: d.pop("blocklist_domains"), "blocklist_domains (§15.5)"),
-        (lambda d: d["research"].pop("max_extra_rounds"), "research.max_extra_rounds (§15.4)"),
-        (lambda d: d["weekend_weights"].pop("sprint"), "weekend_weights.sprint (§11)"),
+        (lambda d: d["stage_budgets"].update(save="soon"), "stage_budgets.save (spec: Stages and time budget)"),
         (lambda d: d.update(fault_step="ten"), "fault_step (§5)"),
     ],
 )

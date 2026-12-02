@@ -32,7 +32,9 @@
 .nowBody { display: grid; gap: var(--s2); min-width: 0; }
 .nowHead { display: flex; align-items: center; gap: var(--s2); }
 
-.steps { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
+.steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.stages { font-size: 13px; font-variant-numeric: tabular-nums; }
+.stages td:last-child, .stages th:last-child { text-align: right; }
 .steps li { height: 8px; background: #e1ddd1; transition: background-color 300ms var(--ease-out); }
 .steps li.done { background: var(--ballpoint); }
 .steps li.cur { background: var(--state-paused-line); }

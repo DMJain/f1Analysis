@@ -1,19 +1,18 @@
-"""Pipeline API seam: the export script (a Markdown video script per round) and the season view (published runs only)."""
+"""Pipeline API seam: the export script (a Markdown video script per round), the season view (published runs only), and
+older runs (made by the removed judges) still opening read-only, publishing and exporting."""
 
 import json
 
 from fastapi.testclient import TestClient
 
+from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import INCIDENTS, claude_result, judgment, race_writing, reasons, sentence, team_writing
-from tests.test_benchmark import at, decision as bench_decision
+from tests.fakes.ai_cli import COUNCIL, SIX, claude_result, council
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
-from tests.test_driver_ratings import ai, finish, judge_for  # noqa: F401 (ai is a fixture)
-from tests.test_incidents import incident, party
 from tests.test_publish import publish, read
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
-from tests.test_stewarding import decision as steward_decision, stewards_reply
+from tests.test_staged_run import ai, by_driver, finish  # noqa: F401 (ai is a fixture)
 
 # Default race: finish = verstappen, perez, leclerc, sainz, albon, sargeant.
 
@@ -23,14 +22,8 @@ def script(c, run_id):
     return res, open(res["path"], encoding="utf-8").read()
 
 
-def test_the_export_script_has_the_story_benchmark_drivers_in_finishing_order_teams_and_verdicts_and_names_its_version(env, ai):
-    for d in ("verstappen", "perez", "leclerc", "sainz", "albon", "sargeant"):
-        ai.reply(f'"rated": "{d}"', claude_result(reasons(weekend=f"{d.upper()}-LINE")))
-    ai.reply('"rated": "writer:team:ferrari"', claude_result(team_writing("FERRARI-LINE")))
-    ai.reply('"rated": "writer:race"', claude_result(race_writing(story=[sentence("STORY-SENTENCE.", "score")] * 12)))
-    at(ai, 0, decisions=[bench_decision("leclerc", 0, "tyres", "start on softs", "started on mediums", positions=1)])
-    stewards_reply(ai, steward_decision("too_harsh", ["leclerc"]))
-    ai.reply(INCIDENTS, claude_result({"incidents": [incident(6, [party("leclerc", 60), party("sainz", 40)], "moderate", 1.0)]}))
+def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_what_is_not_in_this_run_and_names_its_version(env, ai):
+    ai.reply(COUNCIL, claude_result(council(SIX, why={d: f"{d.upper()}-LINE" for d in SIX})))
     finish(ai)
     config = env[0]
     with ran(env, Race()) as (c, _):
@@ -39,37 +32,18 @@ def test_the_export_script_has_the_story_benchmark_drivers_in_finishing_order_te
         assert "v1 (draft)" in md
         heads = [line for line in md.splitlines() if line.startswith("## ")]
         assert heads == ["## Race story", "## What should have happened (Benchmark)", "## Drivers", "## Teams", "## Stewarding verdicts"]
-        assert "STORY-SENTENCE." in md
-        assert "start on softs" in md and "started on mediums" in md
-        lines = [md.index(f"{d.upper()}-LINE") for d in ("verstappen", "perez", "leclerc", "sainz", "albon", "sargeant")]
+        lines = [md.index(f"{d.upper()}-LINE") for d in SIX]
         assert lines == sorted(lines)  # finishing order
-        assert "FERRARI-LINE" in md
-        assert "10 s time penalty" in md and "insufficient precedent" in md  # the verdict as reviewed (no precedents given)
-        assert md.index("STORY-SENTENCE.") < md.index("start on softs") < md.index("VERSTAPPEN-LINE") < md.index("FERRARI-LINE") < md.index("10 s time penalty")
+        assert md.count("Not in this run.") == 4  # story, Benchmark, teams, stewarding: no stage makes them yet
         ok(publish(c, 1))
         res2, md2 = script(c, 1)
         assert res2["path"] == res["path"] and "v1 (published)" in md2  # one file per round, rewritten
         assert c.post("/runs/99/script").status_code == 404
 
 
-def dns(transport, url, driver):
-    body = json.loads(json.dumps(transport.routes[url]))
-    for r in body["MRData"]["RaceTable"]["Races"][0]["Results"]:
-        if r["Driver"]["driverId"] == driver:
-            r["status"] = "Did not start"
-    transport.add(url, body)
-
-
-def mistakes(rnd, *parties_mistakes):
-    return {"incidents": [{**incident(3, [party(d, 100)], "minor", 0.3), "mistake": m} for d, m in parties_mistakes]}
-
-
-def test_the_season_view_counts_published_runs_only_with_median_best_three_consistency_patterns_team_changes_and_nr(env, ai):
+def test_the_season_view_counts_published_runs_only_with_median_best_three_consistency_team_changes_and_nr(env, ai):
     config, transport, _ = env
-    for rnd, made in ((1, [("perez", "lock_up"), ("sainz", "spin")]), (2, [("perez", "lock_up"), ("sainz", "spin")]),
-                      (3, [("perez", "lock_up")]), (4, [("perez", "lock_up")])):
-        ai.reply(f'"rated": "incidents",\n "season": 2018,\n "round": {rnd},',claude_result(mistakes(rnd, *made)))
-    judge_for(ai, "sargeant:qualifying", judgment(status="NR", reason="no lap worth judging"))
+    ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": "did not start"})))  # sargeant's round 4: NR
     finish(ai)
     record_season(transport, 2018, rounds=(1, 2, 3, 4))
     record_circuit(transport, 2017, 1)
@@ -78,7 +52,6 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
         Race(rnd=rnd).record(transport, config.fastf1)
         for kind in ("results", "qualifying"):  # perez's team became racing_point after round 2
             rename(transport, f"{base}/{rnd}/{kind}.json?limit=100&offset=0", "red_bull", "force_india" if rnd <= 2 else "racing_point")
-    dns(transport, f"{base}/4/results.json?limit=100&offset=0", "sargeant")  # sargeant's round 4: no rated session
     with TestClient(create_app(config)) as c:
         ok(c.get("/calendar/2018"))
         run_rounds(c, 1, 2, 3, 4, season=2018)
@@ -94,7 +67,6 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
         three = {d["driver"]: d for d in ok(c.get("/seasons/2018/view"))["drivers"]}
         assert "few rounds" in ok(c.get("/seasons/2018/view"))["note"]
         assert three["perez"]["consistency"] is None  # below 4 rounds
-        assert three["perez"]["patterns"] == [{"mistake": "lock_up", "count": 3, "rounds": [1, 2, 3]}]  # round 4 is still a draft
         ok(publish(c, 4))
         view = ok(c.get("/seasons/2018/view"))
     assert view["note"] is None and view["published"] == 4
@@ -103,10 +75,61 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
     assert perez["median"] == 6.5 and perez["consistency"] == 1.5  # interquartile range of 5, 6, 7, 8
     assert [(b["round"], b["score"]) for b in perez["best"]] == [(4, 8), (3, 7), (2, 6)]
     assert [(r["round"], r["team"]) for r in perez["rounds"]] == [(1, "force_india"), (2, "force_india"), (3, "racing_point"), (4, "racing_point")]
-    assert perez["patterns"] == [{"mistake": "lock_up", "count": 4, "rounds": [1, 2, 3, 4]}]
-    assert drivers["sainz"]["patterns"] == []  # two spins: below the 3-repeat rule
+    assert perez["patterns"] == []  # mistake patterns come from the incident ledger (a later stage)
     sargeant = drivers["sargeant"]
     assert sargeant["nr"] == [4] and [r["round"] for r in sargeant["rounds"] if r["status"] == "rated"] == [1, 2, 3]
     assert sargeant["consistency"] is None  # 3 rated weekends: the NR one is not counted
     assert "combined" not in json.dumps(view)
     assert read(config, "seasons/2018.json")["view"] == view  # the site's Season page gets the same view
+
+
+def as_old_run(conn, run_id):
+    """Turn a finished run into what the removed judges left: session ratings, a team, the race with its story, stewarding,
+    Benchmark, incidents and event log outputs, and an open audit issue."""
+    out = lambda step, value: conn.execute("INSERT INTO step_outputs (run_id, step, subject, input_hash, status, output, attempts, updated_at)"
+                                           " VALUES (?, ?, 'round', 'old', 'succeeded', ?, 1, '2026-11-01')", (run_id, step, json.dumps(value)))
+    rating = lambda kind, subject, session, score, notes, one_liner, paragraph=None: conn.execute(
+        "INSERT INTO ratings (run_id, kind, subject, session, name, team, status, score, confidence, breakdown, notes, one_liner, paragraph)"
+        " VALUES (?, ?, ?, ?, ?, ?, 'rated', ?, 'high', ?, ?, ?, ?)",
+        (run_id, kind, subject, session, subject.title() if kind == "driver" else None, "red_bull" if kind == "driver" else None, score,
+         json.dumps({"start": {"row": "win", "cap": 10}}), json.dumps(notes), one_liner, paragraph))
+    rating("driver", "verstappen", "race", 8.5, {"read": "tidy"}, "OLD-RACE-LINE")
+    rating("team", "red_bull", "race", 7.5, {"categories": {"strategy": {"score": 7, "note": "fine"}}}, "OLD-TEAM-LINE", "OLD-TEAM-PARAGRAPH")
+    rating("race", "race", "race", 6, {"categories": {"battles": {"score": 6, "note": "some"}},
+                                       "writing": {"one_liners": {"battles": {"text": "OLD-BATTLES-LINE", "cites": ["score"]}}}}, "OLD-RACE-ONE-LINER", "OLD-STORY.")
+    decision = {"id": "S1", "session": "race", "lap": 3, "drivers": ["leclerc"], "decision": "OLD-PENALTY", "verdict": "consistent"}
+    out("stewarding", {"decisions": [decision]})
+    conn.execute("INSERT INTO stewarding VALUES (?, 'S1', 2018, 2, 'consistent', ?)", (run_id, json.dumps(decision)))
+    out("benchmark_output", {"drivers": [{"subject": "leclerc", "divergences": [{"lap": 5, "area": "tyres", "ideal": "OLD-IDEAL", "real": "did not"}]}],
+                             "teams": [], "decision_points": []})
+    out("incidents", {"incidents": [], "passes": []})
+    out("event_log", {"events": [], "claims": [], "context": {}})
+    conn.execute("INSERT INTO audit_issues VALUES (?, 1, 'writer', 'verstappen', 'race.one_liner', 'uncited_claim', 'x', '[]', 'open', 0)", (run_id,))
+
+
+def test_an_older_run_opens_read_only_its_review_screens_publish_and_script_work_and_a_council_run_says_not_in_this_run(env, ai):
+    finish(ai)
+    config = env[0]
+    with ran(env, Race()) as (c, _):
+        for path in ("race", "stewarding", "benchmark", "events", "incidents"):  # the council run doesn't have these
+            res = c.get(f"/runs/1/{path}")
+            assert res.status_code == 404 and "not in this run" in res.json()["detail"], path
+        assert ok(c.get("/runs/1/teams"))["teams"] == [] and ok(c.get("/runs/1/audit"))["open"] == 0
+        run_rounds(c, 2, season=2018)  # run 2: made old below
+        wait_until(c, idle)
+        with storage.connect(config.db_path) as conn:
+            as_old_run(conn, 2)
+        race = ok(c.get("/runs/2/race"))
+        assert (race["score"], race["story"], race["stewarding"][0]["decision"]) == (6, "OLD-STORY.", "OLD-PENALTY")
+        assert race["categories"]["battles"]["one_liner"] == "OLD-BATTLES-LINE"
+        assert ok(c.get("/runs/2/teams"))["teams"][0]["categories"]["strategy"]["score"] == 7
+        assert ok(c.get("/runs/2/benchmark"))["drivers"][0]["subject"] == "leclerc"
+        assert ok(c.get("/runs/2/stewarding"))["decisions"][0]["id"] == "S1" and ok(c.get("/runs/2/audit"))["open"] == 1
+        ok(c.get("/runs/2/events")), ok(c.get("/runs/2/incidents"))
+        assert set(by_driver(c, 2)["verstappen"]["sessions"]) == {"race", "weekend"}
+        _, md = script(c, 2)
+        assert all(x in md for x in ("OLD-STORY.", "OLD-IDEAL", "OLD-TEAM-LINE", "OLD-PENALTY"))
+        ok(publish(c, 2, confirm=True))  # an older version with an open audit issue: confirmed
+    detail = read(config, "rounds/2018-2.json")
+    assert detail["race"]["story"] == "OLD-STORY." and detail["teams"][0]["team"] == "red_bull" and detail["stewarding"][0]["id"] == "S1"
+    assert detail["benchmark"]["drivers"][0]["subject"] == "leclerc"

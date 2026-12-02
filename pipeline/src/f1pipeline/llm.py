@@ -36,15 +36,6 @@ class Agent:
     role: str = "council_member"  # the role in ai-roles.yaml this agent runs as (its command, model, tools, budget)
 
 
-CITES = {"type": "array", "items": {"type": "string"}, "minItems": 1}  # every judgment cites input fields or finding ids
-
-
-def category_schema(n: dict) -> dict:
-    """One judged category: a score on the §9 scale, a note and its citations (Team and Race judges)."""
-    return {"type": "object", "required": ["score", "note", "cites"], "properties": {
-        "score": {"type": "number", "minimum": n["scale"]["min"], "maximum": n["scale"]["max"]}, "note": {"type": "string"}, "cites": CITES}}
-
-
 def rubric(fw, refs) -> str:
     """The framework sections an agent needs, pulled from the doc by § heading at run time (prompts never copy rubric text)."""
     return "\n".join(fw.section(r) for r in refs)
@@ -185,12 +176,13 @@ assert set(READERS) == set(roles.OUTPUTS)
 
 # --- the one interface ------------------------------------------------------------------------------------------
 
-def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
+def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None, cwd=None):
     """Run agent on inputs as its role (agent.role in ai-roles.yaml) and return its output, validated against agent.schema.
 
     The role's schema mode decides whether the CLI gets the schema as a flag or in the prompt; either way our code
     validates it. Invalid output is retried once with the validation error appended; then InvalidOutput is raised.
     UsageLimit / Offline / NotLoggedIn / CallFailed are raised as they happen, without retrying. RolesError: bad roles file.
+    cwd: the CLI's working directory (the run's round folder for roles that read it with file tools); default a neutral one.
     """
     role = roles.load(config.roles_path)[agent.role]
     prompt = f"{agent.prompt}\n\nInput:\n{json.dumps(inputs, indent=1, ensure_ascii=False)}"
@@ -200,7 +192,7 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None):
     for _ in range(2):
         text = prompt if error is None else f"{prompt}\n\nYour previous reply was rejected: {error}\nReply again with JSON that matches the schema."
         with _slot(role["name"], role["concurrency"]):
-            output = _attempt(config, role, agent, subject, text, run_id)
+            output = _attempt(config, role, agent, subject, text, run_id, cwd)
         try:
             jsonschema.validate(output, agent.schema)
             if not (error := agent.check and agent.check(output)):
@@ -242,7 +234,7 @@ def clear_interrupt(run_id: int) -> None:
         _interrupted.discard(run_id)
 
 
-def _attempt(config, role, agent, subject, prompt, run_id):
+def _attempt(config, role, agent, subject, prompt, run_id, folder=None):
     cwd = config.data_dir / "agent_cwd"  # neutral cwd: the CLI must not pick up this repo's CLAUDE.md or .mcp.json
     cwd.mkdir(parents=True, exist_ok=True)
     tmp = cwd / f"call-{uuid.uuid4().hex}"
@@ -269,7 +261,7 @@ def _attempt(config, role, agent, subject, prompt, run_id):
                 raise Interrupted("the run was cancelled")
             try:
                 proc = subprocess.Popen(argv, stdin=subprocess.PIPE if on_stdin else subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                        stderr=subprocess.PIPE, cwd=cwd, env={**os.environ, **env} if env else None)
+                                        stderr=subprocess.PIPE, cwd=folder or cwd, env={**os.environ, **env} if env else None)
             except FileNotFoundError:
                 raise CallFailed(f"{exe[0]} not found: install it, or change roles.{name}.command in {config.roles_path.name}")
             _procs.setdefault(run_id, set()).add(proc)
