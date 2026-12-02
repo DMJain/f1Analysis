@@ -81,7 +81,7 @@ def test_each_stage_records_its_budget_and_elapsed_time_and_saves_its_output_in_
     folder = env[0].data_dir / "runs" / "1"
     for s in run["stages"]:
         assert s["budget_s"] > 0 and isinstance(s["elapsed_ms"], int) and s["started_at"] and s["attempts"] == 1
-    assert stages(run)["council"]["budget_s"] == 180 and stages(run)["data_sheet"]["budget_s"] == 60  # framework.yaml, spec table
+    assert stages(run)["council"]["budget_s"] == 300 and stages(run)["data_sheet"]["budget_s"] == 60  # framework.yaml: measured live (2010 Bahrain, run 15), council 206 s
     text = (folder / "data_sheet.json").read_text(encoding="utf-8")
     assert json.loads(text) == sheet
     lines = text.splitlines()  # one fact per line: line-bounded for the Read tool, one Grep hit per fact
@@ -99,7 +99,9 @@ def test_each_stage_records_its_budget_and_elapsed_time_and_saves_its_output_in_
         assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read(./**),Grep(./**),Glob(./**)"  # never ../<other run>
         asked = agent_input(call)
         assert asked["data_sheet"]["file"] == "data_sheet.json" and sorted(asked["drivers"]) == sorted(SIX)
-        assert "facts" not in json.dumps(asked)  # the sheet itself is read from the folder, not sent in the prompt
+        # what it needs is in its input (no tool turns): each subject's evidence with its facts, and the whole grid's results
+        assert set(asked["evidence"]) >= set(SIX) and all(asked["evidence"][d]["facts"] for d in SIX) and set(asked["grid"]) == set(SIX)
+        assert "laps" not in [f["kind"] for d in SIX for f in asked["evidence"][d]["facts"] if isinstance(f["value"], list)]  # summarised
 
 
 def test_a_failed_council_stage_retried_reruns_only_that_stage_not_the_data_sheet(env, ai):

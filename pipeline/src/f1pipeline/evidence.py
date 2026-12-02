@@ -1,9 +1,12 @@
 """The evidence stage: the Retriever's evidence packs (spec: The round folder (the RAG store); stories 38, 38a, 38b; §2.4).
 
 Code first indexes the round folder (manifest.json: the data sheet, ledgers, dossiers, framework sections and anchors,
-earlier rounds, and every saved source page with its URL and title; pages on the §15.5 blocklist are left out). The
-Retriever (file tools only, cwd = the round folder) then builds, in a few parallel batches of subjects, one pack per driver,
-team and the race: for every §2.4 checklist item, data-sheet fact IDs, ledger entry IDs, dossier claim IDs and short
+earlier rounds, and every saved source page with its URL and title; pages on the §15.5 blocklist are left out). Code then
+retrieves, per subject, its candidates: its data-sheet facts (lap-by-lap data summarised), the ledger entries naming it,
+every dossier claim and the text of every indexed source page, and puts them in the Retriever's input, so a call reads
+nothing through tool turns (live, reading the folder through tools took 18-25 turns and up to 3 minutes a call). The
+Retriever (cwd = the round folder, file tools for a lookup only) builds, in parallel batches of subjects, one pack per
+driver, team and the race: for every §2.4 checklist item, data-sheet fact IDs, ledger entry IDs, dossier claim IDs and short
 quoted passages with their file, or a gap saying what is missing. Code verifies every pack (each ID exists, each quote is
 an exact passage of its file after whitespace normalising, each checklist item is filled or a gap) and sends the failures
 back once; what still fails is dropped and logged. A batch whose call fails twice gets code-only packs (logged). Code always
@@ -28,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from f1pipeline import datasheet, llm, source_gate, stages, weekend
 
 BATCHES = 3  # spec: "a few parallel batches" (2-4 calls)
-BATCH_MAX = 3  # subjects per call: live (Haiku), 5 drivers took 140-180 s, 2-3 subjects 65-110 s; 13 calls for 37 subjects at once
+BATCH_MAX = 3  # subjects per call: no tool turns (candidates in the input), so time is the answer; live, 5 subjects wrote 16-24k tokens in 58-105 s
 
 # §2.4 checklists; the race's follows the §7 categories and the §8 stewarding review (§2.4 has none for the race).
 CHECKLIST = {
@@ -76,20 +79,55 @@ FILES = [
 QUOTE_MAX = 400
 FAILED = "the Retriever failed for this batch: no evidence found by search"
 
-INSTRUCTIONS = """You are the Retriever for a retrospective rating of one Formula 1 round. Your working directory is the round
-folder. Read `manifest.json` first: it lists every file (the data sheet, the ledgers, the dossiers, the framework, and the saved
-source pages with their URLs and titles). Search the folder with your file tools (Read, Grep, Glob); you have no web access.
+INSTRUCTIONS = """You are the Retriever for a retrospective rating of one Formula 1 round. Everything you need is in the input
+below: each subject in `subjects` comes with its candidates (`facts`: its data-sheet facts with IDs; `ledger`: the incident,
+luck, call-owner and stewarding entries naming it), `claims` holds every dossier claim (W.. weekend, S.. season) and `sources`
+the text of every saved source page by file. Do not read files: the input is the folder's content. You have no web access.
 
 For every subject in `subjects`, and for every item of its checklist (`checklists`, by the subject's kind), return the
 evidence that bears on it:
 - facts: data-sheet fact IDs (D001, ...)
 - ledger: ledger entry IDs (I.. incidents, L.. luck, C.. call owners, R.. stewarding)
 - claims: dossier claim IDs (W.. weekend dossier, S.. season dossier)
-- quotes: short passages (one or two sentences) copied exactly from a file, with that file's path (e.g. sources/<x>.txt)
-- gap: when nothing in the folder covers the item, say what is missing (otherwise null)
-Cite only IDs and passages that are in the folder: code checks every one. Do not judge or score anything. If `rejected` is in
+- quotes: short passages (one or two sentences) copied exactly from a page in `sources`, with that page's file
+- gap: when nothing in the input covers the item, say what is missing (otherwise null)
+Cite only IDs and passages that are in the input: code checks every one. Do not judge or score anything. If `rejected` is in
 the input, your previous answer failed those checks: answer again for the whole batch with them fixed.
 """
+
+
+def compact(fact: dict) -> dict:
+    """A fact as a prompt carries it: lap-by-lap data summarised (positions by lap, best and middle lap), the rest as is. The
+    ID stays, so citing it is citing the full fact in data_sheet.json."""
+    v = fact.get("value")
+    if fact["kind"] != "laps" or not isinstance(v, list):
+        return fact
+    times = sorted(x["time_s"] for x in v if isinstance(x.get("time_s"), (int, float)))
+    summary = {"laps": len(v), "positions_by_lap": " ".join(str(x.get("position", "-")) for x in v),
+               "best_s": times[0] if times else None, "middle_lap_s": times[len(times) // 2] if times else None}
+    return {**fact, "value": summary}
+
+
+def named(subject: dict, entry: dict) -> bool:
+    """Does a ledger entry name this subject (a driver, a team's drivers, or the race: every incident and stewarding entry)?"""
+    if subject["kind"] == "race":
+        return True
+    drivers = {subject["subject"]} if subject["kind"] == "driver" else set(subject.get("drivers", []))
+    return bool(drivers & set(entry.get("drivers") or [entry.get("driver")]))
+
+
+def ledger_of(subject: dict, research: dict) -> list[dict]:
+    return [e for k in LEDGERS for e in research[k] if named(subject, e) and (subject["kind"] != "race" or k in ("incidents", "stewarding"))]
+
+
+def facts_of(subject: str, sheet: dict) -> list[dict]:
+    return datasheet.find(sheet, subject=subject.removeprefix("team:"))
+
+
+def sources_text(folder, manifest: dict) -> dict:
+    """{file: text} of every indexed source page (blocklisted pages are not in the manifest)."""
+    # shortcut: every page goes in every call's input; fine at a few pages (2010 Bahrain: 3, 37 KB), rank passages per subject if pages grow past ~100 KB
+    return {s["file"]: (folder / s["file"]).read_text(encoding="utf-8") for s in manifest["sources"]}
 
 
 def kind_of(subject: str) -> str:
@@ -138,12 +176,15 @@ def run(ctx, inputs: dict) -> dict:
     known = {"facts": {f["id"] for f in sheet["facts"]}, "ledger": {e["id"] for k in LEDGERS for e in research[k]}, "claims": claims,
              "files": {f["file"] for f in manifest["files"]} | {s["file"] for s in manifest["sources"]}}
     asked = {"season": sheet["season"], "round": sheet["round"],
-             # the file it reads first; its hash (covering every file's hash) keys the calls, so a changed folder is never answered from an old call
-             "manifest": {"file": "manifest.json", "sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()}}
+             # its hash (covering every file's hash) keys the calls, so a changed folder is never answered from an old call
+             "manifest": {"file": "manifest.json", "sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()},
+             "claims": [{k: c.get(k) for k in ("id", "statement", "kind", "tier", "subject")} for c in claims.values()],
+             "sources": sources_text(ctx.folder, manifest)}
+    candidates = {s: {**v, "facts": [compact(f) for f in facts_of(s, sheet)], "ledger": ledger_of(v, research)} for s, v in subjects.items()}
     agent = retriever()
     split = batches(list(subjects))
     with ThreadPoolExecutor(max_workers=len(split)) as pool:
-        found = list(pool.map(lambda b: _batch(ctx, agent, {s: subjects[s] for s in b}, asked, known, log), split))
+        found = list(pool.map(lambda b: _batch(ctx, agent, {s: candidates[s] for s in b}, asked, known, log), split))
     urls = {s["file"]: s["url"] for s in manifest["sources"]}
     packs = {}
     for got in found:
@@ -263,10 +304,7 @@ def _pack(subject: dict, items: dict, why: str, sheet: dict, research: dict, cla
         out.append({"item": key, "question": question, "facts": ev["facts"], "ledger": ev["ledger"],
                     "claims": [{"id": c, **{k: claims[c].get(k) for k in ("statement", "tier", "urls")}} for c in ev["claims"]],
                     "quotes": [{"file": q["file"], "url": urls.get(q["file"]), "text": q["text"]} for q in ev["quotes"]], "gap": ev["gap"]})
-    drivers = {s} if kind == "driver" else set(subject.get("drivers", []))
-    named = lambda e: kind == "race" or bool(drivers & set(e.get("drivers") or [e.get("driver")]))
-    ledger = [e for k in LEDGERS for e in research[k] if named(e) and (kind != "race" or k in ("incidents", "stewarding"))]
-    facts = datasheet.find(sheet, subject=s.removeprefix("team:"))
+    ledger, facts = ledger_of(subject, research), facts_of(s, sheet)
     dns = subject.get("did_not_start", False)
     return {"subject": s, "kind": kind, "name": subject["name"], "team": subject.get("team"), "did_not_start": dns,
             "note": "Did not start the race: no race laps to judge." if dns else None,

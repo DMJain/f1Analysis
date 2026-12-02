@@ -11,12 +11,12 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
   season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
   data_sheet: 60
   weekend_research: 240
-  evidence: 180               # measured live (2010 Bahrain, Haiku): a 5-subject Retriever call takes 18-25 tool turns, over 90 s
-  council: 180
-  outlier_recheck: 60
-  chair: 150
-  writer: 120
-  checks: 30
+  evidence: 180               # live 2010 Bahrain (run 15), candidates in the input: 106 s
+  council: 300
+  outlier_recheck: 120
+  chair: 180
+  writer: 150
+  checks: 90
   save: 30
 
 # spec: Checks (wording check). Loaded words in the Chair's and the Writer's texts are flagged for the owner, never removed

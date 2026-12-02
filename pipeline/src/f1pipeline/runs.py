@@ -335,9 +335,9 @@ STAGES = [
     stages.Stage("evidence", evidence.run, reads=("data_sheet", "weekend_research", "season_dossier"), params=evidence.params, store=evidence.store),
     # members never see each other's scores, so neither stage's output goes into the folder they read
     stages.Stage("council", council.run, reads=("data_sheet", "weekend_research", "evidence", "season_dossier"), params=council.params, folder=False),
-    stages.Stage("outlier_recheck", council.recheck, reads=("council",), params=council.recheck_params, folder=False),
+    stages.Stage("outlier_recheck", council.recheck, reads=("council", "data_sheet", "weekend_research", "evidence", "season_dossier"), params=council.recheck_params, folder=False),
     # the Chair writes its own anonymised copy of the council's work into the folder (council_review.json)
-    stages.Stage("chair", chair.run, reads=("data_sheet", "weekend_research", "evidence", "council", "outlier_recheck"), params=chair.params, store=chair.store),
+    stages.Stage("chair", chair.run, reads=("data_sheet", "weekend_research", "evidence", "season_dossier", "council", "outlier_recheck"), params=chair.params, store=chair.store),
     # the Writer reads chair.json in the folder; the checks test every number the Chair and the Writer wrote (never fail the round)
     stages.Stage("writer", writer.run, reads=("data_sheet", "weekend_research", "season_dossier", "council", "chair"), params=writer.params),
     stages.Stage("checks", checks.run, reads=("data_sheet", "weekend_research", "chair", "writer"), params=checks.params, store=checks.store),

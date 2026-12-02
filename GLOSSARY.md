@@ -38,7 +38,7 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Stage**: one fixed step of a run (data sheet, weekend research, evidence, council, Chair, Writer, checks, save) with its own time budget. Each stage saves its output; a retry or resume reruns only the failed stage and those after it.
 
-**Retriever**: the AI role that builds the evidence packs from the round folder. Code checks every fact ID and quoted passage it gives.
+**Retriever**: the AI role that builds the evidence packs from the round folder. Code retrieves each subject's candidates (its facts, the ledger entries naming it, the dossier claims, the source pages' text) and puts them in the Retriever's input, so it reads no files; code checks every fact ID and quoted passage it gives. The council, the outlier re-check and the Chair get the packs in their input the same way.
 
 **Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible.
 

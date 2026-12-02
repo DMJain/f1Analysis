@@ -2,11 +2,15 @@
 stories 35-45, 52-55; framework §1, §2.4, §5, §6, §7, §9, §9.1, §11; ADR 0004).
 
 Five members (Analyst, Racer, Engineer, Fan, Bias auditor) score the whole round in parallel, blind to each other: the
-council role with its lens added to its instructions as which evidence it weighs more. Each reads the evidence packs, the
-data sheet and ledgers in full and the framework sections, ranks the grid, then scores every driver per session, every
-team and the race. Code checks the rules it can (NR only where §11 allows, occasion within its bound and named, evidence
-IDs exist, a driver ranked above their teammate not scored below them without a note), sends violations back once and
-drops what still fails for that member and subject. A member whose call fails twice is dropped with a note; fewer than
+council role with its lens added to its instructions as which evidence it weighs more. Each member's work is split into
+calls of at most GROUP_MAX drivers, whole teams together (teammates are compared in one call), all calls of all members at
+once; the race goes with the first group. Code puts what a call needs in its input: the evidence packs of its subjects (facts
+summarised, claims by ID), the race's facts and ledger entries, every team's car potential, the whole grid's results (so
+every call sees the field it scores against) and the dossiers' claims. A call reads nothing through tool turns (live, one
+call per member reading the folder took 55 turns and 6-9 minutes). Each call ranks its drivers, then scores them per
+session, its teams and (first group) the race. Code checks the rules it can (NR only where §11 allows, occasion within its bound and named, evidence
+IDs exist, a driver ranked above their teammate not scored below them without a note), sends violations back once (only that
+call) and drops what still fails for that member and subject. A member any of whose calls fails twice is dropped with a note; fewer than
 `council.min_members` members fails the stage (resumable: the members that succeeded are reused).
 
 The outlier re-check stage takes the median of each score; a member further than `council.outlier_distance` from it
@@ -35,6 +39,7 @@ from f1pipeline import datasheet, evidence, llm, stages, storage, weekend
 RUBRIC = ("§1", "§2.4", "§5", "§6", "§7", "§9", "§11")
 NR_REASONS = ("did_not_start", "few_green_flag_laps")  # §11, the reasons code can check against the data sheet
 LEDGERS = ("incidents", "luck", "calls", "stewarding")
+GROUP_MAX = 6  # drivers per council call, whole teams: live 2010 Bahrain, one call for 24 drivers took 6-9 min; 6 a call, the stage 206 s (4 a call: 140 s)
 
 # The lens: which evidence a member weighs more, never an attitude (spec: Council output). No member is told to disagree.
 MEMBERS = {
@@ -57,11 +62,14 @@ You score on your own: no other reviewer's scores are shown to you, and none are
 Your lens: weigh more heavily {lens}. The lens is which evidence you weigh more, not an attitude: judge every driver, team
 and the race on all the evidence, as the framework says.
 
-Your working directory is the round folder; search it with your file tools (Read, Grep, Glob), you have no web access.
-Read each subject's evidence pack first (`evidence.packs`: the §2.4 checklist items with their evidence or a gap), then read
-in full the files in `read_in_full` (the data sheet: every fact with an ID, D001...; the incident, luck, call-owner and
-stewarding ledgers; the dossiers), and the anchors in framework.md §9.1. The folder is your only source: never invent a
-number it doesn't hold. The framework sections you score by are below.
+Everything you need is in the input below; do not read files (you have no web access). `evidence` holds each subject's
+pack: the §2.4 checklist items with the fact, ledger and claim IDs that bear on them, quotes from sources, or a gap; its
+data-sheet facts (lap-by-lap data summarised) and the ledger entries naming it. `race` holds the race's facts (neutralisations,
+pit stops, stints, what-if gaps) and its incident and stewarding entries; `car_potential` every team's car potential; `grid`
+every driver's qualifying, grid and race result (the whole field: you score only the drivers in `drivers`, against it);
+`claims` the dossiers' claims (W.. weekend, S.. season) and `earlier_rounds` this season's earlier verdicts. The input is
+your only source: never invent a number it doesn't hold. The framework sections you score by, with the §9.1 anchors, are
+below; use the anchors so your scale is the same whichever drivers you are given.
 
 1. `ranking`: every driver in `drivers`, best first, by how well each used their car (never by result).
 2. Every driver: a score for each session in `sessions` on the §9 scale in half points, judged against that session's car
@@ -75,9 +83,15 @@ number it doesn't hold. The framework sections you score by are below.
    and who owned it, and which way luck ran (never restating the result, no passive voice hiding who caused it).
    note: required when you rank a driver above their teammate but score their weekend lower; say why.
 3. Every team in `teams`: score (strategy and pit-wall calls are the team's; a driver's own crash is not), category notes
-   (§6), evidence points, why.
-4. The race: score for the racing (§7), category notes, integrity_flag (null unless a disputed race-control call decided
-   it, §8), evidence points, why.
+   (§6), evidence points, why. The team score rates the team's execution in the §6 categories, not where its drivers finished
+   against the car (raw car pace is a season-level grade, and a driver's under-delivery is the driver's score): clean calls,
+   quick stops and no failure it controls are above par even when the results disappoint. Apply §6's data guides: pit
+   stops about ±2 per second against the field's median, about 4 off reliability per failure the team controls.
+4. The race, when `score_race` is true (otherwise race is null): score for the racing (§7), category notes, integrity_flag
+   (null unless a disputed race-control call decided it, §8), evidence points, why. On the §9 scale for a race, par (6-6.5)
+   is an ordinary race with some contested battles; a processional race, or one whose lead changed only through a failure
+   rather than a fight, is below par (5.5 or lower), and stakes or a season opener alone don't lift dull racing. A race with
+   a real fight for the win, many merit passes or high stakes decided on track is above par.
 
 If `rejected` is in the input, your previous answer broke those rules: answer again in full with them fixed.
 
@@ -85,10 +99,13 @@ Framework sections (from the doc):
 """
 
 RECHECK = """You are re-checking scores you gave as a council member rating one Formula 1 round, retrospectively. Each score
-in `scores` (with your own reasoning for it) was flagged for a re-check. Your working directory is the round folder: check
-each score against the data sheet (data_sheet.json), the ledgers and the anchors in framework.md §9.1 with your file
-tools (Read, Grep, Glob). Keep the score if the evidence holds it, or change it if it doesn't; either way give the reason,
-citing fact IDs. Answer for every score in `scores`, in half points on the §9 scale.
+in `scores` (with your own reasoning for it) was flagged for a re-check. Everything you need is in the input; do not read
+files: `evidence` holds each subject's pack (its facts, ledger entries and checklist evidence), `race` the race's facts and
+incidents, `grid` the whole field's results. Check each score against that evidence and the §9.1 anchors below. Keep the
+score if the evidence holds it, or change it if it doesn't; either way give the reason, citing fact IDs. Answer for every
+score in `scores`, in half points on the §9 scale.
+
+Framework sections (from the doc):
 """
 
 
@@ -118,7 +135,7 @@ def occasion_within(o: dict, n: dict) -> bool:
     return 0 < abs(o["value"]) <= n["council"]["occasion_max"]
 
 
-def schema(n: dict, sessions: list[str]) -> dict:
+def schema(n: dict, sessions: list[str], race: bool = True) -> dict:
     text = {"type": "string", "minLength": 1}
     points = {"type": "array", "minItems": 2, "maxItems": 3, "items": obj({"point": text, "ids": {"type": "array", "minItems": 1, "items": {"type": "string"}}})}
     cell = obj({"score": half(n, null=True), "nr_reason": {"enum": [*NR_REASONS, None]}})
@@ -131,20 +148,23 @@ def schema(n: dict, sessions: list[str]) -> dict:
             "occasion": {"anyOf": [{"type": "null"}, obj({"value": {"type": "number"}, "reason": {"type": "string"}})]},
             "evidence": points, "why": text, "note": {"type": ["string", "null"]}})},
         "teams": {"type": "array", "items": obj({"team": {"type": "string"}, "score": half(n), "categories": notes, "evidence": points, "why": text})},
-        "race": obj({"score": half(n), "categories": notes, "integrity_flag": {"type": ["string", "null"]}, "evidence": points, "why": text}),
+        "race": (lambda r: r if race else {"anyOf": [{"type": "null"}, r]})(
+            obj({"score": half(n), "categories": notes, "integrity_flag": {"type": ["string", "null"]}, "evidence": points, "why": text})),
     })
 
 
 def complete(drivers: list[str], teams: list[str]):
-    """Every driver ranked and scored once, every team once; an NR cell has its reason and a scored one none."""
+    """Every driver ranked and scored once, every team once (subjects not asked for are ignored: `only` drops them); an NR
+    cell has its reason and a scored one none."""
     def errors(out) -> str | None:
-        if sorted(out["ranking"]) != sorted(drivers):
-            return f"rank every driver in `drivers` exactly once: expected {sorted(drivers)}, got {sorted(out['ranking'])}"
-        if sorted(d["driver"] for d in out["drivers"]) != sorted(drivers):
-            return f"score every driver in `drivers` exactly once: expected {sorted(drivers)}, got {sorted(d['driver'] for d in out['drivers'])}"
-        if sorted(t["team"] for t in out["teams"]) != sorted(teams):
-            return f"score every team in `teams` exactly once: expected {sorted(teams)}, got {sorted(t['team'] for t in out['teams'])}"
-        for d in out["drivers"]:
+        ranked = [d for d in out["ranking"] if d in drivers]
+        if sorted(ranked) != sorted(drivers):
+            return f"rank every driver in `drivers` exactly once: expected {sorted(drivers)}, got {sorted(ranked)}"
+        if sorted(d["driver"] for d in out["drivers"] if d["driver"] in drivers) != sorted(drivers):
+            return f"score every driver in `drivers` exactly once: expected {sorted(drivers)}, got {sorted(d['driver'] for d in out['drivers'] if d['driver'] in drivers)}"
+        if sorted(t["team"] for t in out["teams"] if t["team"] in teams) != sorted(teams):
+            return f"score every team in `teams` exactly once: expected {sorted(teams)}, got {sorted(t['team'] for t in out['teams'] if t['team'] in teams)}"
+        for d in (d for d in out["drivers"] if d["driver"] in drivers):
             for s, c in d["scores"].items():
                 if (c["score"] is None) != (c["nr_reason"] is not None):
                     return f"{d['driver']} {s}: a score has nr_reason null; an NR has score null and its §11 reason"
@@ -152,12 +172,12 @@ def complete(drivers: list[str], teams: list[str]):
     return errors
 
 
-def member(fw, name: str, drivers: list[str], teams: list[str], sessions: list[str]) -> llm.Agent:
-    """One council member: the council role with its lens. Agent name "council" for all (feedback and calibration notes
-    reach every member); the step subject is the member's name."""
+def member(fw, name: str, drivers: list[str], teams: list[str], sessions: list[str], race: bool = True) -> llm.Agent:
+    """One council member's call: the council role with its lens. Agent name "council" for all (feedback and calibration notes
+    reach every member); the step subject is the member's name (with its group number when the round is split)."""
     title, lens = MEMBERS[name]
     return llm.Agent(name="council", prompt=INSTRUCTIONS.format(title=title, lens=lens) + llm.rubric(fw, RUBRIC),
-                     schema=schema(fw.numbers, sessions), check=complete(drivers, teams), role="council_member")
+                     schema=schema(fw.numbers, sessions, race), check=complete(drivers, teams), role="council_member")
 
 
 # --- the rules code checks per subject (sent back once, then that member's score for the subject is dropped) -----------
@@ -183,7 +203,8 @@ def violations(out: dict, sheet: dict, research: dict, known: set, n: dict) -> l
         errors += [(name, f"{name}: evidence ID {i} is not in the round folder") for i in _ids(d) if i not in known]
     for t in out["teams"]:
         errors += [(f"team:{t['team']}", f"team {t['team']}: evidence ID {i} is not in the round folder") for i in _ids(t) if i not in known]
-    errors += [("race", f"race: evidence ID {i} is not in the round folder") for i in _ids(out["race"]) if i not in known]
+    if out["race"]:
+        errors += [("race", f"race: evidence ID {i} is not in the round folder") for i in _ids(out["race"]) if i not in known]
     rank = {d: i for i, d in enumerate(out["ranking"])}
     weekend_of = {d["driver"]: d["scores"]["weekend"]["score"] for d in out["drivers"]}
     for d in out["drivers"]:
@@ -230,6 +251,12 @@ def _nr_wrong(sheet, n, driver, session, reason, cells, fault) -> str | None:
 def _value(sheet, kind, driver, session):
     found = [f["value"] for f in datasheet.find(sheet, kind, subject=driver, session=session) if isinstance(f["value"], dict)]
     return found[0] if found else None
+
+
+def only(out: dict, drivers: list[str], teams, race: bool) -> dict:
+    """The answer for what the call asked: its drivers, teams and (first call) the race; anything else is dropped."""
+    return {"ranking": [d for d in out["ranking"] if d in drivers], "drivers": [d for d in out["drivers"] if d["driver"] in drivers],
+            "teams": [t for t in out["teams"] if t["team"] in teams], "race": out["race"] if race else None}
 
 
 def _without(out: dict, subjects: set) -> dict:
@@ -285,21 +312,29 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
     sprint = bool(datasheet.find(sheet, "classification", session="sprint"))
     sessions = ["qualifying", *(["sprint"] if sprint else []), "race", "weekend"]
     sheet_file = {"file": "data_sheet.json", "sha256": sha(sheet)}
-    asked = {"season": sheet["season"], "round": sheet["round"], "sprint": sprint, "sessions": sessions, "drivers": drivers, "teams": teams,
-             "data_sheet": sheet_file,  # read from the folder; its hash keys the call, so a changed sheet is never answered from an old call
-             "read_in_full": [f for f, _ in evidence.FILES if f != "framework.md"] + ["framework.md (§9.1 anchors)"],
-             "evidence": {"manifest": "manifest.json", "packs": {s: evidence.pack_file(s) for s in inputs["evidence"]["packs"]},
-                          "sha256": sha(inputs["evidence"])}}
+    base = {"season": sheet["season"], "round": sheet["round"], "sprint": sprint, "sessions": sessions,
+            "data_sheet": sheet_file}  # its hash keys the call, so a changed sheet is never answered from an old call
     known = ({f["id"] for f in sheet["facts"]} | {e["id"] for k in LEDGERS for e in research[k]} | {c["id"] for c in research["dossier"]}
              | {c["id"] for c in (inputs.get("season_dossier") or {}).get("claims") or []})
+    shared = context(sheet, research, inputs.get("season_dossier"))
     log: list[dict] = []
+    split = groups(sheet, drivers, teams)
+    jobs = [(m, i) for m in MEMBERS for i in range(len(split))]
 
-    def one(name):
-        agent = member(ctx.framework, name, drivers, list(teams), sessions)
+    def one(job):
+        name, i = job
+        ds, ts = split[i]
+        race = i == 0
+        agent = member(ctx.framework, name, ds, list(ts), sessions, race)
+        packs = inputs["evidence"]["packs"]
+        subjects = [*ds, *(f"team:{t}" for t in dict.fromkeys(sheet["drivers"][d]["team"] for d in ds)), *(f"team:{t}" for t in ts)]
+        asked = {**base, "drivers": ds, "teams": ts, "score_race": race, **shared,
+                 "evidence": {s: brief(packs[s]) for s in dict.fromkeys(subjects) if s in packs}}
+        step = name if len(split) == 1 else f"{name}:{i + 1}"
         failure = None
         for _ in (1, 2):
             try:
-                out = ctx.agent(agent, name, asked)
+                out = only(ctx.agent(agent, step, asked), ds, ts, race)
                 break
             except llm.InvalidOutput as exc:  # the runner already asked twice
                 return None, f"InvalidOutput: {exc}"
@@ -310,7 +345,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
         errors = violations(out, sheet, research, known, n)
         if errors:
             try:
-                out = ctx.agent(agent, name, {**asked, "rejected": [m for _, m in errors]})
+                out = only(ctx.agent(agent, step, {**asked, "rejected": [m for _, m in errors]}), ds, ts, race)
                 errors = violations(out, sheet, research, known, n)
             except (llm.CallFailed, llm.InvalidOutput) as exc:
                 log.append({"member": name, "subject": None, "reason": f"its correction failed ({type(exc).__name__}: {exc}): its first answer is used"})
@@ -318,15 +353,76 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
             out = _without(out, {s for s, _ in errors})
         return out, None
 
-    with ThreadPoolExecutor(max_workers=len(MEMBERS)) as pool:
-        got = dict(zip(MEMBERS, pool.map(one, MEMBERS)))
-    members = {m: out for m, (out, _) in got.items() if out is not None}
-    dropped = [{"member": m, "reason": f"dropped for this round: {why}"} for m, (out, why) in got.items() if out is None]
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        done = dict(zip(jobs, pool.map(one, jobs)))
+    members, dropped = {}, []
+    for m in MEMBERS:
+        parts = [done[(m, i)] for i in range(len(split))]
+        if failed := [why for out, why in parts if out is None]:
+            dropped.append({"member": m, "reason": f"dropped for this round: {'; '.join(failed)}"})
+            continue
+        outs = [out for out, _ in parts]
+        members[m] = {"ranking": [d for o in outs for d in o["ranking"]], "drivers": [d for o in outs for d in o["drivers"]],
+                      "teams": [t for o in outs for t in o["teams"]], "race": outs[0]["race"]}
     if len(members) < n["council"]["min_members"]:
         raise TooFewMembers(f"only {len(members)} of {len(MEMBERS)} council members succeeded (at least {n['council']['min_members']:g} needed): "
                             + "; ".join(f"{d['member']} {d['reason']}" for d in dropped) + ". Resume the run to retry them")
     return {"sessions": sessions, "subjects": {"drivers": drivers, "teams": teams, "race": True}, "data_sheet": sheet_file,
             "members": members, "dropped": dropped, "log": log}
+
+
+def groups(sheet: dict, drivers: list[str], teams: dict) -> list[tuple[list[str], dict]]:
+    """The council calls of one member: [(drivers, {team: its drivers})], whole teams together, at most GROUP_MAX drivers a
+    call (a team bigger than that still goes in one call). A team scored without its drivers (a feedback re-run) goes with them
+    or alone. Always at least one call (it scores the race)."""
+    out: list[tuple[list[str], dict]] = []
+    cur_d: list[str] = []
+    cur_t: dict = {}
+    for t in dict.fromkeys(v["team"] for v in sheet["drivers"].values()):
+        ds = [d for d in drivers if sheet["drivers"][d]["team"] == t]
+        if not ds and t not in teams:
+            continue
+        if cur_d and len(cur_d) + len(ds) > GROUP_MAX:
+            out.append((cur_d, cur_t))
+            cur_d, cur_t = [], {}
+        cur_d = cur_d + ds
+        if t in teams:
+            cur_t = {**cur_t, t: teams[t]}
+    if cur_d or cur_t or not out:
+        out.append((cur_d, cur_t))
+    return out
+
+
+def brief(pack: dict) -> dict:
+    """A pack as a council call's input carries it: checklist items by ID (claim statements are in `claims`), facts summarised."""
+    items = [{"item": i["item"], "facts": i["facts"], "ledger": i["ledger"], "claims": [c["id"] for c in i["claims"]],
+              "quotes": [q["text"] for q in i["quotes"]], "gap": i["gap"]} for i in pack["items"]]
+    return {"kind": pack["kind"], "name": pack["name"], "team": pack.get("team"), "did_not_start": pack.get("did_not_start"), "note": pack.get("note"),
+            "items": items, "facts": [evidence.compact(f) for f in pack["facts"]], "ledger": pack["ledger"]}
+
+
+def context(sheet: dict, research: dict, season_dossier: dict | None) -> dict:
+    """What every council call of the round gets: the whole grid's results, every team's car potential, the race's facts and
+    incidents, the dossiers' claims and the earlier rounds."""
+    def value(kind, d, session):
+        found = [f for f in datasheet.find(sheet, kind, subject=d, session=session)]
+        return (found[0]["id"], found[0]["value"]) if found else (None, None)
+
+    grid = {}
+    for d, v in sheet["drivers"].items():
+        q, g, r = value("classification", d, "qualifying"), value("grid", d, "race"), value("classification", d, "race")
+        grid[d] = {"name": v["name"], "team": v["team"],
+                   "qualifying": {"fact": q[0], "position": (q[1] or {}).get("position")} if q[0] else None,
+                   "grid": {"fact": g[0], "grid": (g[1] or {}).get("grid"), "pit_lane_start": (g[1] or {}).get("pit_lane_start")} if g[0] else None,
+                   "race": {"fact": r[0], **{k: (r[1] or {}).get(k) for k in ("position", "status", "laps", "did_not_start", "disqualified")}} if r[0] else None}
+        if s := value("classification", d, "sprint")[1]:
+            grid[d]["sprint"] = {k: s.get(k) for k in ("position", "status", "laps")}
+    claims = research["dossier"] + ((season_dossier or {}).get("claims") or [])
+    return {"grid": grid, "car_potential": {f["subject"]: {"fact": f["id"], **(f["value"] or {})} for f in datasheet.find(sheet, "car_potential")},
+            "race": {"facts": [evidence.compact(f) for f in datasheet.find(sheet, subject="race")],
+                     "ledger": [e for k in ("incidents", "stewarding") for e in research[k]]},
+            "claims": [{k: c.get(k) for k in ("id", "statement", "tier", "subject")} for c in claims],
+            "earlier_rounds": (season_dossier or {}).get("rounds") or []}
 
 
 def params(ctx) -> dict:
@@ -387,10 +483,11 @@ def own(answer: dict, kind: str, subject: str) -> dict | None:
     return next((e for e in entries if e[key] == subject), None)
 
 
-def recheck_agent(n: dict) -> llm.Agent:
+def recheck_agent(fw) -> llm.Agent:
+    n = fw.numbers
     item = obj({"kind": {"enum": ["driver", "team", "race"]}, "subject": {"type": "string"}, "session": {"type": "string"},
                 "score": half(n), "reason": {"type": "string", "minLength": 1}})
-    return llm.Agent(name="council_recheck", prompt=RECHECK, role="council_member", schema=obj({"scores": {"type": "array", "items": item}}))
+    return llm.Agent(name="council_recheck", prompt=RECHECK + llm.rubric(fw, RUBRIC), role="council_member", schema=obj({"scores": {"type": "array", "items": item}}))
 
 
 def recheck(ctx, inputs: dict) -> dict:
@@ -403,11 +500,16 @@ def recheck(ctx, inputs: dict) -> dict:
         for m, s in r["council"].items():
             if s is not None and r["median"] is not None and abs(s - r["median"]) > n["council"]["outlier_distance"]:
                 flagged.setdefault(m, []).append(r)
-    agent, log = recheck_agent(n), []
+    agent, log = recheck_agent(ctx.framework), []
+    sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
+    shared = context(sheet, inputs["weekend_research"], inputs.get("season_dossier"))
+    packs = inputs["evidence"]["packs"]
 
     def one(m):
         answer = council["members"][m]
-        asked = {"member": m, "data_sheet": council["data_sheet"],
+        subjects = dict.fromkeys(subject_of(r["kind"], r["subject"]) for r in flagged[m])
+        asked = {"member": m, "data_sheet": council["data_sheet"], "grid": shared["grid"], "race": shared["race"],
+                 "evidence": {s: brief(packs[s]) for s in subjects if s in packs and s != "race"},
                  "scores": [{"kind": r["kind"], "subject": r["subject"], "session": r["session"], "score": r["council"][m],
                              "your_reasoning": own(answer, r["kind"], r["subject"])} for r in flagged[m]]}
         try:

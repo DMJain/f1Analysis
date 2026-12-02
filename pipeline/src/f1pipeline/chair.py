@@ -27,7 +27,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import council, evidence, llm, stages, storage, weekend
+from f1pipeline import council, llm, stages, storage, weekend
 
 RUBRIC = ("§1", "§3", "§5", "§6", "§7", "§8", "§9")
 VERDICTS = ("consistent", "too_harsh", "too_lenient", "missed", "procedurally_inconsistent", "insufficient_precedent")
@@ -36,11 +36,13 @@ COUNCIL_FILE = "council_review.json"
 INTRO = """You are the Chair of the council, writing the {part} verdicts for one Formula 1 round, rated retrospectively on the
 framework below.
 
-Five council members rated the round blind to each other. Their work is in council_review.json in your working directory
-(the round folder), members anonymised as Member A, B, ...: every score with its median, min, max and spread, each member's
-score and outlier re-check, and each member's reasoning per subject. Read it, each subject's evidence pack (`evidence.packs`),
-the data sheet (every fact with an ID, D001...), the ledgers and the anchors in framework.md §9.1 with your file tools (Read,
-Grep, Glob); you have no web access. The folder is your only source: never invent a number it doesn't hold.
+Five council members rated the round blind to each other. Everything you need is in the input below; do not read files (you
+have no web access). `council` holds their work, members anonymised as Member A, B, ...: every score with its median, min,
+max and spread, each member's score and outlier re-check, and each member's reasoning per subject. `evidence` holds each
+subject's evidence pack (checklist items with fact, ledger and claim IDs, its facts with lap-by-lap data summarised, its
+ledger entries), `race` the race's facts and its incident and stewarding entries, `grid` the whole field's results,
+`car_potential` every team's, `claims` the dossiers' claims and `voice` the owner's voice guide. The §9.1 anchors are in
+the framework below. The input is your only source: never invent a number it doesn't hold.
 
 Your score is final. Keep it inside the council's range (min to max). You may go at most {bound:g} beyond it, and only naming
 in fact_ids the data-sheet fact IDs that justify it; code clamps anything else back and flags it. null keeps the council's
@@ -225,10 +227,12 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     ctx.folder.mkdir(parents=True, exist_ok=True)
     stages.write(ctx.folder / COUNCIL_FILE, review)
     sessions = inputs["council"]["sessions"]
-    asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions,
-             "council": {"file": COUNCIL_FILE, "sha256": council.sha(review)}, "data_sheet": inputs["council"]["data_sheet"],
-             "read_in_full": [f for f, _ in evidence.FILES if f != "framework.md"] + ["voice.md", "framework.md (§9.1 anchors)"],
-             "evidence": {"manifest": "manifest.json", "sha256": council.sha(inputs["evidence"])}}
+    shared = council.context(sheet, inputs["weekend_research"], inputs.get("season_dossier"))
+    packs = inputs["evidence"]["packs"]
+    brief = lambda subjects: {s: council.brief(packs[s]) for s in subjects if s in packs}
+    voice = ctx.config.voice_path.read_text(encoding="utf-8") if ctx.config.voice_path.exists() else None
+    asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions, "council": review, "data_sheet": inputs["council"]["data_sheet"],
+             **{k: shared[k] for k in ("grid", "car_potential", "race", "claims")}, "voice": voice}
     log: list[dict] = []
 
     def ask(agent, subject, question):
@@ -247,10 +251,10 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     calls = []
     if drivers:
         calls.append((drivers_agent(ctx.framework, drivers, sessions), "drivers",
-                      {**asked, "drivers": drivers, "evidence": {**asked["evidence"], "packs": {d: evidence.pack_file(d) for d in drivers}}}))
+                      {**asked, "drivers": drivers, "evidence": brief(drivers)}))
     if whole:
         calls.append((round_agent(ctx.framework, teams), "verdicts",
-                      {**asked, "teams": teams, "evidence": {**asked["evidence"], "packs": {s: evidence.pack_file(s) for s in [*(f"team:{t}" for t in teams), "race"]}}}))
+                      {**asked, "teams": teams, "evidence": brief([*(f"team:{t}" for t in teams), "race"])}))
     with ThreadPoolExecutor(max_workers=len(calls) or 1) as pool:
         answers = dict(zip((s for _, s, _ in calls), pool.map(lambda c: ask(*c), calls)))
     return _verdicts(answers.get("drivers") or {"drivers": []}, answers.get("verdicts"), rows, known, ledger, n, log)

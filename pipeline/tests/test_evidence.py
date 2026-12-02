@@ -37,7 +37,7 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
         timing = ok(c.get("/runs/1/data-sheet"))
     root = env[0].data_dir / "runs" / "1"
     assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save"]
-    assert stages(run)["evidence"]["budget_s"] == 180  # spec: 1.5 minutes; 3 measured live (acceptance, ticket 14)
+    assert stages(run)["evidence"]["budget_s"] == 180  # framework.yaml: measured live (2010 Bahrain, run 15), 106 s
     manifest = folder(env, "manifest.json")
     assert {f["file"] for f in manifest["files"]} >= {"data_sheet.json", "incident_ledger.json", "luck_ledger.json", "call_owners.json",
                                                       "stewarding.json", "weekend_dossier.json", "season_dossier.json", "framework.md"}
@@ -51,7 +51,7 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
     assert sorted(s["subject"] for a in asked for s in a["subjects"]) == sorted([*SIX, *TEAMS, "race"])  # every subject once
     for call, a in zip(calls, asked):
         assert Path(call["cwd"]) == root and call["argv"][call["argv"].index("--tools") + 1] == "Read,Grep,Glob"
-        assert a["manifest"]["file"] == "manifest.json" and "manifest.json" in call["stdin"].split("\nInput:\n")[0]
+        assert a["manifest"]["file"] == "manifest.json"
 
     ver = folder(env, "packs/verstappen.json")
     assert (ver["subject"], ver["kind"], ver["team"], ver["did_not_start"]) == ("verstappen", "driver", "red_bull", False)
@@ -61,9 +61,13 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
     assert [i["item"] for i in folder(env, "packs/team-ferrari.json")["items"]] == list(CHECKLIST["team"])
     assert [i["item"] for i in folder(env, "packs/race.json")["items"]] == list(CHECKLIST["race"])
 
-    council = council_calls(ai)[0]  # every member gets the same packs
-    packs = agent_input(council)["evidence"]["packs"]
-    assert packs["verstappen"] == "packs/verstappen.json" and packs["team:ferrari"] == "packs/team-ferrari.json"
+    council = agent_input(council_calls(ai)[0])  # the packs are in the council's input: a member reads no file
+    assert council["evidence"]["verstappen"]["kind"] == "driver" and council["evidence"]["team:ferrari"]["kind"] == "team"
+    assert [i["item"] for i in council["evidence"]["verstappen"]["items"]] == list(CHECKLIST["driver"])
+    assert {f["id"] for f in council["evidence"]["verstappen"]["facts"]} == {f["id"] for f in ver["facts"]}
+
+    asked = agent_input(calls[0])  # the Retriever's candidates are in its input too: the subject's facts, the claims, the pages
+    assert all(s["facts"] for s in asked["subjects"] if s["kind"] == "driver") and asked["sources"][PAGE].startswith("URL: ")
 
 
 def test_a_pack_citing_a_fact_id_that_does_not_exist_is_sent_back_and_corrected_on_the_retry(env, ai):
@@ -155,9 +159,19 @@ def test_the_review_reads_a_runs_dossiers_ledgers_and_evidence_packs(env, ai):
 
 
 def test_a_full_grid_is_split_into_batches_of_at_most_three_subjects_all_run_at_once():
-    # live 2010 Bahrain: 37 subjects in 3 batches of 13 each ran past the 90 s budget twice; small batches answer in time
+    # the candidates are in the input (no tool turns), so a call's time is its answer: 37 subjects make 13 parallel calls
     from f1pipeline.evidence import batches
     keys = [f"d{i}" for i in range(24)] + [f"team:t{i}" for i in range(12)] + ["race"]
     got = batches(keys)
     assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 3 and len(got) == 13
     assert len(batches(keys[:6])) == 3  # a small grid keeps a few batches (spec: 2-4 calls)
+
+
+def test_a_laps_fact_is_summarised_for_prompts_and_keeps_its_id():
+    from f1pipeline.evidence import compact
+    laps = {"id": "D073", "kind": "laps", "session": "race", "subject": "alonso", "source": "timing",
+            "value": [{"lap": 1, "position": 2, "time_s": 125.4}, {"lap": 2, "position": 1, "time_s": 122.7}, {"lap": 3, "position": 1, "time_s": 123.0}]}
+    got = compact(laps)
+    assert got["id"] == "D073" and got["value"] == {"laps": 3, "positions_by_lap": "2 1 1", "best_s": 122.7, "middle_lap_s": 123.0}
+    other = {"id": "D001", "kind": "grid", "value": {"grid": 3}}
+    assert compact(other) is other

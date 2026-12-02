@@ -224,3 +224,17 @@ def test_teams_and_the_race_get_council_scores_too(env, ai):
     assert set(teams) == {"red_bull", "ferrari", "williams"}
     assert teams["ferrari"]["score"] == 6.5 and teams["ferrari"]["breakdown"]["max"] == 9
     assert race["score"] == 6.5 and race["breakdown"]["council"]["engineer"] == 7
+
+
+def test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_six_drivers():
+    # live 2010 Bahrain: one call per member for 24 drivers, 12 teams and the race took 6-9 minutes (~60k thinking tokens)
+    from f1pipeline.council import groups
+    teams = [f"t{i}" for i in range(12)]
+    sheet = {"drivers": {f"d{i}": {"team": teams[i // 2]} for i in range(24)}}
+    got = groups(sheet, list(sheet["drivers"]), {t: [f"d{2 * i}", f"d{2 * i + 1}"] for i, t in enumerate(teams)})
+    assert len(got) == 4 and all(len(ds) == 6 and len(ts) == 3 for ds, ts in got)
+    assert [d for ds, _ in got for d in ds] == list(sheet["drivers"])
+    assert all(sheet["drivers"][d]["team"] in ts for ds, ts in got for d in ds)  # teammates are scored in the same call
+    one = groups(sheet, ["d5"], {})  # a feedback re-run of one driver: one call
+    assert one == [(["d5"], {})]
+    assert groups(sheet, [], {"t3": ["d6", "d7"]}) == [([], {"t3": ["d6", "d7"]})]  # a team alone
