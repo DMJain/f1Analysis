@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Icons, countryTheme, teamName, teamStripe, themeVars } from "@f1/ui";
 import { pipeline } from "../../../lib/pipeline";
 import { Chip, Plate } from "../../ui/chip";
+import { stageLabel, type StageRow } from "../../ui/runs";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { Breakdown, humanise } from "./breakdown";
 import { CalibrationReport, type Calibration } from "./calibration";
 import { DataSheetTable, type DataSheet } from "./datasheet";
 import { FeedbackForm } from "./feedback";
 import { ScoreDetail, isCouncil, isSplit, lookup, packKey, type Lookup, type Research } from "./score";
+import { BenchmarkVerdicts, ChecksTab, Dossiers, Ledgers, StewardingVerdicts, WritingTab, type Verdicts, type Writing } from "./tabs";
 import css from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,7 @@ type Run = {
   reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[]; calibration_notes: number[];
   provider: string | null; model: string | null; doc_sha256: string; created_at: string;
   headline?: string | null; integrity_flag?: string | null; roles?: Record<string, { preset: string; model: string; effort: string; command: string }>;
+  stages?: StageRow[];
 };
 type Feedback = { id: number; run_id: number; on_run_id: number; kind: string; subject: string; session: string; field: string; text: string; fact: boolean; calibration_note_id: number | null };
 type CalendarRound = { round: number; name: string; country: string | null; run: { id: number; version: number; status: string } | null };
@@ -80,11 +83,11 @@ type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json
 type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
 type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
 
-const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "audit", "data", "calibration"] as const;
+const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "ledgers", "dossiers", "writing", "checks", "audit", "data", "calibration"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
-  drivers: "Drivers", teams: "Teams", race: "Race", stewarding: "Stewarding", events: "Events", benchmark: "Benchmark", audit: "Audit", data: "Data",
-  calibration: "Calibration",
+  drivers: "Drivers", teams: "Teams", race: "Race", stewarding: "Stewarding", events: "Events", benchmark: "Benchmark", ledgers: "Ledgers", dossiers: "Dossiers",
+  writing: "Writing", checks: "Checks", audit: "Audit", data: "Data", calibration: "Calibration",
 };
 
 // Round review as a proof sheet: left, the round as it will publish (spine, story, tabs); right, the inspector for the selected score.
@@ -101,6 +104,8 @@ export default async function RoundReview({ params, searchParams }: {
   const calibration = await pipeline<Calibration>(`/runs/${id}/calibration`).catch(() => null); // 404: not a calibration round
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
   const research = await pipeline<Research>(`/runs/${id}/research`).catch(() => null); // 404: older runs
+  const verdicts = await pipeline<Verdicts>(`/runs/${id}/verdicts`).catch(() => null);
+  const writing = await pipeline<Writing>(`/runs/${id}/writing`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
   const events = await pipeline<Record<string, Json>>(`/runs/${id}/events`).catch(() => null);
@@ -117,6 +122,12 @@ export default async function RoundReview({ params, searchParams }: {
   const href = (t: Tab, s?: string) => `?${new URLSearchParams(s ? { tab: t, sel: s } : { tab: t })}`;
   const ctx: Ctx = { run: run.id, fb: feedback, audit, tab, sel, href, research, ids: lookup(sheet?.facts ?? [], research) };
   const picked = pick(sel, drivers, teams, race);
+  // A tab shows when this run has its data: council-review runs have no Auditor or event log, older runs no ledgers or Writer.
+  const council = research !== null || verdicts !== null || writing !== null;
+  const has: Record<Tab, boolean> = {
+    drivers: true, teams: true, race: true, stewarding: true, benchmark: true, data: true, events: events !== null, audit: !council || audit.issues.length > 0,
+    ledgers: research?.weekend != null, dossiers: research !== null, writing: writing !== null, checks: writing !== null, calibration: calibration !== null,
+  };
 
   return (
     <main className={css.page}>
@@ -154,7 +165,7 @@ export default async function RoundReview({ params, searchParams }: {
             <Headline run={run} />
             {race?.story && <p className={css.story}>{race.story}</p>}
             <nav className={css.tabs} aria-label="Round tabs">
-              {TABS.filter((t) => t !== "calibration" || calibration !== null).map((t) => (
+              {TABS.filter((t) => has[t]).map((t) => (
                 <Link key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>
                   {TAB_LABEL[t]}{t === "audit" && audit.open > 0 && <b className={css.badge}>{audit.open}</b>}
                 </Link>
@@ -165,7 +176,12 @@ export default async function RoundReview({ params, searchParams }: {
               {tab === "drivers" && (drivers.length === 0 ? <Empty>No driver ratings yet.</Empty> : <Drivers rows={drivers} ctx={ctx} />)}
               {tab === "teams" && (teams.length === 0 ? <Empty>No team ratings: not in this run.</Empty> : <Teams rows={teams} ctx={ctx} />)}
               {tab === "race" && (race === null ? <Empty>No race rating: not in this run.</Empty> : <Race row={race} ctx={ctx} />)}
-              {tab === "stewarding" && (stewarding === null ? <Empty>No stewarding review: not in this run.</Empty> : <StewardingTab review={stewarding} />)}
+              {tab === "stewarding" && (verdicts ? <div className={css.stack}><StewardingVerdicts verdicts={verdicts} /></div>
+                : stewarding === null ? <Empty>No stewarding review: not in this run.</Empty> : <StewardingTab review={stewarding} />)}
+              {tab === "ledgers" && research?.weekend && <Ledgers weekend={research.weekend} />}
+              {tab === "dossiers" && research && <Dossiers research={research} />}
+              {tab === "writing" && writing && <WritingTab writing={writing} />}
+              {tab === "checks" && writing && <ChecksTab writing={writing} />}
               {tab === "events" && (events === null ? <Empty>No event log: not in this run.</Empty> : (
                 <div className={css.stack}>
                   <details open><summary>Uncontrollable events</summary><Value value={events.events} /></details>
@@ -173,7 +189,8 @@ export default async function RoundReview({ params, searchParams }: {
                   <details><summary>Context from research</summary><Value value={events.context} /></details>
                 </div>
               ))}
-              {tab === "benchmark" && (
+              {tab === "benchmark" && verdicts && <BenchmarkVerdicts verdicts={verdicts} ids={ctx.ids} />}
+              {tab === "benchmark" && !verdicts && (
                 <div className={css.stack}>
                   {bench === null ? <Empty>No Benchmark: not in this run.</Empty> : (
                     <>
@@ -301,6 +318,7 @@ function Notices({ run, confirm, published, backup, script }: { run: Run; confir
 
 // Nothing selected: the round itself — confidence, provenance, calibration notes, feedback on this version, and re-running one step.
 function RoundPanel({ run, own, id }: { run: Run; own: Feedback[]; id: string }) {
+  const staged = (run.stages ?? []).some((s) => s.status !== "pending"); // older runs never ran the stages
   return (
     <div className={css.insp}>
       <h2 id="insp-title" className={css.h}>This version</h2>
@@ -326,10 +344,33 @@ function RoundPanel({ run, own, id }: { run: Run; own: Feedback[]; id: string })
           </ul>
         </section>
       )}
+      {run.roles && Object.keys(run.roles).length > 0 && (
+        <section className={css.block} aria-labelledby="roles-title">
+          <h3 id="roles-title" className={css.h3}>AI roles in this run</h3>
+          <table className={css.mini} aria-labelledby="roles-title">
+            <thead><tr><th scope="col">Role</th><th scope="col">CLI</th><th scope="col">Model</th><th scope="col">Effort</th></tr></thead>
+            <tbody>
+              {Object.entries(run.roles).map(([name, r]) => (
+                <tr key={name}><th scope="row">{stageLabel(name)}</th><td>{r.preset}</td><td>{r.model}</td><td>{r.effort}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <details>
+            <summary>Command lines</summary>
+            <dl className={css.commands}>
+              {Object.entries(run.roles).map(([name, r]) => <div key={name}><dt>{stageLabel(name)}</dt><dd><code>{r.command}</code></dd></div>)}
+            </dl>
+          </details>
+        </section>
+      )}
       <form action={rerun} className={css.row}>
         <input type="hidden" name="run" value={run.id} />
         <input type="hidden" name="what" value="step" />
-        <label>Re-run one step <select name="name">{[...new Set(run.steps.map((s) => s.step))].map((s) => <option key={s}>{s}</option>)}</select></label>
+        {staged ? (
+          <label>Re-run one stage <select name="name">{run.stages.map((s) => <option key={s.name} value={s.name}>{stageLabel(s.name)}</option>)}</select></label>
+        ) : (
+          <label>Re-run one step <select name="name">{[...new Set(run.steps.map((s) => s.step))].map((s) => <option key={s}>{s}</option>)}</select></label>
+        )}
         <button><Icons.Retry size={14} /> Re-run</button>
       </form>
       <p className={css.small}>Unpublishing isn&apos;t supported: publishing a newer version of this round is the only way to replace a published one.</p>

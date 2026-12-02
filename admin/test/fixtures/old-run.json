@@ -1,0 +1,43 @@
+{
+ "/runs/7": {
+  "id": 7, "season": 2011, "round": 3, "version": 2, "parent_run_id": 6, "reason": "partial", "status": "published",
+  "doc_sha256": "0a1b2c3d4e5f", "numbers_sha256": "9f8e7d", "provider": "claude", "model": "sonnet", "created_at": "2026-10-01T09:00:00+00:00",
+  "error": null, "cancel_requested": false, "data_confidence": "full", "warning": null, "calibration_notes": [], "roles": {}, "headline": null, "integrity_flag": null,
+  "steps": [
+   {"step": "compute", "subject": "data", "status": "succeeded", "attempts": 1, "error": null, "updated_at": "2026-10-01T09:01:00+00:00", "started_at": null, "elapsed_ms": null, "budget_s": null, "stage": null},
+   {"step": "driver_judge", "subject": "vettel", "status": "succeeded", "attempts": 1, "error": null, "updated_at": "2026-10-01T09:05:00+00:00", "started_at": null, "elapsed_ms": null, "budget_s": null, "stage": null},
+   {"step": "auditor", "subject": "round", "status": "succeeded", "attempts": 1, "error": null, "updated_at": "2026-10-01T09:09:00+00:00", "started_at": null, "elapsed_ms": null, "budget_s": null, "stage": null}
+  ],
+  "stages": [
+   {"name": "season_dossier", "status": "pending", "attempts": null, "error": null, "started_at": null, "elapsed_ms": null, "budget_s": null},
+   {"name": "data_sheet", "status": "pending", "attempts": null, "error": null, "started_at": null, "elapsed_ms": null, "budget_s": null},
+   {"name": "council", "status": "pending", "attempts": null, "error": null, "started_at": null, "elapsed_ms": null, "budget_s": null},
+   {"name": "save", "status": "pending", "attempts": null, "error": null, "started_at": null, "elapsed_ms": null, "budget_s": null}
+  ]
+ },
+ "/runs/7/drivers": {"drivers": [
+  {"driver": "vettel", "name": "Sebastian Vettel", "team": "red_bull", "confidence": "high", "one_liner": "Pole and a lights-to-flag win.", "paragraph": "Vettel led every lap.",
+   "teammate_strength": null,
+   "sessions": {
+    "race": {"status": "rated", "score": 9.0, "confidence": "high", "one_liner": "Lights to flag.", "notes": null,
+     "breakdown": {"start": {"row": "win", "value": 8.5, "controlled_position": 1, "expected": [1, 2], "cap": 10}, "additions": [{"name": "tyre_energy", "value": 0.5, "range": [0, 1], "ref": "F12"}], "rounded": 9.0}},
+    "weekend": {"status": "rated", "score": 9.0, "confidence": "high", "one_liner": "Pole and a lights-to-flag win.", "notes": null,
+     "breakdown": {"sessions": [{"session": "qualifying", "score": 9, "weight": 0.3}, {"session": "race", "score": 9, "weight": 0.7}], "mean": 9.0}}
+   }}
+ ]},
+ "/runs/7/teams": {"teams": [
+  {"team": "red_bull", "status": "rated", "score": 8.5, "confidence": "high", "one_liner": "Fastest car, clean stops.", "paragraph": null,
+   "categories": {"race_operations": {"status": "rated", "score": 8.5, "note": "Clean stops"}}, "breakdown": {"categories": [{"name": "race_operations", "score": 8.5, "weight": 1}], "mean": 8.5}, "notes": null}
+ ]},
+ "/runs/7/race": {"status": "rated", "score": 5.5, "confidence": "high", "one_liner": "A procession.", "story": "Vettel was never troubled.",
+  "categories": {"fight_for_win": {"score": 3, "note": "No fight", "one_liner": "Nobody got close."}}, "breakdown": {"categories": [{"name": "fight_for_win", "score": 3, "weight": 1}], "mean": 3}, "notes": null,
+  "stewarding": [{"id": "S1", "verdict": "consistent"}]},
+ "/runs/7/audit": {"open": 1, "issues": [{"id": 4, "agent": "driver_judge", "subject": "vettel:race", "field": "one_liner", "control": "cite path", "problem": "cites F99, which doesn't exist", "cites": ["F99"], "status": "open", "new": false}], "low_confidence": []},
+ "/runs/7/events": {"events": [], "claims": [], "context": {}},
+ "/runs/7/stewarding": {"decisions": [{"id": "S1", "description": "Drive-through for Hamilton", "verdict": "consistent", "flagged": false}], "bias_log": {"rows": [], "counts": {}, "note": "No pattern yet."}},
+ "/runs/7/benchmark": {"decision_points": [], "drivers": [], "teams": []},
+ "/runs/7/data": {"expected": {"vettel": [1, 2]}},
+ "/runs/7/feedback": {"feedback": []},
+ "/runs/7/research-requests": {"requests": []},
+ "/calendar/2011": {"rounds": [{"round": 3, "name": "Chinese Grand Prix", "country": "China", "run": {"id": 7, "version": 2, "status": "published"}}]}
+}

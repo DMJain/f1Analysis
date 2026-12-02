@@ -135,6 +135,9 @@
 .small { font-size: 12px; color: var(--text-muted); }
 .mini { font-size: 13px; }
 
+.commands { display: grid; gap: 4px; margin-top: 6px; font-size: 12px; }
+.commands dt { color: var(--text-muted); }
+.commands dd { margin: 0; overflow-wrap: anywhere; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s3); }
 .facts dt { color: var(--text-muted); }
 

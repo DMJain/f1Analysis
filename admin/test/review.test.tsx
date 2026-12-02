@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import RoundReview from "../app/runs/[id]/page";
+import old from "./fixtures/old-run.json";
 import run1 from "./fixtures/run1.json";
 import { page, serve } from "./setup";
 
@@ -88,5 +89,97 @@ describe("round review of a council-review run", () => {
     const scores = screen.getAllByRole("link", { name: /weekend/ });
     expect(scores.every((l) => l.getAttribute("href") && l.tabIndex >= 0)).toBe(true);
     expect(screen.getByRole("link", { name: "Verstappen Verstappen weekend" }).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("has tabs for the new pipeline's outputs and none of the removed pipeline's", async () => {
+    serve(run1);
+    await open();
+    const tabs = within(screen.getByRole("navigation", { name: "Round tabs" })).getAllByRole("link").map((l) => l.textContent);
+    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Benchmark", "Ledgers", "Dossiers", "Writing", "Checks", "Data", "Sources "]);
+  });
+
+  it("ledgers tab: incidents, luck, call owners and stewarding rulings", async () => {
+    serve(run1);
+    await open({ tab: "ledgers" });
+    const luck = screen.getByRole("table", { name: "Luck ledger" });
+    expect(within(luck).getByRole("row", { name: /L001/ }).textContent).toMatch(/perez.*\+1.*safety car.*10.*gained a place/);
+    for (const name of ["Incident ledger", "Call owners", "Stewarding rulings"]) expect(screen.getByRole("region", { name }).textContent).toMatch(/None/);
+  });
+
+  it("dossiers tab: the season and weekend dossiers, each claim with tier and sources", async () => {
+    serve(run1);
+    await open({ tab: "dossiers" });
+    const season = screen.getByRole("table", { name: "Season dossier" });
+    expect(within(season).getByRole("row", { name: /S001/ }).textContent).toMatch(/team to beat.*2/);
+    const weekend = screen.getByRole("table", { name: "Weekend dossier" });
+    const w = within(weekend).getByRole("row", { name: /W001/ });
+    expect(within(w).getByRole("link", { name: /autosport\.com/ }).getAttribute("href")).toBe("https://www.autosport.com/f1/news/race-report");
+  });
+
+  it("stewarding and Benchmark tabs show the Chair's verdicts", async () => {
+    serve(run1);
+    await open({ tab: "benchmark" });
+    const bench = screen.getByRole("table", { name: "Benchmark" });
+    expect(within(bench).getAllByRole("row")).toHaveLength(6);
+    expect(within(bench).getAllByRole("row")[1].textContent).toMatch(/1.*verstappen.*Stayed out on lap 1.*Stay out: the gap held.*none/);
+    expect(screen.getByRole("region", { name: "What a casual viewer missed" }).textContent).toMatch(/only the timing shows \(D001\)/);
+    cleanup();
+    await open({ tab: "stewarding" });
+    expect(screen.getByText("No stewarding decisions changed a result.")).toBeTruthy();
+  });
+
+  it("writing and checks tabs: story, script, article, evidence file, number check and wording flags", async () => {
+    serve(run1);
+    await open({ tab: "writing" });
+    for (const name of ["Race story", "Video script", "Article", "Evidence file"]) expect(screen.getByRole("region", { name })).toBeTruthy();
+    const file = screen.getByRole("table", { name: "Evidence file" });
+    expect(within(file).getAllByRole("row")[1].textContent).toMatch(/Verstappen did what the car allowed.*chair.*D001/);
+    cleanup();
+    await open({ tab: "checks" });
+    expect(screen.getByRole("region", { name: "Number check" }).textContent).toMatch(/6 figures checked · 0 flagged/);
+    expect(screen.getByRole("region", { name: "Wording flags" }).textContent).toMatch(/None/);
+  });
+});
+
+describe("round review: this version", () => {
+  it("lists the AI roles the run used and re-runs one stage", async () => {
+    serve(run1);
+    await open();
+    const roles = screen.getByRole("table", { name: "AI roles in this run" });
+    expect(within(roles).getByRole("row", { name: /^chair/ }).textContent).toMatch(/claude.*opus.*low/);
+    const commands = screen.getByText("Command lines").closest("details")!;
+    expect(within(commands).getByText("chair").nextElementSibling?.textContent).toMatch(/^claude -p --model opus/);
+    const stage = screen.getByRole("combobox", { name: "Re-run one stage" });
+    expect(within(stage).getAllByRole("option").map((o) => o.textContent)).toEqual(
+      ["season dossier", "data sheet", "weekend research", "evidence", "council", "outlier recheck", "chair", "writer", "checks", "save"]);
+  });
+});
+
+describe("round review of an older run (removed pipeline)", () => {
+  it("still opens, with the tabs it has and no headline", async () => {
+    serve(old);
+    await open({}, "7");
+    const tabs = within(screen.getByRole("navigation", { name: "Round tabs" })).getAllByRole("link").map((l) => l.textContent);
+    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Events", "Benchmark", "Audit1", "Data", "Sources "]);
+    expect(screen.queryByRole("textbox", { name: "Headline" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Sebastian Vettel race" })).toBeTruthy();
+  });
+
+  it("opens an old score to its old breakdown, not the council's", async () => {
+    serve(old);
+    await open({ tab: "drivers", sel: "driver:vettel:race" }, "7");
+    const detail = screen.getByRole("complementary", { name: "Sebastian Vettel" });
+    expect(within(detail).getByRole("heading", { name: "How it adds up" })).toBeTruthy();
+    expect(within(detail).getByRole("rowheader", { name: /Start · Win/ })).toBeTruthy();
+    expect(within(detail).queryByRole("table", { name: "Council" })).toBeNull();
+  });
+
+  it("keeps the old stewarding review and Auditor tabs", async () => {
+    serve(old);
+    await open({ tab: "stewarding" }, "7");
+    expect(screen.getByText(/Drive-through for Hamilton/)).toBeTruthy();
+    cleanup();
+    await open({ tab: "audit" }, "7");
+    expect(screen.getByText("cites F99, which doesn't exist")).toBeTruthy();
   });
 });
