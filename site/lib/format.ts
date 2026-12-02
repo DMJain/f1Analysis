@@ -19,3 +19,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 // The first paragraph of a story, for the front flap; the whole story sits further down the page.
 export const opening = (story: string | null) => story?.split(/\n\s*\n/)[0]?.trim() ?? null;
 export const paragraphs = (text: string | null) => (text ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+// A race score a run never made (an older run, before the council scored the race) is "not scored", never "NR": NR is a judgment.
+export const unscored = (status: string | null | undefined, score: number | null) => score === null && status !== "NR";
+export const raceText = (r: { status: string | null; score: number | null }) => (unscored(r.status, r.score) ? "not scored" : statusText(r));

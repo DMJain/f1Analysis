@@ -13,7 +13,8 @@ export function Tape({ spine, front, fold, label }: { spine: [string, string]; f
   );
 }
 
-export const Title = ({ children }: { children: React.ReactNode }) => <h1 className={s.title}>{children}</h1>;
+// A sentence-long title (a round's headline) steps down a size so it stays a few lines on a phone.
+export const Title = ({ children, long = false }: { children: React.ReactNode; long?: boolean }) => <h1 className={`${s.title} ${long ? s.titleLong : ""}`}>{children}</h1>;
 export const Meta = ({ children }: { children: React.ReactNode }) => <p className={s.meta}>{children}</p>;
 export const Plates = ({ children }: { children: React.ReactNode }) => <div className={s.plates}>{children}</div>;
 export const Lede = ({ children }: { children: React.ReactNode }) => <p className={s.lede}>{children}</p>;

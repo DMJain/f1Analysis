@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import SIX, claude_result, council
+from tests.fakes.ai_cli import CHAIR_ROUND, MEMBERS, RESEARCH, SIX, chair_round, claude_result, council, member, research
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_runs_api import idle, ok, record_season, run_rounds, wait_until
@@ -46,7 +46,7 @@ def test_publishing_marks_the_run_published_supersedes_the_old_one_and_exports_o
         assert publish(c, 2).status_code == 409  # already published
         assert publish(c, 1).status_code == 409  # unpublishing / going back is not a thing: publish a newer version instead
     index = read(config, "index.json")
-    assert index["schema_version"] == 1 and index["seasons"] == [{"season": 2018, "published": 1}]
+    assert index["schema_version"] == 2 and index["seasons"] == [{"season": 2018, "published": 1}]
     season = read(config, "seasons/2018.json")
     [r2] = [r for r in season["rounds"] if r["round"] == 2]
     assert r2["published"]["version"] == 2 and all(r["published"] is None for r in season["rounds"] if r["round"] != 2)
@@ -61,6 +61,45 @@ def test_publishing_marks_the_run_published_supersedes_the_old_one_and_exports_o
     framework = read(config, "framework.json")
     assert "Retrospective" in framework["doc"] and framework["doc_sha256"] == detail["framework"]["doc_sha256"]
     assert "links" in read(config, "lineage.json")
+
+
+FIA = "https://www.fia.com/documents/decision-2021"
+
+
+def test_the_export_carries_the_headline_integrity_flag_story_each_scores_why_and_council_split_and_the_stewarding_verdicts(env, ai):
+    ruling = {"decision": "Only some lapped cars were let through", "session": "race", "lap": 11, "drivers": ["verstappen", "leclerc"],
+              "urls": [FIA], "precedents": [{"case": "Eifel 2020", "date": "2020-10-11", "url": FIA + "-eifel"},
+                                            {"case": "Germany 2019", "date": "2019-07-28", "url": FIA + "-germany"}]}
+    ai.reply(RESEARCH, claude_result(research(stewarding=[ruling])))
+    verdict = {"decision": "R001", "verdict": "procedurally_inconsistent", "merits": "Both raced cleanly.", "reasoning": "Unlike past practice.",
+               "deciding_call": True, "normal_procedure": "Leclerc wins under the safety car.",
+               "neutralised": [{"driver": "verstappen", "positions": 1, "note": "not credited"}, {"driver": "leclerc", "positions": -1, "note": "not held against"}],
+               "learned_later": "An FIA review found the procedure misapplied."}
+    flag = "A disputed race-control call decided the win."
+    ai.reply(CHAIR_ROUND, claude_result(chair_round(race=8, integrity_flag=flag, stewarding=[verdict], headline="The restart that split a season")))
+    for m, score in zip(MEMBERS, (6.5, 7, 7.5, 8, 8.5)):
+        ai.reply(member(m), claude_result(council(SIX, verstappen=score, race=8)))
+    finish(ai)
+    config = env[0]
+    with ran(env, Race(season=2021)) as (c, _):
+        ok(publish(c, 1))
+    detail = read(config, "rounds/2021-2.json")
+    assert detail["schema_version"] == 2
+    assert (detail["headline"], detail["integrity_flag"]) == ("The restart that split a season", flag)
+    assert detail["race"]["story"] == "Verstappen controlled the race from the front and the car did the rest."
+    ver = next(d for d in detail["drivers"] if d["driver"] == "verstappen")
+    weekend = ver["sessions"]["weekend"]
+    assert weekend["why"] == ver["one_liner"] == "Verstappen did what the car allowed (D001)." and ver["paragraph"]
+    assert weekend["split"] == {"median": 7.5, "min": 6.5, "max": 8.5, "big": True}  # big at framework.yaml council.big_split (1.5)
+    perez = next(d for d in detail["drivers"] if d["driver"] == "perez")["sessions"]["weekend"]
+    assert perez["split"] == {"median": 6.5, "min": 6.5, "max": 6.5, "big": False}
+    assert all(t["why"] and t["paragraph"] and "split" in t for t in detail["teams"])
+    assert detail["race"]["why"] == detail["race"]["one_liner"] and detail["race"]["split"]["median"] == 8
+    [s] = detail["stewarding"]
+    assert (s["verdict"], s["learned_later"], s["what"]) == ("procedurally_inconsistent", "An FIA review found the procedure misapplied.", ruling["decision"])
+    assert len(detail["benchmark"]) == 5  # the Chair's Benchmark divergences
+    [r] = [x for x in read(config, "seasons/2021.json")["rounds"] if x["published"]]
+    assert r["published"]["headline"] == "The restart that split a season" and r["published"]["race_status"] == "rated"
 
 
 def test_publishing_an_older_version_needs_a_confirm_and_the_latest_stays_a_draft(env, ai):

@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { Shelf } from "../../../components/Shelf";
 import { Awaits, Sheet, Sheets } from "../../../components/Sheet";
 import { Actions, Button, FoldHead, Lede, Meta, Plate, Plates, Score, Tape, Title } from "../../../components/Tape";
-import { Owner, RatedRow, Working } from "../../../components/Working";
+import { Owner, RatedRow, SplitNote, Working } from "../../../components/Working";
 import { ids, params, read, readSeason, shortName, type Driver, type Round } from "../../../lib/data";
-import { fmt, longDate, paragraphs, plural, scoreOf } from "../../../lib/format";
+import { fmt, longDate, paragraphs, plural, raceText, scoreOf, unscored } from "../../../lib/format";
 import s from "./round.module.css";
 
 export const dynamicParams = false;
@@ -35,12 +35,13 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
         label={`${r.season} ${r.name}`}
         spine={[shortName(r.name), `${r.season} · R${r.round}`]}
         front={<>
-          <Title>{r.name}</Title>
+          {/* the headline leads; older exports have none and keep the race name as the title */}
+          {r.headline ? <Title long={r.headline.length > 32}>{r.headline}</Title> : <Title>{r.name}</Title>}
           <Meta>
-            Round {r.round} · {longDate(r.date)} · {r.circuit}{r.locality ? `, ${r.locality}` : ""}, {r.country} · Data confidence: {r.data_confidence ?? "unknown"}
+            {r.headline && `${r.name} · `}Round {r.round} · {longDate(r.date)} · {r.circuit}{r.locality ? `, ${r.locality}` : ""}, {r.country} · Data confidence: {r.data_confidence ?? "unknown"}
           </Meta>
           <Plates>
-            <Plate tone="hl" label="Race" value={r.race.status === "rated" ? fmt(race) : r.race.status ?? "NR"} />
+            <Plate tone="hl" label="Race" value={raceText(r.race)} />
             <Plate label="Drivers rated" value={r.drivers.length} />
             <Plate tone="plain" label="Version" value={r.version} />
           </Plates>
@@ -56,7 +57,11 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
           <section id="race" className={s.scored} aria-labelledby="race-h">
             <h2 id="race-h">The race, scored{r.race.confidence && <small>Data confidence: {r.race.confidence}</small>}</h2>
             <ul className={s.cats}>
-              <li className={s.cat}><span className={s.catName}>Race</span><Score score={race} />{r.race.one_liner && <span className={s.catLine}>{r.race.one_liner}</span>}</li>
+              <li className={s.cat}>
+                <span className={s.catName}>Race</span>{unscored(r.race.status, r.race.score) ? <span className={s.unscored}>not scored</span> : <Score score={race} />}
+                {r.race.one_liner && <span className={s.catLine}>{r.race.one_liner}</span>}
+                {r.race.split?.big && <span className={s.catLine}><SplitNote split={r.race.split} explain /></span>}
+              </li>
               {Object.entries(r.race.categories ?? {}).map(([c, v]) => (
                 <li key={c} className={s.cat}>
                   <span className={s.catName}>{title(c)}</span><Score score={v.score} />
@@ -77,7 +82,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
               const h = headline(d);
               return (
                 <RatedRow key={d.driver} team={d.team} name={d.name} href={`/drivers/${d.driver}`} teamHref={d.team ? `/teams/${d.team}` : undefined}
-                  teamLabel={d.team ? teamName(d.team) : undefined} open={i === 0} score={h ? scoreOf(h) : null} oneLiner={d.one_liner}
+                  teamLabel={d.team ? teamName(d.team) : undefined} open={i === 0} score={h ? scoreOf(h) : null} oneLiner={d.one_liner} split={h?.split}
                   owner={sessions(d).map(([k, v]) => <Owner key={k} review={v.breakdown.review} session={k} />)}>
                   {sessions(d).map(([k, v]) => <Working key={k} title={title(k)} rating={v} />)}
                 </RatedRow>
@@ -93,7 +98,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
           {r.teams.length ? (
             <ol className={s.rows}>
               {r.teams.map((t) => (
-                <RatedRow key={t.team} team={t.team} name={teamName(t.team)} href={`/teams/${t.team}`} score={scoreOf(t)} oneLiner={t.one_liner}
+                <RatedRow key={t.team} team={t.team} name={teamName(t.team)} href={`/teams/${t.team}`} score={scoreOf(t)} oneLiner={t.one_liner} split={t.split}
                   owner={<Owner review={t.breakdown.review} />}>
                   <Working title="Team" rating={t} extra={{ categories: t.categories as Json }} />
                 </RatedRow>
@@ -102,6 +107,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
           ) : <Awaits>Team ratings are not in this export yet.</Awaits>}
         </Sheet>
         <Sheet wide id="stewarding" title="Stewarding review" note={plural(r.stewarding.length, "decision")}>
+          {r.integrity_flag && <p className={s.flag}><Icons.Flag size={18} /><span><b>Integrity flag:</b> {r.integrity_flag}</span></p>}
           <Stewarding decisions={r.stewarding} name={name} />
         </Sheet>
 
@@ -129,7 +135,7 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
         <Shelf id="season-shelf" title={`${r.season}, round by round`} note={`${season.rounds.filter((x) => x.published).length} of ${season.rounds.length} analysed`}
           volumes={season.rounds.map((x) => ({
             href: x.published ? `/rounds/${r.season}-${x.round}` : undefined, title: `R${x.round}`, on: x.round === r.round, empty: !x.published,
-            sub: x.published ? `${shortName(x.name)} · ${fmt(x.published.race_score)}` : <>{shortName(x.name)}<span className="visually-hidden"> · not analysed yet</span></>, vars: x.published ? themeVars(countryTheme(x.country)) : undefined,
+            sub: x.published ? `${shortName(x.name)}${unscored(x.published.race_status, x.published.race_score) ? "" : ` · ${fmt(x.published.race_score)}`}` : <>{shortName(x.name)}<span className="visually-hidden"> · not analysed yet</span></>, vars: x.published ? themeVars(countryTheme(x.country)) : undefined,
           }))} />
       )}
 

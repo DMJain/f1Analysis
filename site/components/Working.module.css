@@ -8,6 +8,8 @@
 .name a:hover { text-decoration: underline; }
 .team { font: 600 14px/1 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); margin-left: 6px; }
 .line { font: 400 16px/1.4 var(--f-note); color: color-mix(in oklab, var(--ink) 78%, var(--paper)); }
+.split { display: block; font: 400 14px/1.45 var(--f-ui); color: var(--text); }
+.split b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .open > summary {
   position: absolute; top: 6px; right: 0;

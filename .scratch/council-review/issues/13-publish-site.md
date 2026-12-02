@@ -15,3 +15,13 @@
   - the existing publish tests extended for the new fields
   - an older published version without headline or splits still builds and renders
   - the static build succeeds with a round that has every new field and one that has none
+
+## Comments
+
+- 2026-12-02: Implemented on branch `ticket-13-publish-site`. Decisions:
+  - Export schema 2. Round: `headline`, `integrity_flag` (both from the runs row), `race.story` (unchanged: the Writer's story). Every score (driver sessions, teams, race) gains `why` (= the stored one-liner, which for council runs is the Chair's why) and `split: {median, min, max, big}`; `big` is the breakdown's `split` flag, computed at aggregation with the run's own numbers file (`council.big_split`), so a later numbers change doesn't silently re-label old splits. Paragraphs stay where they were (driver row = weekend paragraph, team row, race story). Older runs export `split: null`, `integrity_flag: null`.
+  - Stewarding and Benchmark: runs with a Chair export the (checked) Chair stewarding verdicts as they are (`verdict`, `learned_later` = the later findings, `what`, precedents, neutralised…) and the Chair's Benchmark list; older runs keep their old shapes. The site renders both shapes.
+  - Season file `published` gains `headline` and `race_status`. "NR" fix: the site shows "NR" only for an NR race; a missing race score (older council runs, older exports with no `race_status`) shows "not scored" on the round page and no plate in the calendar/shelf.
+  - Round page: the headline is the `h1` (one size smaller when longer than 32 characters) with the race name moved into the meta line; older rounds keep the race name. A big split shows "council split 5.5–8" on the row and, with a plain explanation, in the working; the integrity flag heads the Stewarding sheet.
+  - Methodology: a short "in plain words" section (council of five, median, Chair bounds, code checks numbers, split threshold read from the exported numbers) above the framework doc; the doc itself is the revised one. Home "How we rate" copy no longer describes the start table.
+  - Test fixture: `rounds/2018-1.json` is schema 2 with every new field; `rounds/2018-2.json` stays schema 1 with no race score. Checked in a browser at 375px and 1440px: no horizontal overflow.

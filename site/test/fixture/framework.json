@@ -2,11 +2,14 @@
  "schema_version": 1,
  "doc_sha256": "abc123",
  "numbers_sha256": "def456",
- "doc": "# F1 Retrospective Rating Framework\n\nEvery driver starts from Expected.\n\n## 1. Scoring flow\n\n1. **Fill the context card** first.\n2. Neutralise luck.\n\n| Controlled result | Starting point |\n| --- | --- |\n| Win | 8 |",
+ "doc": "# F1 Retrospective Rating Framework\n\nA score is a judgment, not a starting point plus additions.\n\n## 1. Scoring flow\n\n1. **Fill the context card** first.\n2. Fill the ledgers.\n\n## 9. Scale\n\n| Score | Meaning |\n| --- | --- |\n| 6–6.5 | Par |",
  "numbers": {
   "scale": {
    "min": 1,
    "max": 10
+  },
+  "council": {
+   "big_split": 1.5
   }
  }
 }

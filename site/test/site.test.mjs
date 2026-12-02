@@ -50,6 +50,36 @@ test("a round shows the story, scores, one-liners, breakdowns, confidence, the o
   assert.ok(r2.includes("thin"));
 });
 
+const HEADLINE = "Pérez gambles on the safety car and the restart splits the field down the middle at Albert Park";
+
+test("the season calendar shows each round's headline; a round with no race score shows no NR", () => {
+  const season = text("seasons/2018.html");
+  assert.ok(season.includes(HEADLINE), "season page is missing round 1's headline");
+  assert.doesNotMatch(season, /Bahrain Grand Prix(?:(?!<\/li>).)*>NR</s); // round 2 (an older export) has no race score: not "NR"
+  assert.ok(text("rounds.html").includes(HEADLINE));
+});
+
+test("a round with every new field leads with the headline, then the story, and shows whys, a council split, the integrity flag and the Chair's verdicts", () => {
+  const r1 = text("rounds/2018-1.html");
+  const h1 = r1.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1];
+  assert.equal(h1, HEADLINE);
+  assert.ok(r1.indexOf(HEADLINE) < r1.indexOf("The story of the Australian Grand Prix."));
+  assert.ok(r1.includes("Australian Grand Prix ·"), "the race name stays under the headline");
+  for (const want of ["council split 5.5–8", "The reviewers disagreed by 2.5 points", "A disputed race-control call decided the podium.",
+    "Harsher than past practice for the same move.", "Learned later: The FIA later clarified the rule.", "Monaco 2016: the same move, no penalty",
+    "Pit under the safety car: the gap held.", "Stayed out under the safety car.", "force_india had a tidy day."]) {
+    assert.ok(r1.includes(want), `round 1 is missing ${want}`);
+  }
+  assert.equal(r1.replace(/<script[\s\S]*?<\/script>/g, "").match(/council split/g).length, 2); // perez's weekend: in the row and in its working; no other score is split
+});
+
+test("an older round without headline, splits or race score still renders, with no NR for the missing race score", () => {
+  const r2 = text("rounds/2018-2.html");
+  assert.match(r2, /<h1[^>]*>Bahrain Grand Prix<\/h1>/);
+  assert.doesNotMatch(r2, /council split|>NR</);
+  assert.ok(r2.includes("not scored"));
+});
+
 test("driver and team pages show scores across seasons and renamed teams link through the lineage", () => {
   const perez = text("drivers/perez.html");
   assert.ok(perez.includes("Australian Grand Prix") && perez.includes("Bahrain Grand Prix"));
@@ -61,11 +91,19 @@ test("driver and team pages show scores across seasons and renamed teams link th
 
 test("the methodology page shows the framework", () => {
   const m = text("methodology.html");
-  assert.ok(m.includes("Every driver starts from Expected."));
+  assert.ok(m.includes("A score is a judgment, not a starting point plus additions."));
   // the Markdown is rendered: headings, ordered lists with bold, tables
   assert.match(m, /<h3[^>]*>1\. Scoring flow<\/h3>/);
   assert.match(m, /<ol><li><strong>Fill the context card<\/strong> first\.<\/li>/);
-  assert.match(m, /<th scope="col">Controlled result<\/th>/);
+  assert.match(m, /<th scope="col">Meaning<\/th>/);
+  // the council and the median in plain words, the split threshold from the numbers file
+  for (const want of ["five AI reviewers", "the median", "1.5 points or more apart", "council split"]) assert.ok(m.includes(want), `methodology is missing ${want}`);
+});
+
+test("the home page explains the council, not the old start table or weighting", () => {
+  const home = text("index.html");
+  assert.ok(home.includes("the median"));
+  assert.doesNotMatch(home, /starts from the result|70 ?\/ ?30|Points are added/);
 });
 
 test("nothing outside the export appears", () => {

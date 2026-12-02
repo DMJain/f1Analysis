@@ -13,7 +13,7 @@ import sqlite3
 from f1pipeline import readers, research, runs, season
 from f1pipeline.framework import load_framework
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: headline, integrity flag, each score's why and council split, the Chair's stewarding and Benchmark
 BUILD_COMMAND = "pnpm build:site"
 PUBLISHABLE = ("needs_review", "superseded")
 PRIVATE_KEYS = {"notes", "prompt", "raw_output", "feedback", "calibration_notes", "audit_issues"}  # dropped wherever they appear
@@ -56,18 +56,30 @@ def _public(value):
     return value
 
 
+def _scored(rating: dict) -> dict:
+    """A score with its "why" and the council's split: median, range, and whether it is a big split (framework.yaml
+    council.big_split of the run's numbers). Older runs had no council: split None."""
+    bd = rating.get("breakdown") or {}
+    split = None if bd.get("median") is None else {"median": bd["median"], "min": bd["min"], "max": bd["max"], "big": bool(bd.get("split"))}
+    return {**rating, "why": rating.get("one_liner"), "split": split}
+
+
 def _round(conn, run: sqlite3.Row, info: dict) -> dict:
     rid = run["id"]
     rt = readers.race(conn, rid) or {}
+    chair = readers.verdicts(conn, rid)  # None for older runs: their stewarding and Benchmark judges' outputs instead
+    drivers = [{**d, "sessions": {k: _scored(v) for k, v in d["sessions"].items()}} for d in readers.drivers(conn, rid)]
     sources = [{k: f[k] for k in ("id", "kind", "statement", "subject", "tier", "sources")}
                for f in research.verified(conn, rid) if f["origin"] == "research"]  # owner observations and fact feedback stay private
     return _public({
         "schema_version": SCHEMA_VERSION, **info, "version": run["version"], "data_confidence": run["data_confidence"],
         "headline": run["headline"],  # the owner's edit when there is one (review.refresh); None for older runs
+        "integrity_flag": run["integrity_flag"],
         "framework": {"doc_sha256": run["doc_sha256"], "numbers_sha256": run["numbers_sha256"]},
-        "race": {k: rt.get(k) for k in ("status", "score", "confidence", "one_liner", "story", "categories", "breakdown")},
-        "drivers": readers.drivers(conn, rid), "teams": readers.teams(conn, rid),
-        "stewarding": (readers.stewarding(conn, rid) or {}).get("decisions", []), "benchmark": readers.benchmark(conn, rid), "sources": sources,
+        "race": _scored({k: rt.get(k) for k in ("status", "score", "confidence", "one_liner", "story", "categories", "breakdown")}),
+        "drivers": drivers, "teams": [_scored(t) for t in readers.teams(conn, rid)],
+        "stewarding": chair["stewarding"] if chair else (readers.stewarding(conn, rid) or {}).get("decisions", []),
+        "benchmark": chair["benchmark"] if chair else readers.benchmark(conn, rid), "sources": sources,
     })
 
 
@@ -87,7 +99,8 @@ def export(config, conn: sqlite3.Connection) -> None:
         detail = _round(conn, run, info)
         files[f"rounds/{run['season']}-{run['round']}.json"] = detail
         by_round[(run["season"], run["round"])] = {"version": run["version"], "race_score": detail["race"]["score"],
-                                                   "data_confidence": run["data_confidence"]}
+                                                   "data_confidence": run["data_confidence"], "race_status": detail["race"]["status"],
+                                                   "headline": detail["headline"]}
         where = {"season": run["season"], "round": run["round"], "race": r["name"]}
         for d in detail["drivers"]:
             weekend = d["sessions"].get("weekend", {})

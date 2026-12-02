@@ -16,6 +16,7 @@
 .fold { padding: 22px 28px 28px; min-width: 0; }
 
 .title { font: 400 clamp(46px, 5.4vw, 76px)/0.95 var(--f-hand); color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.titleLong { font-size: clamp(34px, 3.6vw, 52px); line-height: 1.05; }
 .meta { margin: var(--s2) 0 var(--s4); font: 600 15px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 72%, var(--paper)); font-variant-numeric: tabular-nums; }
 .lede { font: 400 19px/36px var(--f-read); color: var(--ink); max-width: 62ch; }
 

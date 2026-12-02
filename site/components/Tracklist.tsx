@@ -25,8 +25,8 @@ export function TeamStripe({ team }: { team?: string | null }) {
 
 // An analysed row: the whole row opens the tape it names.
 export function Track({ href, num, title, sub, score, team, note }: {
-  href: string; num?: string; title: string; sub?: React.ReactNode; score: number | null; team?: string | null; note?: string | null;
-}) {
+  href: string; num?: string; title: string; sub?: React.ReactNode; score: number | null | undefined; team?: string | null; note?: string | null;
+}) {  // score undefined: nothing was scored, so no plate (null is an NR plate)
   return (
     <li>
       <a className={`${s.row} ${s.done}`} href={href}>
@@ -36,7 +36,7 @@ export function Track({ href, num, title, sub, score, team, note }: {
           {note && <span className={s.note}>{note}</span>}
         </span>
         {sub ? <em className={s.sub}>{sub}</em> : <span className={s.sub} />}
-        <Score score={score} />
+        {score === undefined ? <span /> : <Score score={score} />}
         <Icons.ArrowRight size={18} className={s.arrow} />
       </a>
     </li>

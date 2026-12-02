@@ -14,21 +14,13 @@
   "numbers_sha256": "def456"
  },
  "race": {
-  "status": "rated",
-  "score": 7.5,
-  "confidence": "full",
-  "one_liner": "Bahrain Grand Prix one-liner.",
+  "status": null,
+  "score": null,
+  "confidence": null,
+  "one_liner": null,
   "story": "The story of the Bahrain Grand Prix.",
-  "categories": {
-   "battles": {
-    "score": 8,
-    "note": "close fights",
-    "one_liner": "Close all race."
-   }
-  },
-  "breakdown": {
-   "mean": 7.5
-  }
+  "categories": null,
+  "breakdown": null
  },
  "drivers": [
   {
