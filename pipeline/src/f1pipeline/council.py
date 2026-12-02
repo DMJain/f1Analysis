@@ -39,6 +39,7 @@ from f1pipeline import datasheet, evidence, llm, stages, storage, weekend
 RUBRIC = ("§1", "§2.4", "§5", "§6", "§7", "§9", "§11")
 NR_REASONS = ("did_not_start", "few_green_flag_laps")  # §11, the reasons code can check against the data sheet
 LEDGERS = ("incidents", "luck", "calls", "stewarding")
+SPRINT_GROUP_MAX = 4  # a sprint weekend scores four sessions a driver: live 2021 São Paulo, 6 drivers a call wrote 30-37k tokens in 150-180 s
 GROUP_MAX = 6  # drivers per council call, whole teams: live 2010 Bahrain, one call for 24 drivers took 6-9 min; 6 a call, the stage 206 s (4 a call: 140 s)
 
 # The lens: which evidence a member weighs more, never an attitude (spec: Council output). No member is told to disagree.
@@ -332,7 +333,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
              | {c["id"] for c in (inputs.get("season_dossier") or {}).get("claims") or []})
     shared = context(sheet, research, inputs.get("season_dossier"))
     log: list[dict] = []
-    split = groups(sheet, drivers, teams)
+    split = groups(sheet, drivers, teams, SPRINT_GROUP_MAX if sprint else GROUP_MAX)
     jobs = [(m, i) for m in MEMBERS for i in range(len(split))]
 
     def one(job):
@@ -385,7 +386,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
             "members": members, "dropped": dropped, "log": log}
 
 
-def groups(sheet: dict, drivers: list[str], teams: dict) -> list[tuple[list[str], dict]]:
+def groups(sheet: dict, drivers: list[str], teams: dict, size: int = GROUP_MAX) -> list[tuple[list[str], dict]]:
     """The council calls of one member: [(drivers, {team: its drivers})], whole teams together, at most GROUP_MAX drivers a
     call (a team bigger than that still goes in one call). A team scored without its drivers (a feedback re-run) goes with them
     or alone. Always at least one call (it scores the race)."""
@@ -396,7 +397,7 @@ def groups(sheet: dict, drivers: list[str], teams: dict) -> list[tuple[list[str]
         ds = [d for d in drivers if sheet["drivers"][d]["team"] == t]
         if not ds and t not in teams:
             continue
-        if cur_d and len(cur_d) + len(ds) > GROUP_MAX:
+        if cur_d and len(cur_d) + len(ds) > size:
             out.append((cur_d, cur_t))
             cur_d, cur_t = [], {}
         cur_d = cur_d + ds

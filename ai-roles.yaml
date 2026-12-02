@@ -65,6 +65,6 @@ roles:
                               --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
                               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
   retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 200, concurrency: 13}
-  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 20}
+  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 30}
   chair:           {preset: claude, model: opus, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 8}
   writer:          {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 150, concurrency: 8}

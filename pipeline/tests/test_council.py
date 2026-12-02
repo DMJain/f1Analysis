@@ -176,8 +176,11 @@ def test_a_sprint_weekend_is_scored_per_session(env, ai):
     with ran(env, Race(season=2021), before) as (c, _):
         v = by_driver(c)["verstappen"]["sessions"]
     assert {s: v[s]["score"] for s in v} == {"qualifying": 9, "sprint": 7, "race": 8, "weekend": 8}
-    asked = agent_input([c for c in ai.calls if member("analyst") in c["stdin"]][0])
-    assert asked["sessions"] == ["qualifying", "sprint", "race", "weekend"]
+    calls = [agent_input(c) for c in ai.calls if member("analyst") in c["stdin"]]
+    assert all(a["sessions"] == ["qualifying", "sprint", "race", "weekend"] for a in calls)
+    # four sessions a driver: calls of at most four drivers, whole teams (live 2021 São Paulo: six a call took 150-180 s)
+    assert sorted(d for a in calls for d in a["drivers"]) == sorted(SIX)
+    assert all(len(a["drivers"]) <= 4 for a in calls) and sum(a["score_race"] for a in calls) == 1
 
 
 def test_an_innocent_lap_1_dnf_is_nr_for_the_race_and_the_weekend_is_judged_on_qualifying(env, ai):
