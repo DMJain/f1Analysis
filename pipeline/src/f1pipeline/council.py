@@ -96,18 +96,32 @@ class TooFewMembers(Exception):
     """Fewer than council.min_members members succeeded: the run fails at the council stage (resume retries the rest)."""
 
 
-def _sha(value) -> str:
+def sha(value) -> str:
+    """The sha256 of a JSON value: put in an agent's inputs, so a changed file in the round folder never reuses an old call."""
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
 # --- schema and the checks that make an answer unusable (retried by the runner, then the member fails) -----------------
 
+def obj(props: dict, optional=()) -> dict:
+    """JSON Schema of an object with exactly these properties, all required but `optional`."""
+    return {"type": "object", "required": [k for k in props if k not in optional], "additionalProperties": False, "properties": props}
+
+
+def half(n: dict, null: bool = False) -> dict:
+    """JSON Schema of a score on the §9 scale (half points); null: or null."""
+    return {"type": ["number", "null"] if null else "number", "minimum": n["scale"]["min"], "maximum": n["scale"]["max"], "multipleOf": n["scale"]["step"]}
+
+
+def occasion_within(o: dict, n: dict) -> bool:
+    """An occasion moves a score by at most occasion_max either way, never 0 (§1)."""
+    return 0 < abs(o["value"]) <= n["council"]["occasion_max"]
+
+
 def schema(n: dict, sessions: list[str]) -> dict:
-    obj = lambda props, optional=(): {"type": "object", "required": [k for k in props if k not in optional], "additionalProperties": False, "properties": props}
-    half = {"type": "number", "minimum": n["scale"]["min"], "maximum": n["scale"]["max"], "multipleOf": n["scale"]["step"]}
     text = {"type": "string", "minLength": 1}
     points = {"type": "array", "minItems": 2, "maxItems": 3, "items": obj({"point": text, "ids": {"type": "array", "minItems": 1, "items": {"type": "string"}}})}
-    cell = obj({"score": {**half, "type": ["number", "null"]}, "nr_reason": {"enum": [*NR_REASONS, None]}})
+    cell = obj({"score": half(n, null=True), "nr_reason": {"enum": [*NR_REASONS, None]}})
     notes = {"type": "object", "additionalProperties": {"type": "string"}}
     return obj({
         "ranking": {"type": "array", "items": {"type": "string"}},
@@ -116,8 +130,8 @@ def schema(n: dict, sessions: list[str]) -> dict:
             "luck_removed": text, "mistakes": {"type": "array", "items": obj({"what": text, "fault_percent": {"type": "integer", "minimum": 0, "maximum": 100}})},
             "occasion": {"anyOf": [{"type": "null"}, obj({"value": {"type": "number"}, "reason": {"type": "string"}})]},
             "evidence": points, "why": text, "note": {"type": ["string", "null"]}})},
-        "teams": {"type": "array", "items": obj({"team": {"type": "string"}, "score": half, "categories": notes, "evidence": points, "why": text})},
-        "race": obj({"score": half, "categories": notes, "integrity_flag": {"type": ["string", "null"]}, "evidence": points, "why": text}),
+        "teams": {"type": "array", "items": obj({"team": {"type": "string"}, "score": half(n), "categories": notes, "evidence": points, "why": text})},
+        "race": obj({"score": half(n), "categories": notes, "integrity_flag": {"type": ["string", "null"]}, "evidence": points, "why": text}),
     })
 
 
@@ -163,7 +177,7 @@ def violations(out: dict, sheet: dict, research: dict, known: set, n: dict) -> l
             if c["score"] is None and (why := _nr_wrong(sheet, n, name, s, c["nr_reason"], d["scores"], at_fault.get(name))):
                 errors.append((name, f"{name} {s}: {why}"))
         if (o := d["occasion"]) is not None:
-            if not 0 < abs(o["value"]) <= n["council"]["occasion_max"] or not o["reason"].strip():
+            if not occasion_within(o, n) or not o["reason"].strip():
                 errors.append((name, f"{name}: occasion {o['value']:+g} is not allowed: it moves a score by at most "
                                      f"±{n['council']['occasion_max']:g}, never 0, and must be named (§1); use null if none applies"))
         errors += [(name, f"{name}: evidence ID {i} is not in the round folder") for i in _ids(d) if i not in known]
@@ -193,7 +207,7 @@ def _nr_wrong(sheet, n, driver, session, reason, cells, fault) -> str | None:
         return "the weekend is NR only when every session is NR (§11): judge the weekend on the sessions they drove"
     cls = _value(sheet, "classification", driver, session)
     if reason == "did_not_start":
-        no_lap = session in ("qualifying", "sprint_qualifying") and not any(cls.get(k) for k in ("q1", "q2", "q3")) if cls else False
+        no_lap = session == "qualifying" and not any(cls.get(k) for k in ("q1", "q2", "q3")) if cls else False
         if cls is None or cls.get("did_not_start") or cls.get("position") is None or no_lap:
             return None
         return f"NR for did_not_start, but the data sheet classifies them in {session}: score it (§11: never NR for missing research)"
@@ -270,12 +284,12 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
     _round_files(ctx)
     sprint = bool(datasheet.find(sheet, "classification", session="sprint"))
     sessions = ["qualifying", *(["sprint"] if sprint else []), "race", "weekend"]
-    sheet_file = {"file": "data_sheet.json", "sha256": _sha(sheet)}
+    sheet_file = {"file": "data_sheet.json", "sha256": sha(sheet)}
     asked = {"season": sheet["season"], "round": sheet["round"], "sprint": sprint, "sessions": sessions, "drivers": drivers, "teams": teams,
              "data_sheet": sheet_file,  # read from the folder; its hash keys the call, so a changed sheet is never answered from an old call
              "read_in_full": [f for f, _ in evidence.FILES if f != "framework.md"] + ["framework.md (§9.1 anchors)"],
              "evidence": {"manifest": "manifest.json", "packs": {s: evidence.pack_file(s) for s in inputs["evidence"]["packs"]},
-                          "sha256": _sha(inputs["evidence"])}}
+                          "sha256": sha(inputs["evidence"])}}
     known = ({f["id"] for f in sheet["facts"]} | {e["id"] for k in LEDGERS for e in research[k]} | {c["id"] for c in research["dossier"]}
              | {c["id"] for c in (inputs.get("season_dossier") or {}).get("claims") or []})
     log: list[dict] = []
@@ -365,7 +379,7 @@ def aggregate(members: dict, n: dict, changed: dict | None = None) -> list[dict]
     return rows
 
 
-def _own(answer: dict, kind: str, subject: str) -> dict | None:
+def own(answer: dict, kind: str, subject: str) -> dict | None:
     """The member's own entry (its reasoning) for a subject."""
     if kind == "race":
         return answer["race"]
@@ -374,12 +388,9 @@ def _own(answer: dict, kind: str, subject: str) -> dict | None:
 
 
 def recheck_agent(n: dict) -> llm.Agent:
-    half = {"type": "number", "minimum": n["scale"]["min"], "maximum": n["scale"]["max"], "multipleOf": n["scale"]["step"]}
-    item = {"type": "object", "required": ["kind", "subject", "session", "score", "reason"], "additionalProperties": False,
-            "properties": {"kind": {"enum": ["driver", "team", "race"]}, "subject": {"type": "string"}, "session": {"type": "string"},
-                           "score": half, "reason": {"type": "string", "minLength": 1}}}
-    return llm.Agent(name="council_recheck", prompt=RECHECK, role="council_member",
-                     schema={"type": "object", "required": ["scores"], "additionalProperties": False, "properties": {"scores": {"type": "array", "items": item}}})
+    item = obj({"kind": {"enum": ["driver", "team", "race"]}, "subject": {"type": "string"}, "session": {"type": "string"},
+                "score": half(n), "reason": {"type": "string", "minLength": 1}})
+    return llm.Agent(name="council_recheck", prompt=RECHECK, role="council_member", schema=obj({"scores": {"type": "array", "items": item}}))
 
 
 def recheck(ctx, inputs: dict) -> dict:
@@ -398,7 +409,7 @@ def recheck(ctx, inputs: dict) -> dict:
         answer = council["members"][m]
         asked = {"member": m, "data_sheet": council["data_sheet"],
                  "scores": [{"kind": r["kind"], "subject": r["subject"], "session": r["session"], "score": r["council"][m],
-                             "your_reasoning": _own(answer, r["kind"], r["subject"])} for r in flagged[m]]}
+                             "your_reasoning": own(answer, r["kind"], r["subject"])} for r in flagged[m]]}
         try:
             return ctx.agent(agent, m, asked)["scores"]
         except (llm.CallFailed, llm.InvalidOutput) as exc:
@@ -444,9 +455,8 @@ def ratings(ctx, inputs: dict) -> list[dict]:
         scored = {m: s for m, s in r["council"].items() if s is not None}
         by = (min(scored, key=lambda m: abs(scored[m] - r["median"])) if r["status"] == "rated"
               else next(iter(r["nr"])))
-        entry = _own(council["members"][by], kind, subject)
-        dropped = council["dropped"] + [{"member": x["member"], "reason": x["reason"]} for x in council["log"]
-                                        if x["subject"] == (subject if kind == "driver" else f"team:{subject}" if kind == "team" else "race")]
+        entry = own(council["members"][by], kind, subject)
+        dropped = council["dropped"] + [{"member": x["member"], "reason": x["reason"]} for x in council["log"] if x["subject"] == subject_of(kind, subject)]
         breakdown = {k: r[k] for k in ("council", "median", "min", "max", "spread", "split", "first", "nr")}
         breakdown |= {"rechecks": r["rechecks"], "dropped": dropped, "why_from": by,
                       "nr_reason": Counter(r["nr"].values()).most_common(1)[0][0] if r["status"] == "NR" else None,

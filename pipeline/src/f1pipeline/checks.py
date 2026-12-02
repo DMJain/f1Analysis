@@ -204,7 +204,7 @@ def run(ctx, inputs: dict) -> dict:
 
     def correct(owner):
         question = {"problems": [{"path": p, "text": prose[owner][p][0], "figures": bad} for p, bad in first[owner].items()],
-                    "data_sheet": {"file": "data_sheet.json", "sha256": council._sha(inputs["data_sheet"])}}
+                    "data_sheet": {"file": "data_sheet.json", "sha256": council.sha(inputs["data_sheet"])}}
         try:
             answer = ctx.agent(fix_agent(owner), "numbers", question)
         except stages.Overrun:  # the stage's budget killed the call: finish with code alone, never fail the round (story 70)

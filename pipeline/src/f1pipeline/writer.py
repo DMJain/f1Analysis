@@ -83,7 +83,7 @@ def run(ctx, inputs: dict) -> dict:
     chair = inputs["chair"]
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
     finish = order(sheet)
-    asked = {"chair": {"file": "chair.json", "sha256": council._sha(chair)}, "voice": "voice.md", "evidence": {"manifest": "manifest.json"},
+    asked = {"chair": {"file": "chair.json", "sha256": council.sha(chair)}, "voice": "voice.md", "evidence": {"manifest": "manifest.json"},
              "headline": chair["headline"], "order": finish, "teams": sorted(chair["teams"]),
              "stewarding": [v["decision"] for v in chair["stewarding"]]}
     calls = [(story_agent(), "story"), (article_agent(), "article")]

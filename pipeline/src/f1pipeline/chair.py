@@ -85,12 +85,8 @@ Framework sections (from the doc):
 
 # --- the agents ------------------------------------------------------------------------------------------------------
 
-def _obj(props, optional=()):
-    return {"type": "object", "required": [k for k in props if k not in optional], "additionalProperties": False, "properties": props}
-
-
 def _parts(n: dict):
-    half = {"type": ["number", "null"], "minimum": n["scale"]["min"], "maximum": n["scale"]["max"], "multipleOf": n["scale"]["step"]}
+    half = council.half(n, null=True)
     text = {"type": "string", "minLength": 1}
     ids = {"type": "array", "items": {"type": "string"}}
     return half, text, ids, {"type": "object", "additionalProperties": {"type": "string"}}
@@ -99,11 +95,11 @@ def _parts(n: dict):
 def drivers_agent(fw, drivers: list[str], sessions: list[str]) -> llm.Agent:
     n = fw.numbers
     half, text, ids, _ = _parts(n)
-    schema = _obj({"drivers": {"type": "array", "items": _obj({
-        "driver": {"type": "string"}, "scores": {"type": "object", "additionalProperties": _obj({"score": half, "why": text, "fact_ids": ids})},
+    schema = council.obj({"drivers": {"type": "array", "items": council.obj({
+        "driver": {"type": "string"}, "scores": {"type": "object", "additionalProperties": council.obj({"score": half, "why": text, "fact_ids": ids})},
         "paragraph": text, "car_potential": text, "on_course_result": text, "luck_removed": text,
-        "mistakes": {"type": "array", "items": _obj({"what": text, "fault_percent": {"type": "integer", "minimum": 0, "maximum": 100}})},
-        "occasion": {"anyOf": [{"type": "null"}, _obj({"value": {"type": "number"}, "reason": {"type": "string"}})]}})}})
+        "mistakes": {"type": "array", "items": council.obj({"what": text, "fault_percent": {"type": "integer", "minimum": 0, "maximum": 100}})},
+        "occasion": {"anyOf": [{"type": "null"}, council.obj({"value": {"type": "number"}, "reason": {"type": "string"}})]}})}})
 
     def check(out):
         got = {d["driver"]: d for d in out["drivers"]}
@@ -121,16 +117,16 @@ def round_agent(fw, teams: list[str]) -> llm.Agent:
     n = fw.numbers
     half, text, ids, notes = _parts(n)
     maybe = {"type": ["string", "null"]}
-    schema = _obj({
-        "teams": {"type": "array", "items": _obj({"team": {"type": "string"}, "score": half, "fact_ids": ids, "why": text, "paragraph": text, "categories": notes})},
-        "race": _obj({"score": half, "fact_ids": ids, "why": text, "categories": notes, "integrity_flag": maybe}),
-        "stewarding": {"type": "array", "items": _obj({
+    schema = council.obj({
+        "teams": {"type": "array", "items": council.obj({"team": {"type": "string"}, "score": half, "fact_ids": ids, "why": text, "paragraph": text, "categories": notes})},
+        "race": council.obj({"score": half, "fact_ids": ids, "why": text, "categories": notes, "integrity_flag": maybe}),
+        "stewarding": {"type": "array", "items": council.obj({
             "decision": {"type": "string"}, "verdict": {"enum": list(VERDICTS)}, "merits": text, "reasoning": text, "deciding_call": {"type": "boolean"},
-            "normal_procedure": maybe, "neutralised": {"type": "array", "items": _obj({"driver": {"type": "string"}, "positions": {"type": "integer"}, "note": {"type": "string"}})},
+            "normal_procedure": maybe, "neutralised": {"type": "array", "items": council.obj({"driver": {"type": "string"}, "positions": {"type": "integer"}, "note": {"type": "string"}})},
             "learned_later": maybe})},
-        "benchmark": {"type": "array", "minItems": 5, "maxItems": 10, "items": _obj({
+        "benchmark": {"type": "array", "minItems": 5, "maxItems": 10, "items": council.obj({
             "lap": {"type": ["integer", "null"]}, "who": text, "what": text, "ideal": text, "cost": text})},
-        "missed": {"type": "array", "minItems": 3, "maxItems": 3, "items": _obj({"point": text, "ids": ids})},
+        "missed": {"type": "array", "minItems": 3, "maxItems": 3, "items": council.obj({"point": text, "ids": ids})},
         "headline": {"type": "string", "minLength": 1, "maxLength": 100}})
 
     def check(out):
@@ -174,7 +170,7 @@ def _rules(out: dict, ledger: dict, n: dict) -> list[str]:
     """Other rules code checks: occasion within §1's bound and named; a result-deciding call handled as §8 says."""
     errors = []
     for d in out.get("drivers", []):
-        if (o := d["occasion"]) is not None and (not 0 < abs(o["value"]) <= n["council"]["occasion_max"] or not o["reason"].strip()):
+        if (o := d["occasion"]) is not None and (not council.occasion_within(o, n) or not o["reason"].strip()):
             errors.append(f"{d['driver']}: occasion {o['value']:+g} is not allowed: at most ±{n['council']['occasion_max']:g}, never 0, and named (§1); use null if none applies")
     for v in out.get("stewarding", []):
         if v["decision"] not in ledger:
@@ -230,9 +226,9 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     stages.write(ctx.folder / COUNCIL_FILE, review)
     sessions = inputs["council"]["sessions"]
     asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions,
-             "council": {"file": COUNCIL_FILE, "sha256": council._sha(review)}, "data_sheet": inputs["council"]["data_sheet"],
+             "council": {"file": COUNCIL_FILE, "sha256": council.sha(review)}, "data_sheet": inputs["council"]["data_sheet"],
              "read_in_full": [f for f, _ in evidence.FILES if f != "framework.md"] + ["voice.md", "framework.md (§9.1 anchors)"],
-             "evidence": {"manifest": "manifest.json", "sha256": council._sha(inputs["evidence"])}}
+             "evidence": {"manifest": "manifest.json", "sha256": council.sha(inputs["evidence"])}}
     log: list[dict] = []
 
     def ask(agent, subject, question):
@@ -268,9 +264,9 @@ def _review(members: dict, rows: list[dict]) -> dict:
                "scores": by(r["council"]), "first": by(r["first"]), "nr": by(r["nr"]), "rechecks": by(r["rechecks"])} for r in rows]
     reasoning: dict = {}
     for r in rows:
-        key = r["subject"] if r["kind"] == "driver" else f"team:{r['subject']}" if r["kind"] == "team" else "race"
+        key = council.subject_of(r["kind"], r["subject"])
         if key not in reasoning:
-            reasoning[key] = {alias[m]: e for m, a in members.items() if (e := council._own(a, r["kind"], r["subject"])) is not None}
+            reasoning[key] = {alias[m]: e for m, a in members.items() if (e := council.own(a, r["kind"], r["subject"])) is not None}
     return {"members": list(alias.values()), "scores": scores, "reasoning": reasoning}
 
 
@@ -285,7 +281,7 @@ def _verdicts(drv: dict, rnd: dict | None, rows: dict, known: set, ledger: dict,
                        "why_flag": "restates the result" if r["status"] == "rated" and restates(c["why"]) else None})
     out = {"scores": scores,
            "drivers": {d["driver"]: {**{k: d[k] for k in ("paragraph", "car_potential", "on_course_result", "luck_removed", "mistakes")},
-                                     "occasion": d["occasion"] if d["occasion"] and 0 < abs(d["occasion"]["value"]) <= n["council"]["occasion_max"] else None}
+                                     "occasion": d["occasion"] if d["occasion"] and council.occasion_within(d["occasion"], n) else None}
                        for d in drv["drivers"] if ("driver", d["driver"], "weekend") in rows},
            "teams": {}, "race": None, "stewarding": [], "benchmark": [], "missed": [], "headline": None, "log": log}
     if rnd:
