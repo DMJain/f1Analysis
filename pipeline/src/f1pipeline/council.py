@@ -102,7 +102,10 @@ below; use the anchors so your scale is the same whichever drivers you are given
    is an ordinary race with some contested battles. Stakes and significance are categories of their own (§7): a title
    decided on the day, or a historic first, lifts a race above par (about 7 or more) even when passing was hard. A race with
    no more at stake than any round that was processional, or whose lead changed only through a failure rather than a fight,
-   is below par (5.5 or lower). A real fight for the win or many merit passes is above par.
+   is below par (5.5 or lower). A real fight for the win or many merit passes is above par. Race anchors: 9-10, a classic
+   where several categories are at their top (the win decided on track in the last laps, a comeback win from far back,
+   chaos that produced genuine racing, a title decided on the day with a fight); 8-8.5, a strong race with a contested win
+   or lasting battles through the field; 7-7.5, good racing with one category standing out.
 
 If `rejected` is in the input, your previous answer broke those rules: answer again in full with them fixed.
 

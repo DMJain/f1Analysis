@@ -11,7 +11,7 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
   season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
   data_sheet: 60
   weekend_research: 360
-  evidence: 180               # live 2010 Bahrain (run 15), candidates in the input: 106 s
+  evidence: 240               # live, candidates in the input: 82-166 s; a 180 s budget overran twice and redid the whole stage
   council: 300
   outlier_recheck: 120
   chair: 180
