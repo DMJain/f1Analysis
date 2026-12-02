@@ -206,6 +206,8 @@ class RunContext:
             circuit = conn.execute("SELECT circuit_id FROM rounds WHERE season = ? AND round = ?", (self.season, self.round)).fetchone()
             self.notes = feedback.applicable(conn, self.run_id, circuit and circuit[0])
         self.facts = [f["text"] for f in self.feedback if f["fact"]]  # feedback on a fact: research checks it, like an owner observation
+        # the subjects this version's own feedback is on: only they are scored again (spec: Feedback); "team:<id>" as evidence packs
+        self.focus = sorted({feedback.subject_key(f) for f in self.feedback if f["run_id"] == self.run_id and not f["fact"]})
         self.notes_used: set[int] = set()
         self.stage: str | None = None  # the stage running now (stages.run); its steps are recorded under it
         self.deadline: float | None = None  # monotonic time the running stage's budget ends
@@ -218,6 +220,16 @@ class RunContext:
     def guidance(self) -> dict:
         """The owner's input a stage's AI calls may receive (feedback, calibration notes): part of what an AI stage reads."""
         return {"feedback": [f["id"] for f in self.feedback if not f["fact"]], "calibration_notes": [n["id"] for n in self.notes]}
+
+    def focused(self, stage: str) -> dict:
+        """A feedback re-run's subjects and the parent's output of `stage`, to merge the subset's verdicts into (part of what
+        the stage reads). {} for any other run, or when the parent has no such output (it scores everything)."""
+        if not self.focus:
+            return {}
+        with storage.connect(self.config.db_path) as conn:
+            row = conn.execute("SELECT s.output FROM runs r JOIN step_outputs s ON s.run_id = r.parent_run_id WHERE r.id = ? AND s.step = ?"
+                               " AND s.subject = ? AND s.status = 'succeeded' ORDER BY s.rowid DESC LIMIT 1", (self.run_id, stage, stages.SUBJECT)).fetchone()
+        return {"focus": self.focus, "parent": json.loads(row["output"])} if row else {}
 
     def step(self, step: str, subject: str, inputs, call: Callable[[], object], on_copy: Callable | None = None, budget: float | None = None):
         """on_copy(conn, source_run_id) runs when this output was copied from a parent run and is first reused, so rows the
@@ -276,7 +288,7 @@ class RunContext:
         if notes := [n for n in self.notes if feedback.matches(n, agent.name, subject, inputs)]:
             self.notes_used.update(n["id"] for n in notes)
             agent, inputs = replace(agent, prompt=agent.prompt + feedback.CALIBRATION_NOTE), {**inputs, "calibration_notes": [{"id": n["id"], "note": n["text"]} for n in notes]}
-        if owner := [f["text"] for f in self.feedback if feedback.behind(f, agent.name, subject)]:
+        if owner := [f["text"] for f in self.feedback if feedback.behind(f, agent.name, inputs)]:
             agent, inputs = replace(agent, prompt=agent.prompt + feedback.FEEDBACK_NOTE), {**inputs, "owner_feedback": owner}
         cwd = self.folder if agent.role in FOLDER_ROLES else None
         if cwd:

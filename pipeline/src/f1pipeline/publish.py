@@ -63,6 +63,7 @@ def _round(conn, run: sqlite3.Row, info: dict) -> dict:
                for f in research.verified(conn, rid) if f["origin"] == "research"]  # owner observations and fact feedback stay private
     return _public({
         "schema_version": SCHEMA_VERSION, **info, "version": run["version"], "data_confidence": run["data_confidence"],
+        "headline": run["headline"],  # the owner's edit when there is one (review.refresh); None for older runs
         "framework": {"doc_sha256": run["doc_sha256"], "numbers_sha256": run["numbers_sha256"]},
         "race": {k: rt.get(k) for k in ("status", "score", "confidence", "one_liner", "story", "categories", "breakdown")},
         "drivers": readers.drivers(conn, rid), "teams": readers.teams(conn, rid),

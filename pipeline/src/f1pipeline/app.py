@@ -511,7 +511,7 @@ class Action(BaseModel):
     subject: str
     session: str = "race"
     action: Literal["override", "eye_test", "edit"]
-    field: str | None = None  # edit: one_liner | paragraph
+    field: str | None = None  # edit: one_liner | paragraph | headline (the race row's)
     value: float | str
     reason: str | None = None
 

@@ -193,7 +193,26 @@ def _rules(out: dict, ledger: dict, n: dict) -> list[str]:
 
 def run(ctx, inputs: dict) -> dict:
     subjects = inputs["council"]["subjects"]
-    return judge(ctx, inputs, subjects["drivers"], list(subjects["teams"]), whole=True)
+    if not (focus := set(inputs.get("focus") or ())):
+        return judge(ctx, inputs, subjects["drivers"], list(subjects["teams"]), whole=True)
+    teams = [t for t in subjects["teams"] if f"team:{t}" in focus]
+    got = judge(ctx, inputs, [d for d in subjects["drivers"] if d in focus], teams, whole=bool(teams) or "race" in focus)
+    return merge(inputs["parent"], got, focus)
+
+
+def merge(parent: dict, got: dict, focus: set) -> dict:
+    """A feedback re-run's verdicts: the parent's, with the focus subjects' scores and verdicts replaced by the new ones.
+    The race, stewarding, Benchmark, what was missed and the headline are new only when the race is in focus."""
+    focused = lambda r: council.subject_of(r["kind"], r["subject"]) in focus
+    new = {(r["kind"], r["subject"], r["session"]): r for r in got["scores"] if focused(r)}
+    scores = [new.pop((r["kind"], r["subject"], r["session"]), None) if focused(r) else r for r in parent["scores"]]
+    out = {**parent, "scores": [r for r in scores if r] + list(new.values()),
+           "drivers": {**{d: v for d, v in parent["drivers"].items() if d not in focus}, **got["drivers"]},
+           "teams": {**{t: v for t, v in parent["teams"].items() if f"team:{t}" not in focus}, **{t: v for t, v in got["teams"].items() if f"team:{t}" in focus}},
+           "log": [x for x in parent["log"] if x["subject"] not in focus] + got["log"]}
+    if "race" in focus:
+        out |= {k: got[k] for k in ("race", "stewarding", "benchmark", "missed", "headline")}
+    return out
 
 
 def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool = True) -> dict:
@@ -205,7 +224,7 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     known = {f["id"] for f in sheet["facts"]}
     ledger = {r["id"]: r for r in inputs["weekend_research"]["stewarding"]}
     rows = {(r["kind"], r["subject"], r["session"]): r for r in inputs["outlier_recheck"]["scores"]
-            if (r["kind"] == "driver" and r["subject"] in drivers) or (whole and r["kind"] != "driver")}
+            if (r["kind"] == "driver" and r["subject"] in drivers) or (whole and (r["kind"] == "race" or r["kind"] == "team" and r["subject"] in teams))}
     review = _review(members, list(rows.values()))
     ctx.folder.mkdir(parents=True, exist_ok=True)
     (ctx.folder / COUNCIL_FILE).write_text(json.dumps(review, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -310,7 +329,7 @@ def store(ctx, out: dict) -> None:
 
 
 def params(ctx) -> dict:
-    return {"guidance": ctx.guidance(), "council_numbers": ctx.framework.numbers["council"]}
+    return {"guidance": ctx.guidance(), "council_numbers": ctx.framework.numbers["council"]} | ctx.focused("chair")
 
 
 # --- the save stage --------------------------------------------------------------------------------------------------

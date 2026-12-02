@@ -124,6 +124,18 @@ def council(drivers=SIX, nr=None, why=None, sprint=False, occasion=None, ranking
                      "evidence": points(("D001", "D002")), "why": "A processional race (D001)."}}
 
 
+def only(*drivers) -> str:
+    """Matches the council calls of a feedback re-run that score just these drivers (none: a team or the race)."""
+    return '"drivers": [' + ",".join(f'\n  "{d}"' for d in drivers) + ("\n ]" if drivers else "]") + ',\n "teams": '  # the Chair's input differs
+
+
+def subset(drivers=(), of_teams=(), **kw) -> dict:
+    """A council member's reply for a feedback re-run: only these drivers and teams (and the race, always asked); kw as council."""
+    out = council(SIX, **kw)
+    return {**out, "ranking": list(drivers), "drivers": [d for d in out["drivers"] if d["driver"] in drivers],
+            "teams": [t for t in out["teams"] if t["team"] in of_teams]}
+
+
 CHAIR = "You are the Chair of the council"
 CHAIR_DRIVERS = f"{CHAIR}, writing the drivers' verdicts"
 CHAIR_ROUND = f"{CHAIR}, writing the round's verdicts"
@@ -223,5 +235,6 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
     ai.reply(RECHECK, claude_result(recheck()))  # likewise: no answer keeps every flagged score
     ai.reply('"sprint": true', claude_result(council(SIX, sprint=True)))  # the recorded sprint weekends use the six-driver grid
+    ai.reply(only("verstappen"), claude_result(subset(["verstappen"])))  # a feedback re-run of verstappen
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))
