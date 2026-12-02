@@ -50,3 +50,45 @@
   - Ferrari "about 8.5" and the Haiku-Chair rerun, the other five calibration races, the publish/site check: not done in
     this pass.
   Owner: read run 18 (Bahrain) and decide whether you would publish it; decide on team anchors.
+
+- 2026-12-02 (Claude): the seven calibration races, live, on the final code (`council-review` at 3f86d5a). Haiku everywhere,
+  Chair on Opus. Times are Run to needs_review, season dossier excluded (each season's dossier built once, earlier).
+
+  | Run | Round | Total | Drivers within 1 pt | Mean offset | Teams within 1 pt | Race (run / median) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 20 | 2010 Bahrain | 10.9 min | 23/24 (96%) | -0.31 | 11/12 | 5.0 / 4.75 |
+  | 21 | 2010 Abu Dhabi | 13.9 min | 23/24 (96%) | -0.26 | 8/12 | 7.0 / 7.0 |
+  | 27 | 2011 Canada | 10.7 min | 22/24 (92%) | -0.22 | 6/12 | 7.5 / 9.5 |
+  | 28 | 2012 Canada | 14.2 min | 21/24 (88%) | -0.05 | 11/12 | 7.0 / 8.5 |
+  | 32 | 2021 Emilia Romagna | 11.3 min | 17/20 (85%) | +0.03 | 8/10 | 7.0 / 8.5 |
+  | 36 | 2021 São Paulo (sprint) | 14.6 min | 19/20 (95%) | -0.16 | 6/10 | 9.0 / 9.0 |
+  | 34 | 2021 Abu Dhabi | 13.2 min* | 19/20 (95%) | -0.16 | | |
+
+  *includes the round's first timing download. Every race is above the 80% bar; overall 144/156 drivers (92%). Runs 20-28
+  predate the race anchors (006adc9), 20-34 the green-flag pit-stop fix (643f668).
+
+  Fixes found by these runs, all committed with tests:
+  - Pit stops: the data sheet's guide compares pit-lane time with other circuits' (Montreal's long pit lane made every
+    team ~2 s slow), and safety-car stops (~18 s) were mixed with green ones (~22.7 s); the council and Chair now get each
+    team's median green-flag stop against this race's field (`council.pit_stops`). 2011 Canada teams 2/12 -> 6/12.
+  - Team anchors, race anchors (stakes and significance count; a classic is 9-10), a mistake weighed by what it cost.
+  - Sprint weekends: council calls of at most 4 drivers (6 wrote 30-37k tokens and overran).
+  - Budgets: evidence 240 s, data sheet 240 s (first download of a round 60-150 s; cached ~1 s), weekend research 360 s.
+  Verdict cases:
+  - 2021 Abu Dhabi: integrity flag set (the lap-57 call, 48.12), headline "Verstappen takes the title on the final lap",
+    no "robbed" or "gifted". Both title rivals NOT neutralised: the stewarding verdict was insufficient_precedent (research
+    found under two dated precedents), and §8 then neutralises nothing. A research gap, not the code.
+  - 2021 Emilia Romagna: Hamilton's red-flag gain removed (weekend 6, verdicts.md: Opus race 6, weekend 7); the six-model
+    median 7.75 includes reviewers who didn't remove it.
+  - 2021 São Paulo: sprint scored as its own session; race 9.0 against a 9.0 median.
+  - 2012 Canada: Ferrari's strategy charged to the team (team within a point).
+  - 2011 Canada: red-flag gains: not checked by hand.
+  Opus vs Haiku Chair (2010 Bahrain, same council work: run 20 vs rerun 37 from the Chair): Opus 23/24, offset -0.31, Chair
+  93 s; Haiku 21/24, offset -0.38, Chair 175 s (overran once), 14 scores differ, and its "why" lines restate the result
+  ("make a solid weekend") where Opus names the decisive act ("only a failure stopped him"). Keep Opus.
+  Publish and site: run 20 published, `pnpm --filter site build` clean; the round page, headline, split note ("council
+  split 7-8.5") and race score render on desktop and at 375 px. site/data removed afterwards (it was not in git); run 20
+  stays marked published in the local database.
+  Weak spots left: teams still lean low on good weekends (6-11/12 a race); weekend research is the slowest stage, 90-323 s
+  (ticket 16); Petrov 2010 is scored 1.5 below the reviewers in both races.
+  Owner: read run 20 (2010 Bahrain) and decide whether you would publish it.
