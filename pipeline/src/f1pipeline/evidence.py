@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from f1pipeline import datasheet, llm, source_gate, stages, weekend
 
 BATCHES = 3  # spec: "a few parallel batches" (2-4 calls)
-BATCH_MAX = 5  # subjects per call: a full grid (~37 subjects) in 3 calls ran past the budget live; 8 calls fit the role's concurrency
+BATCH_MAX = 3  # subjects per call: live (Haiku), 5 drivers took 140-180 s, 2-3 subjects 65-110 s; 13 calls for 37 subjects at once
 
 # §2.4 checklists; the race's follows the §7 categories and the §8 stewarding review (§2.4 has none for the race).
 CHECKLIST = {

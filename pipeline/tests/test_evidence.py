@@ -154,10 +154,10 @@ def test_the_review_reads_a_runs_dossiers_ledgers_and_evidence_packs(env, ai):
     assert "claims" in got["season_dossier"]
 
 
-def test_a_full_grid_is_split_into_batches_of_at_most_five_subjects_all_run_at_once():
+def test_a_full_grid_is_split_into_batches_of_at_most_three_subjects_all_run_at_once():
     # live 2010 Bahrain: 37 subjects in 3 batches of 13 each ran past the 90 s budget twice; small batches answer in time
     from f1pipeline.evidence import batches
     keys = [f"d{i}" for i in range(24)] + [f"team:t{i}" for i in range(12)] + ["race"]
     got = batches(keys)
-    assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 5 and len(got) == 8
-    assert len(batches(keys[:10])) == 3  # a small grid keeps a few batches (spec: 2-4 calls)
+    assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 3 and len(got) == 13
+    assert len(batches(keys[:6])) == 3  # a small grid keeps a few batches (spec: 2-4 calls)

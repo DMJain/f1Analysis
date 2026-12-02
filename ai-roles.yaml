@@ -64,7 +64,7 @@ roles:
                     command: [claude, -p, --model, "{model}", --effort, "{effort}", --output-format, json, --json-schema, "{schema}",
                               --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
                               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
-  retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 8}
-  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 8}
+  retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 13}
+  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 13}
   chair:           {preset: claude, model: opus, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 150, concurrency: 8}
   writer:          {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 120, concurrency: 8}
