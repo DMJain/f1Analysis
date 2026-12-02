@@ -39,7 +39,7 @@ class FastF1:
         return self._lib
 
     def session(self, season: int, rnd: int, name: str) -> dict | None:
-        """One session ("R", "FP1".."FP3") normalised: laps (with compounds, stints, sectors, speed traps), track status, weather, race control.
+        """One session ("R", "Q", "S", "SQ"/"SS", "FP1".."FP3") normalised: classification results, laps (with compounds, stints, sectors, speed traps), track status, weather, race control.
 
         None = FastF1 has no data for it.
         """
@@ -66,6 +66,8 @@ class FastF1:
                 "pit_out_lap": _s(l.PitOutTime) is not None, "pit_in_time": _s(l.PitInTime), "pit_out_time": _s(l.PitOutTime),
                 "position": None if _v(l.Position) is None else int(l.Position), "track_status": _v(l.TrackStatus),
             } for l in laps.itertuples()],
+            "results": [{"driver_number": str(r.DriverNumber), "position": None if _v(r.Position) is None else int(r.Position),
+                         "status": _v(r.Status), "q1": _s(r.Q1), "q2": _s(r.Q2), "q3": _s(r.Q3)} for r in s.results.itertuples()],
             "track_status": [{"time": _s(t.Time), "status": _v(t.Status), "message": _v(t.Message)} for t in s.track_status.itertuples()],
             "weather": [{"time": _s(w.Time), "air_temp": _v(w.AirTemp), "track_temp": _v(w.TrackTemp), "humidity": _v(w.Humidity),
                          "pressure": _v(w.Pressure), "rainfall": _v(w.Rainfall), "wind_speed": _v(w.WindSpeed),

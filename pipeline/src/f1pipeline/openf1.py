@@ -10,7 +10,8 @@ import httpx
 from f1pipeline.fetch import FetchClient
 
 BASE = "https://api.openf1.org/v1"
-NAMES = {"R": "Race", "FP1": "Practice 1", "FP2": "Practice 2", "FP3": "Practice 3"}
+NAMES = {"R": ("Race",), "FP1": ("Practice 1",), "FP2": ("Practice 2",), "FP3": ("Practice 3",), "Q": ("Qualifying",),
+         "S": ("Sprint",), "SQ": ("Sprint Shootout", "Sprint Qualifying")}
 
 
 def _get(fetcher: FetchClient, url: str, tag):
@@ -26,7 +27,7 @@ def session_key(fetcher: FetchClient, season: int, race_date: str, name: str, ta
     """The session of that name in the race weekend (the 4 days up to race day)."""
     race_day = date.fromisoformat(race_date)
     for s in _get(fetcher, f"{BASE}/sessions?year={season}", tag):  # tagged per round: "Refresh data" re-reads the weekend
-        if s["session_name"] == NAMES[name] and 0 <= (race_day - date.fromisoformat(s["date_start"][:10])).days <= 4:
+        if s["session_name"] in NAMES[name] and 0 <= (race_day - date.fromisoformat(s["date_start"][:10])).days <= 4:
             return s["session_key"]
     return None
 
@@ -59,6 +60,7 @@ def session(fetcher: FetchClient, season: int, race_date: str, name: str, tag) -
 
     return {
         "laps": [lap_row(l) for l in laps],
+        "results": [],  # shortcut: OpenF1's session_result isn't read; sprint qualifying order comes only from FastF1
         "track_status": [],  # OpenF1 has no track status feed; flags are in race_control
         "weather": [{"time": w["date"], "air_temp": w.get("air_temperature"), "track_temp": w.get("track_temperature"),
                      "humidity": w.get("humidity"), "pressure": w.get("pressure"), "rainfall": w.get("rainfall"),

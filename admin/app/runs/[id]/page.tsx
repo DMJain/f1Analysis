@@ -4,6 +4,7 @@ import { pipeline } from "../../../lib/pipeline";
 import { Chip, Plate } from "../../ui/chip";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { Breakdown, humanise } from "./breakdown";
+import { DataSheetTable, type DataSheet } from "./datasheet";
 import { FeedbackForm } from "./feedback";
 import css from "./page.module.css";
 
@@ -92,6 +93,7 @@ export default async function RoundReview({ params, searchParams }: {
   const tab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "drivers";
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
+  const sheet = await pipeline<DataSheet>(`/runs/${id}/data-sheet`).catch(() => null);
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
@@ -177,6 +179,7 @@ export default async function RoundReview({ params, searchParams }: {
                 </div>
               )}
               {tab === "audit" && <AuditTab audit={audit} />}
+              {tab === "data" && (sheet === null ? <Empty>No data sheet in this run.</Empty> : <DataSheetTable sheet={sheet} />)}
               {tab === "data" && (data === null ? <Empty>No computed data yet.</Empty> : (
                 <div className={css.stack}>
                   {SECTIONS.map(([key, title]) => (

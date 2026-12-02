@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import audit, benchmark, bundle, calendar, compute, drivers, events, feedback, incidents, llm, race, research, review, roles, stewards, storage, teams
+from f1pipeline import audit, benchmark, bundle, calendar, compute, datasheet, drivers, events, feedback, incidents, llm, race, research, review, roles, stewards, storage, teams
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -175,6 +175,11 @@ def bundle_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
     return json.loads(row["output"]) if row else None
 
 
+def sheet_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'data_sheet' AND subject = 'round' AND status = 'succeeded'", (run_id,)).fetchone()
+    return json.loads(row["output"]) if row else None
+
+
 def data_of(conn: sqlite3.Connection, run_id: int) -> dict | None:
     row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'compute' AND subject = 'data' AND status = 'succeeded'", (run_id,)).fetchone()
     return json.loads(row["output"]) if row else None
@@ -263,6 +268,7 @@ def workflow(ctx: RunContext, fetcher, fastf1) -> None:
     """The fixed step order (spec: Workflow). Later steps read only the bundle; add them here as they are built."""
     b = bundle.fetch(ctx, fetcher, fastf1)
     data = compute.compute(ctx, b, ctx.framework.numbers)
+    datasheet.stage(ctx, b, data, ctx.framework.numbers)
     research.initial(ctx, b)
     log = events.run(ctx, b, data)  # context card fields and neutralised events
     inc = incidents.run(ctx, b, data, log)  # classified passes, battles, rated incidents
