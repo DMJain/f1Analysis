@@ -54,7 +54,7 @@ export function SplitNote({ split, explain = false }: { split?: Split | null; ex
   return (
     <span className={s.split}>
       <b>{range(split)}</b>
-      {explain && <> · The reviewers disagreed by {split.max - split.min} points on this one. The score is the middle of their views (the median), not one they all shared.</>}
+      {explain && <> · The reviewers disagreed by {split.max - split.min} points on this one, and the Chair settled it inside their range (half a point beyond only when a fact backs that up). Read it as a call on real disagreement, not a score they all shared.</>}
     </span>
   );
 }

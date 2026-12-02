@@ -102,8 +102,15 @@ test("the methodology page shows the framework", () => {
 
 test("the home page explains the council, not the old start table or weighting", () => {
   const home = text("index.html");
-  assert.ok(home.includes("the median"));
-  assert.doesNotMatch(home, /starts from the result|70 ?\/ ?30|Points are added/);
+  assert.ok(home.includes("the Chair") && home.includes("inside their range"));
+  assert.doesNotMatch(home, /starts from the result|70 ?\/ ?30|Points are added|the score is the median/);
+});
+
+test("a council split says the score is the Chair's, held to the reviewers' range, not their median", () => {
+  const round = text("rounds/2018-1.html");
+  assert.ok(round.includes("council split") && round.includes("the Chair settled it inside their range"));
+  assert.doesNotMatch(round, /middle of their views|\(the median\)/);
+  assert.doesNotMatch(text("methodology.html"), /middle of real disagreement/);
 });
 
 test("nothing outside the export appears", () => {

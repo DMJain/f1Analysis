@@ -66,7 +66,7 @@ export default function Home() {
         <Sheet title="How we rate, in 30 seconds">
           <ol className={s.steps}>
             <li><b>1</b>Every driver is judged on what they did with the car they had. Luck is taken out both ways.</li>
-            <li><b>2</b>Five AI reviewers score each drive on their own; the score is the median, the middle of their views. When they disagree a lot, it says so.</li>
+            <li><b>2</b>Five AI reviewers score each drive on their own, and the Chair sets the final score inside their range. When they disagree a lot, it says so.</li>
             <li><b>3</b>Every score opens up to show its reason, its working and its sources. Owner overrides are shown with their reasons.</li>
           </ol>
           <Actions><Button ghost href="/methodology">Read the method</Button></Actions>

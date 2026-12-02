@@ -36,7 +36,7 @@ export default function Methodology() {
                 can&rsquo;t drag it. A Chair then writes the reason and may move the score only inside the reviewers&rsquo; range, or half a point
                 beyond it when a fact backs that up. Code checks every number in what gets written.</p>
               <p>When the reviewers are {split ? `${split} points or more apart` : "far apart"}, the page says so with a &ldquo;council split&rdquo;
-                beside the score: read that score as the middle of real disagreement, not a verdict they all shared.</p>
+                beside the score: read that score as the Chair&rsquo;s call on real disagreement, not a verdict they all shared.</p>
             </section>
             <Markdown source={fw.doc} />
             <details className={s.numbers}>
