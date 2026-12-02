@@ -44,6 +44,25 @@ def folder(config, run_id: int) -> Path:
     return config.data_dir / "runs" / str(run_id)
 
 
+def lines(value, pad: str = "") -> str:
+    """JSON with one entry per line: a map spreads one key per line, a list one item per line, and each item of a list (a
+    fact, a ledger entry, a score row) stays whole on its line. The AI roles read these files with Read (which cuts long
+    lines and long files) and Grep (one hit = one whole fact)."""
+    inner = pad + " "
+    if isinstance(value, dict) and value:
+        body = ",\n".join(f"{inner}{json.dumps(k, ensure_ascii=False)}: {lines(v, inner)}" for k, v in value.items())
+        return "{\n" + body + "\n" + pad + "}"
+    if isinstance(value, list) and any(isinstance(v, (dict, list)) for v in value):
+        return "[\n" + ",\n".join(inner + json.dumps(v, ensure_ascii=False) for v in value) + "\n" + pad + "]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def write(path: Path, value) -> None:
+    """A JSON file the AI roles read (round folder), one entry per line (lines)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(lines(value), encoding="utf-8")
+
+
 def budget_of(numbers: dict, stage: Stage) -> float:
     return numbers["stage_budgets"][stage.budget or stage.name]
 
@@ -55,9 +74,7 @@ def run(ctx, stages: list[Stage]) -> dict:
         inputs = {r: outputs[r] for r in s.reads} | (s.params(ctx) if s.params else {})
         out = _attempt(ctx, s, inputs)
         if s.folder:
-            path = folder(ctx.config, ctx.run_id) / f"{s.name}.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+            write(folder(ctx.config, ctx.run_id) / f"{s.name}.json", out)
         if s.store:
             s.store(ctx, out)
         outputs[s.name] = out

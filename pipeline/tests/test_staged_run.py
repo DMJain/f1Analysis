@@ -82,7 +82,11 @@ def test_each_stage_records_its_budget_and_elapsed_time_and_saves_its_output_in_
     for s in run["stages"]:
         assert s["budget_s"] > 0 and isinstance(s["elapsed_ms"], int) and s["started_at"] and s["attempts"] == 1
     assert stages(run)["council"]["budget_s"] == 180 and stages(run)["data_sheet"]["budget_s"] == 60  # framework.yaml, spec table
-    assert json.loads((folder / "data_sheet.json").read_text(encoding="utf-8")) == sheet
+    text = (folder / "data_sheet.json").read_text(encoding="utf-8")
+    assert json.loads(text) == sheet
+    lines = text.splitlines()  # one fact per line: line-bounded for the Read tool, one Grep hit per fact
+    assert [json.loads(line.strip().rstrip(",")) for line in lines if line.lstrip().startswith('{"id": "D')] == sheet["facts"]
+    assert len(lines) < 3 * len(sheet["facts"]) and max(map(len, lines)) < 2000
     assert not (folder / "council.json").exists() and not (folder / "outlier_recheck.json").exists()  # members never read each other's scores
     assert len([r for r in json.loads((folder / "save.json").read_text(encoding="utf-8")) if r["kind"] == "driver"]) == 3 * len(SIX)
     assert (folder / "voice.md").exists() and json.loads((folder / "calibration_notes.json").read_text(encoding="utf-8")) == []

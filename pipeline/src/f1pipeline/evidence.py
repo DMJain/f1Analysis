@@ -25,7 +25,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import datasheet, llm, source_gate, weekend
+from f1pipeline import datasheet, llm, source_gate, stages, weekend
 
 BATCHES = 3  # spec: "a few parallel batches" (2-4 calls)
 
@@ -273,5 +273,4 @@ def _norm(text: str) -> str:
 
 
 def _write(path, value) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
+    stages.write(path, value)

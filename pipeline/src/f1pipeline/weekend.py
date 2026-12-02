@@ -29,7 +29,7 @@ import re
 import sys
 from datetime import date
 
-from f1pipeline import claims, datasheet, llm, research, source_gate, storage
+from f1pipeline import claims, datasheet, llm, research, source_gate, stages, storage
 
 RULES = ("§2.4", "§5", "§8", "§10", "§15")
 CAUSES = ["safety_car", "vsc", "red_flag", "attrition", "rival_error", "team_error", "failure", "weather", "other"]
@@ -166,9 +166,7 @@ def store(ctx, out: dict) -> None:
     files = {"data_sheet.json": sheet(timing, out), "weekend_dossier.json": out["dossier"], "incident_ledger.json": out["incidents"],
              "luck_ledger.json": out["luck"], "call_owners.json": out["calls"], "stewarding.json": out["stewarding"], "sources/index.json": out["pages"]}
     for name, value in files.items():
-        path = ctx.folder / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
+        stages.write(ctx.folder / name, value)
 
 
 def disrupted(sheet: dict) -> str | None:

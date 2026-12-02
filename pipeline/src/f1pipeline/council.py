@@ -30,7 +30,7 @@ import statistics
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import datasheet, evidence, llm, storage, weekend
+from f1pipeline import datasheet, evidence, llm, stages, storage, weekend
 
 RUBRIC = ("§1", "§2.4", "§5", "§6", "§7", "§9", "§11")
 NR_REASONS = ("did_not_start", "few_green_flag_laps")  # §11, the reasons code can check against the data sheet
@@ -325,7 +325,7 @@ def _round_files(ctx) -> None:
     if ctx.config.voice_path.exists():
         (ctx.folder / "voice.md").write_text(ctx.config.voice_path.read_text(encoding="utf-8"), encoding="utf-8")
     notes = [{k: n[k] for k in ("id", "text", "agent", "circuit", "team", "driver")} for n in ctx.notes]
-    (ctx.folder / "calibration_notes.json").write_text(json.dumps(notes, indent=1, ensure_ascii=False), encoding="utf-8")
+    stages.write(ctx.folder / "calibration_notes.json", notes)
 
 
 # --- aggregation and the outlier re-check stage ----------------------------------------------------------------------

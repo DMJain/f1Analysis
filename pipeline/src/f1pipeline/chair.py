@@ -27,7 +27,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import council, evidence, llm, storage, weekend
+from f1pipeline import council, evidence, llm, stages, storage, weekend
 
 RUBRIC = ("§1", "§3", "§5", "§6", "§7", "§8", "§9")
 VERDICTS = ("consistent", "too_harsh", "too_lenient", "missed", "procedurally_inconsistent", "insufficient_precedent")
@@ -227,7 +227,7 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
             if (r["kind"] == "driver" and r["subject"] in drivers) or (whole and (r["kind"] == "race" or r["kind"] == "team" and r["subject"] in teams))}
     review = _review(members, list(rows.values()))
     ctx.folder.mkdir(parents=True, exist_ok=True)
-    (ctx.folder / COUNCIL_FILE).write_text(json.dumps(review, indent=1, ensure_ascii=False), encoding="utf-8")
+    stages.write(ctx.folder / COUNCIL_FILE, review)
     sessions = inputs["council"]["sessions"]
     asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions,
              "council": {"file": COUNCIL_FILE, "sha256": council._sha(review)}, "data_sheet": inputs["council"]["data_sheet"],
