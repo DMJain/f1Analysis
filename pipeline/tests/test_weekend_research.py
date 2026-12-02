@@ -38,7 +38,7 @@ def folder(env, name):
 
 
 def claim(statement, *urls, subject="race", kind="claim", tier=2):
-    return {"statement": statement, "kind": kind, "tier": tier, "urls": list(urls), "subject": subject}
+    return {"statement": statement, "kind": kind, "tier": tier, "urls": list(urls), "subject": subject, "date": None}
 
 
 def gain(driver, positions, cause, lap, note=""):
@@ -50,19 +50,17 @@ def test_the_research_stage_runs_after_the_data_sheet_with_the_sheet_its_missing
 
     def queued(c):
         ok(c.put("/calendar/2010/2/observations", json={"text": "Alonso passed Massa at the start."}))
-        (env[0].data_dir / "runs" / "1").mkdir(parents=True, exist_ok=True)
-        (env[0].data_dir / "runs" / "1" / "season_dossier.json").write_text(json.dumps({"claims": [claim("Red Bull is the fastest car.", AUTOSPORT)]}), encoding="utf-8")
 
     with ran(env, Race(season=2010), queued=queued) as (c, _):
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]] == ["data_sheet", "weekend_research", "council", "save"]
-    assert run["stages"][1]["budget_s"] == 240  # spec: 4 minutes
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "council", "save"]
+    assert run["stages"][2]["budget_s"] == 240  # spec: 4 minutes
     [call] = research_calls(ai)
     asked = agent_input(call)
     assert (asked["season"], asked["round"], asked["race"]["date"]) == (2010, 2, "2010-04-10")
     assert {m["kind"] for m in asked["missing"]} >= {"pit_stops"} and all(m["source"] == "missing" for m in asked["missing"])
     assert set(asked["drivers"]) == set(SIX) and all(f["kind"] != "laps" for f in asked["facts"])  # lap-by-lap data stays home
-    assert asked["season_dossier"]["claims"][0]["statement"] == "Red Bull is the fastest car."
+    assert asked["season_dossier"]["claims"][0]["statement"] == "Red Bull start the season as the team to beat."  # fakes.ai_cli.claim
     assert asked["hints"] == ["Alonso passed Massa at the start."]
     for rule in ("2.4 Ledgers and checklist", "5. Fault split", "8. Stewarding", "10. Bias controls", "15. Sources"):
         assert rule in call["stdin"]

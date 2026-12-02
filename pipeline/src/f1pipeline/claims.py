@@ -1,29 +1,35 @@
-"""Researched claims and the blocklist filter (spec: Research outputs; framework §10.2, §15.5).
+"""Researched claims: the shape research returns and the code-side source rules (spec: Research outputs, stories 28-30;
+framework §10, §15). Shared by the season dossier and the weekend research.
 
-A claim is {"statement", "kind": "fact"|"claim", "tier": 1-4, "urls": [...], "subject"}: the shape of the weekend dossier
-(and the season dossier, which may add fields). Code, not the AI, applies the blocklist: a blocklisted URL is removed from a
-claim, and a claim left with no URL is dropped. Every removal is logged as {"what", "item", "reason"}.
+A claim is {statement, kind: fact|claim, tier (§10.2), urls, subject, date}. `keep` drops every claim whose only sources
+are refused by the §15 rules (blocklisted domain or path, or an opinion-type page such as ratings or power rankings), so
+the source rules never depend on the AI alone. `numbered` gives a list its IDs (W001, ...).
 """
 
 from f1pipeline import source_gate
 
-SCHEMA = {"type": "object", "required": ["statement", "kind", "tier", "urls", "subject"], "additionalProperties": False, "properties": {
-    "statement": {"type": "string", "minLength": 1}, "kind": {"enum": ["fact", "claim"]}, "tier": {"type": "integer", "minimum": 1, "maximum": 4},
-    "urls": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "subject": {"type": "string"}}}
+CLAIM = {
+    "type": "object", "required": ["statement", "kind", "tier", "urls", "subject", "date"],
+    "properties": {
+        "statement": {"type": "string", "minLength": 1}, "kind": {"enum": ["fact", "claim"]},
+        "tier": {"type": "integer", "minimum": 1, "maximum": 4},
+        "urls": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "subject": {"type": ["string", "null"]},  # a driver or team id, or null for the race or season
+        "date": {"type": ["string", "null"]},  # the source's date, YYYY-MM-DD
+    },
+}
 
 
-def screen(numbers: dict, claims: list[dict], log: list[dict], what: str = "claim") -> list[dict]:
-    """The claims with blocklisted URLs removed; a claim whose only sources are blocklisted is dropped. Both are logged."""
-    kept = []
+def keep(numbers: dict, claims: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(kept, dropped). A kept claim loses its refused URLs; a dropped one lists why each of its URLs was refused."""
+    kept, dropped = [], []
     for c in claims:
-        blocked = {u: why for u in c["urls"] if (why := source_gate.blocked_source(numbers, u))}
-        for u, why in blocked.items():
-            log.append({"what": f"{what} source", "item": c, "reason": f"{u} removed: {why}"})
-        if len(blocked) == len(c["urls"]):
-            log.append({"what": what, "item": c, "reason": "dropped: every source is on the blocklist (§15.5)"})
-            continue
-        kept.append({**c, "urls": [u for u in c["urls"] if u not in blocked]})
-    return kept
+        why = {u: source_gate.refusal(numbers, u) for u in c["urls"]}
+        if usable := [u for u in c["urls"] if not why[u]]:
+            kept.append({**c, "urls": usable})
+        else:
+            dropped.append({**c, "reasons": why})
+    return kept, dropped
 
 
 def numbered(items: list[dict], prefix: str) -> list[dict]:

@@ -4,7 +4,7 @@ One research call (the `research` role: web search, the source gate's fetch tool
 with its missing facts, the season dossier when the round folder has one, the rules and the owner's hints (observation, fact
 feedback). It returns dossier claims, the incident and luck ledgers, the owner of each strategy call, facts that fill the
 sheet's gaps and the stewarding decisions with precedents. Code then:
-- drops claims whose only sources are blocklisted (claims.screen), and blocklisted URLs elsewhere;
+- drops claims whose only sources the §15 rules refuse (claims.keep: blocklist, opinion pages), and blocklisted URLs elsewhere;
 - rejects precedents dated on or after the race, and marks a fault split without a source as low confidence;
 - refuses a research fact that contradicts a timing fact (the timing fact wins), and adds the rest to the data sheet;
 - asks once more, with a note, when the luck ledger has no gains in a round that had a safety car, a red flag or a
@@ -13,7 +13,7 @@ Everything dropped or changed is logged in the output's `log`.
 
 Round folder (written by `store`, read by the Retriever, council, Chair and Writer):
   data_sheet.json         the data sheet with the research facts added (IDs continue its D counter; source "research", urls, fills)
-  weekend_dossier.json    claims W001.. {id, statement, kind, tier, urls, subject}
+  weekend_dossier.json    claims W001.. {id, statement, kind, tier, urls, subject, date}
   incident_ledger.json    I001.. {id, lap, drivers, what, fault: [{driver, percent}], source, confidence: sourced|low}
   luck_ledger.json        L001.. {id, driver, positions (+ gained, - lost), cause, lap, note}
   call_owners.json        C001.. {id, driver, lap, call: stop|tyre, owner: team|driver|unknown, evidence, urls}
@@ -32,7 +32,6 @@ from datetime import date
 from f1pipeline import claims, datasheet, llm, research, source_gate, storage
 
 RULES = ("§2.4", "§5", "§8", "§10", "§15")
-SEASON_DOSSIER = "season_dossier.json"  # the season dossier as it stood, copied into the round folder (ticket 04)
 CAUSES = ["safety_car", "vsc", "red_flag", "attrition", "rival_error", "team_error", "failure", "weather", "other"]
 NO_GAINS = ("The luck ledger lists no gains, but this round had {why}. Luck runs both ways: list every position a driver GAINED "
             "from things they didn't control (a free stop or tyre change under a safety car or red flag, rivals retiring ahead, "
@@ -69,7 +68,7 @@ def schema() -> dict:
     lap = {"type": ["integer", "null"], "minimum": 0}
     drivers = {"type": "array", "items": {"type": "string"}}
     return obj({
-        "claims": {"type": "array", "items": claims.SCHEMA},
+        "claims": {"type": "array", "items": claims.CLAIM},
         "incidents": {"type": "array", "items": obj({
             "lap": lap, "drivers": drivers, "what": {"type": "string"},
             "fault": {"type": "array", "items": obj({"driver": {"type": "string"}, "percent": {"type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 10}})},
@@ -114,13 +113,11 @@ def researcher(ctx, sheet: dict) -> llm.Agent:
 
 
 def params(ctx) -> dict:
-    """What the stage reads besides the data sheet (hashed): the race, the owner's hints, the season dossier in the folder."""
+    """What the stage reads besides the data sheet and season dossier (hashed): the race and the owner's hints."""
     with storage.connect(ctx.config.db_path) as conn:
         race = conn.execute("SELECT name, date FROM rounds WHERE season = ? AND round = ?", (ctx.season, ctx.round)).fetchone()
         hints = research.observations(conn, ctx.season, ctx.round) + ctx.facts  # fact feedback is checked like an observation
-    dossier = ctx.folder / SEASON_DOSSIER
-    return {"race": {"name": race["name"], "date": race["date"]}, "hints": hints,
-            "season_dossier": json.loads(dossier.read_text(encoding="utf-8")) if dossier.exists() else None}
+    return {"race": {"name": race["name"], "date": race["date"]}, "hints": hints}
 
 
 def run(ctx, inputs: dict) -> dict:
@@ -129,7 +126,7 @@ def run(ctx, inputs: dict) -> dict:
     asked = {"season": sheet["season"], "round": sheet["round"], "race": inputs["race"], "lap_convention": sheet["lap_convention"],
              "drivers": sheet["drivers"], "missing": datasheet.missing(sheet),
              "facts": [f for f in sheet["facts"] if f["source"] != "missing" and f["kind"] != "laps"],
-             "season_dossier": inputs["season_dossier"], "hints": inputs["hints"]}
+             "season_dossier": inputs.get("season_dossier"), "hints": inputs["hints"]}
     out = ctx.agent(agent, "round", asked)
     log: list[dict] = []
     merged, facts = _facts(sheet, out["facts"], log)
@@ -145,7 +142,7 @@ def run(ctx, inputs: dict) -> dict:
     race_day = date.fromisoformat(inputs["race"]["date"])
     result = {
         "facts": facts,
-        "dossier": claims.numbered(claims.screen(numbers, out["claims"], log), "W"),
+        "dossier": claims.numbered(_claims(numbers, out["claims"], log), "W"),
         "incidents": claims.numbered([_incident(numbers, i, log) for i in out["incidents"]], "I"),
         "luck": claims.numbered(out["luck"], "L"),
         "calls": claims.numbered([{**c, "urls": _allowed(numbers, c["urls"], c, "call", log)} for c in out["calls"]], "C"),
@@ -217,6 +214,18 @@ def _agrees(timing, found) -> bool:
     if isinstance(timing, dict) and isinstance(found, dict):
         return all(timing[k] == v for k, v in found.items() if k in timing)
     return timing == found
+
+
+def _claims(numbers, found, log) -> list[dict]:
+    """claims.keep, with every refused URL and dropped claim logged."""
+    kept, dropped = claims.keep(numbers, found)
+    for c in found:
+        for u in c["urls"]:
+            if why := source_gate.refusal(numbers, u):
+                log.append({"what": "claim source", "item": c, "reason": f"{u} removed: {why}"})
+    log += [{"what": "claim", "item": {k: v for k, v in d.items() if k != "reasons"}, "reason": "dropped: no source the §15 rules allow ("
+             + "; ".join(d["reasons"].values()) + ")"} for d in dropped]
+    return kept
 
 
 def _allowed(numbers, urls, item, what, log) -> list[str]:

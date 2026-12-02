@@ -139,7 +139,7 @@ def test_rerunning_one_driver_makes_a_partial_version_that_copies_the_data_sheet
     assert (run["version"], run["reason"], run["parent_run_id"]) == (2, "partial", 1)
     # shortcut: the tracer's one council call scores every driver, so the whole call re-runs; the data sheet is copied
     assert len(council_calls(ai)) == 2 and sheets[0] == sheets[1] and data
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"data_sheet": 0, "weekend_research": 0, "council": 1, "save": 1}
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "council": 1, "save": 1}
     assert after["verstappen"]["sessions"]["weekend"]["score"] == 8.5 and before["verstappen"]["sessions"]["weekend"]["score"] == 8
     assert {d: r for d, r in after.items() if d != "verstappen"} == {d: r for d, r in before.items() if d != "verstappen"}
     assert run["data_confidence"] == ok(c.get("/runs/1"))["data_confidence"]

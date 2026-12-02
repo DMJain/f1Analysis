@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, council, datasheet, feedback, llm, review, roles, stages, storage, weekend
+from f1pipeline import bundle, calendar, compute, council, datasheet, feedback, llm, review, roles, season_dossier, stages, storage, weekend
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -314,8 +314,11 @@ def _data_sheet(ctx, inputs: dict) -> dict:
 # The fixed stage order (spec: Stages and time budget). A later ticket adds its stage here: its name, what it reads, its run
 # function and, if its output goes beyond the round folder and its step record, where (store). Budgets: framework.yaml.
 STAGES = [
+    # waits for the season's dossier (built once per season, own budget): not part of the round's 15 minutes (spec)
+    stages.Stage("season_dossier", season_dossier.stage,
+                 params=lambda ctx: {"season": ctx.season, "round": ctx.round, "dossier": season_dossier.copy(ctx.config, ctx.season, ctx.round)}),
     stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round, "numbers": ctx.framework.numbers}),
-    stages.Stage("weekend_research", weekend.run, reads=("data_sheet",), params=weekend.params, store=weekend.store),
+    stages.Stage("weekend_research", weekend.run, reads=("data_sheet", "season_dossier"), params=weekend.params, store=weekend.store),
     stages.Stage("council", council.run, reads=("data_sheet", "weekend_research"), params=lambda ctx: {"guidance": ctx.guidance()}),
     stages.Stage("save", council.ratings, reads=("data_sheet", "council"), store=council.store),
 ]
@@ -323,7 +326,8 @@ STAGES = [
 
 def workflow(ctx: RunContext) -> None:
     stages.run(ctx, STAGES)
-    review.finish(ctx)  # keep last: drops copied outputs this version no longer uses, carries the owner's actions forward
+    review.finish(ctx)  # drops copied outputs this version no longer uses, carries the owner's actions forward
+    season_dossier.record_round(ctx.config, ctx.run_id)  # the round joins the season's story (a re-run replaces its entry)
 
 
 class Worker:

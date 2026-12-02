@@ -17,7 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from f1pipeline import backups, bundle, calendar, feedback, health, llm, publish, readers, research, review, roles, runs, script, season, source_gate, storage
+from f1pipeline import backups, bundle, calendar, calibration, feedback, health, llm, publish, readers, research, review, roles, runs, script, season, season_dossier, source_gate, storage
 from f1pipeline.fastf1_adapter import FastF1
 from f1pipeline.fetch import FetchClient
 from f1pipeline.framework import FrameworkError, load_framework
@@ -255,6 +255,16 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"run {run_id} has no data sheet yet")
         return found
 
+    @app.get("/runs/{run_id}/calibration")
+    def get_calibration(run_id: int):
+        """The run against the calibration files of its round (spec: Calibration comparison); 404 for other rounds."""
+        with storage.connect(config.db_path) as conn:
+            run = existing(conn, run_id)
+            found = calibration.for_run(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"no calibration files for {run['season']} round {run['round']}")
+        return found
+
     @app.get("/runs/{run_id}/research-requests")
     def get_research_requests(run_id: int):
         with storage.connect(config.db_path) as conn:
@@ -401,6 +411,18 @@ def create_app(config: Config) -> FastAPI:
         """Per driver, from published runs: median, best 3, consistency (IQR), pattern flags, NR weekends apart."""
         with storage.connect(config.db_path) as conn:
             return season.view(conn, load_framework(config.doc_path, config.numbers_path).numbers, season_)
+
+    @app.get("/seasons/{season_}/dossier")
+    def season_dossier_(season_: int):
+        """The season dossier: status of its last build, claims with their URLs, claims dropped by the source rules, rated rounds."""
+        with storage.connect(config.db_path) as conn:
+            return season_dossier.get(conn, season_)
+
+    @app.post("/seasons/{season_}/dossier/rebuild")
+    def rebuild_season_dossier(season_: int):
+        """Research the season again in the background; runs already finished keep the copy in their round folder."""
+        season_dossier.rebuild(config, season_)
+        return {"status": "building"}
 
     @app.get("/runs/{run_id}/actions")
     def review_actions(run_id: int):

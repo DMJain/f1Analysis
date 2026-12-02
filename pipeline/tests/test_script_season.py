@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import COUNCIL, RESEARCH, SIX, claude_result, council, research
+from tests.fakes.ai_cli import COUNCIL, RESEARCH, SEASON, SIX, claude_result, council, research, season
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_publish import publish, read
@@ -43,6 +43,7 @@ def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_wh
 
 def test_the_season_view_counts_published_runs_only_with_median_best_three_consistency_team_changes_and_nr(env, ai):
     config, transport, _ = env
+    ai.reply(SEASON, claude_result(season()))  # its calendar input names round 4 too
     ai.reply(RESEARCH, claude_result(research()))  # before the round-4 match below: the research prompt holds the round too
     ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": "did not start"})))  # sargeant's round 4: NR
     finish(ai)

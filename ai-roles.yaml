@@ -54,7 +54,12 @@ presets:
 # (Read, Grep, Glob): they read it, never the web (spec: The round folder). Research roles run in a neutral empty folder.
 roles:
   research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 600, concurrency: 8}
-  season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 900, concurrency: 1}
+  # The season researcher reads the pages it cites (WebFetch) and may split work across subagents (Task): its command is the
+  # claude preset's without the WebFetch ban. Its ~5 minute budget is its own, outside the round's 15 minutes (spec).
+  season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch, WebFetch, Task], time_budget: 300, concurrency: 1,
+                    command: [claude, -p, --model, "{model}", --effort, "{effort}", --output-format, json, --json-schema, "{schema}",
+                              --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
+                              --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
   retriever:       {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}
   council_member:  {preset: claude, model: haiku, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}
   chair:           {preset: claude, model: opus, effort: low, tools: [Read, Grep, Glob], time_budget: 600, concurrency: 8}

@@ -1,0 +1,839 @@
+{
+ "note": "Facts settled in calibration/verdicts.md, written by python -m f1pipeline.calibration --facts. Tests use them as recorded research answers and number-check cases.",
+ "facts": [
+  {
+   "id": "2010-1-01",
+   "season": 2010,
+   "round": 1,
+   "text": "Vettel's spark-plug failure began around lap 33 or 34; the lap times jump from about 2:01.5 to 2:04. Haiku's \"around lap 28\" is wrong. His margin was about 5.5 s, not 8 s.",
+   "uncertain": false,
+   "numbers": [
+    "33",
+    "34",
+    "2:01.5",
+    "2:04",
+    "28",
+    "5.5",
+    "8"
+   ],
+   "subjects": [
+    "vettel"
+   ]
+  },
+  {
+   "id": "2010-1-02",
+   "season": 2010,
+   "round": 1,
+   "text": "On pace the win was Vettel's. Alonso was on course for P2 and inherited the win. He made the decisive pass at the start, on Massa.",
+   "uncertain": false,
+   "numbers": [
+    "2"
+   ],
+   "subjects": [
+    "vettel",
+    "alonso",
+    "massa"
+   ]
+  },
+  {
+   "id": "2010-1-03",
+   "season": 2010,
+   "round": 1,
+   "text": "Ferrari changed both engines on Sunday morning (Neon says only Massa's).",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "ferrari",
+    "massa"
+   ]
+  },
+  {
+   "id": "2010-1-04",
+   "season": 2010,
+   "round": 1,
+   "text": "McLaren was a race car and Mercedes a qualifying car.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "mclaren",
+    "mercedes"
+   ]
+  },
+  {
+   "id": "2010-1-05",
+   "season": 2010,
+   "round": 1,
+   "text": "Hamilton had a brake or hub problem on Saturday (Sonnet only, *uncertain*).",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2010-1-06",
+   "season": 2010,
+   "round": 1,
+   "text": "Sutil hit Kubica on lap 1. Gemini 3.1 Pro's 0% for Sutil is wrong; the fault split is between 20% and 100% Sutil *(uncertain)*.",
+   "uncertain": true,
+   "numbers": [
+    "1",
+    "0",
+    "20",
+    "100"
+   ],
+   "subjects": [
+    "sutil",
+    "kubica"
+   ]
+  },
+  {
+   "id": "2010-1-07",
+   "season": 2010,
+   "round": 1,
+   "text": "Pit laps (Hamilton 15, Alonso 16, Vettel 17, or one lap later) depend on which source's lap count is used. The pipeline must use one convention.",
+   "uncertain": false,
+   "numbers": [
+    "15",
+    "16",
+    "17"
+   ],
+   "subjects": [
+    "hamilton",
+    "alonso",
+    "vettel"
+   ]
+  },
+  {
+   "id": "2010-1-08",
+   "season": 2010,
+   "round": 1,
+   "text": "Petrov's retirement may have been a Renault ride-height fault, as Renault claimed *(uncertain)*.",
+   "uncertain": true,
+   "numbers": [],
+   "subjects": [
+    "petrov",
+    "renault"
+   ]
+  },
+  {
+   "id": "2010-1-09",
+   "season": 2010,
+   "round": 1,
+   "text": "Kovalainen gained places through attrition, not by \"driving through the field\".",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "kovalainen"
+   ]
+  },
+  {
+   "id": "2010-1-10",
+   "season": 2010,
+   "round": 1,
+   "text": "Gemini 3.1 Pro inverts the Buemi and Trulli qualifying results. Alguersuari was not a rookie in 2010.",
+   "uncertain": false,
+   "numbers": [
+    "2010"
+   ],
+   "subjects": [
+    "buemi",
+    "trulli",
+    "alguersuari"
+   ]
+  },
+  {
+   "id": "2010-19-01",
+   "season": 2010,
+   "round": 19,
+   "text": "In the title arithmetic, P4 would have given Alonso 258 points to Vettel's 256. Webber was behind Alonso on track, so Alonso only had to stay ahead of him.",
+   "uncertain": false,
+   "numbers": [
+    "4",
+    "258",
+    "256"
+   ],
+   "subjects": [
+    "alonso",
+    "vettel",
+    "webber"
+   ]
+  },
+  {
+   "id": "2010-19-02",
+   "season": 2010,
+   "round": 19,
+   "text": "Ferrari's early stop to cover Webber was the decisive mistake. The option tyres' graining cleared up, which is why staying out was right.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "ferrari",
+    "webber"
+   ]
+  },
+  {
+   "id": "2010-19-03",
+   "season": 2010,
+   "round": 19,
+   "text": "Hamilton was stuck behind Kubica for over 20 laps in a faster McLaren. That shows Alonso's failure to pass Petrov was not a choke.",
+   "uncertain": false,
+   "numbers": [
+    "20"
+   ],
+   "subjects": [
+    "hamilton",
+    "kubica",
+    "mclaren",
+    "alonso",
+    "petrov"
+   ]
+  },
+  {
+   "id": "2010-19-04",
+   "season": 2010,
+   "round": 19,
+   "text": "Constructors' 6th went to Williams, 69 points to Force India's 68, decided by Barrichello finishing 0.639 s ahead of Sutil. Hydrogen's claim that Force India kept 6th is wrong.",
+   "uncertain": false,
+   "numbers": [
+    "6",
+    "69",
+    "68",
+    "0.639",
+    "6"
+   ],
+   "subjects": [
+    "williams",
+    "force_india",
+    "barrichello",
+    "sutil"
+   ]
+  },
+  {
+   "id": "2010-19-05",
+   "season": 2010,
+   "round": 19,
+   "text": "Kubica most likely started on the primes *(uncertain)*. Hydrogen's \"super-softs for 46 laps\" is likely wrong.",
+   "uncertain": true,
+   "numbers": [
+    "46"
+   ],
+   "subjects": [
+    "kubica"
+   ]
+  },
+  {
+   "id": "2010-19-06",
+   "season": 2010,
+   "round": 19,
+   "text": "The Schumacher/Liuzzi crash was on lap 1, at turn 6. Hamilton stopped once. Haiku gets both wrong.",
+   "uncertain": false,
+   "numbers": [
+    "1",
+    "6"
+   ],
+   "subjects": [
+    "schumacher",
+    "liuzzi",
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2010-19-07",
+   "season": 2010,
+   "round": 19,
+   "text": "Rosberg made one set of hard tyres last 54 laps.",
+   "uncertain": false,
+   "numbers": [
+    "54"
+   ],
+   "subjects": [
+    "rosberg"
+   ]
+  },
+  {
+   "id": "2011-7-01",
+   "season": 2011,
+   "round": 7,
+   "text": "The red flag gave everyone a free tyre change. Kobayashi, Petrov, Heidfeld, di Resta and de la Rosa were in the top 10 because they never pitted. That gain must be removed.",
+   "uncertain": false,
+   "numbers": [
+    "10"
+   ],
+   "subjects": [
+    "kobayashi",
+    "petrov",
+    "heidfeld",
+    "resta",
+    "rosa"
+   ]
+  },
+  {
+   "id": "2011-7-02",
+   "season": 2011,
+   "round": 7,
+   "text": "Sutil hit Rosberg under the safety car and got a drive-through. \"Rosberg rear-ended Sutil\" (Gemini 3.1 Pro, Hydrogen) is wrong.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "sutil",
+    "rosberg"
+   ]
+  },
+  {
+   "id": "2011-7-03",
+   "season": 2011,
+   "round": 7,
+   "text": "Alonso out-qualified Massa by 0.018 s. Massa ran 3rd at the red flag.",
+   "uncertain": false,
+   "numbers": [
+    "0.018",
+    "3"
+   ],
+   "subjects": [
+    "alonso",
+    "massa"
+   ]
+  },
+  {
+   "id": "2011-7-04",
+   "season": 2011,
+   "round": 7,
+   "text": "There were six safety-car periods. The last was for Heidfeld, laps 57 to 60.",
+   "uncertain": false,
+   "numbers": [
+    "57",
+    "60"
+   ],
+   "subjects": [
+    "heidfeld"
+   ]
+  },
+  {
+   "id": "2011-7-05",
+   "season": 2011,
+   "round": 7,
+   "text": "d'Ambrosio's drive-through was for the wrong tyres at the restart.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "d'ambrosio"
+   ]
+  },
+  {
+   "id": "2011-7-06",
+   "season": 2011,
+   "round": 7,
+   "text": "Trulli's time loss was a Lotus double-stack stop (51.7 s), not a spin or brakes.",
+   "uncertain": false,
+   "numbers": [
+    "51.7"
+   ],
+   "subjects": [
+    "trulli",
+    "lotus"
+   ]
+  },
+  {
+   "id": "2011-7-07",
+   "season": 2011,
+   "round": 7,
+   "text": "Webber had no KERS in qualifying.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "webber"
+   ]
+  },
+  {
+   "id": "2011-7-08",
+   "season": 2011,
+   "round": 7,
+   "text": "Whether McLaren split its downforce settings is *uncertain*.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "mclaren"
+   ]
+  },
+  {
+   "id": "2011-7-09",
+   "season": 2011,
+   "round": 7,
+   "text": "The Hamilton/Button contact was on lap 7 or 8, depending on the counting convention.",
+   "uncertain": false,
+   "numbers": [
+    "7",
+    "8"
+   ],
+   "subjects": [
+    "hamilton",
+    "button"
+   ]
+  },
+  {
+   "id": "2012-7-01",
+   "season": 2012,
+   "round": 7,
+   "text": "The top-10 qualifiers had to start the race on their qualifying tyres. That explains Pérez's podium and Kobayashi's different strategy.",
+   "uncertain": false,
+   "numbers": [
+    "10"
+   ],
+   "subjects": [
+    "perez",
+    "kobayashi"
+   ]
+  },
+  {
+   "id": "2012-7-02",
+   "season": 2012,
+   "round": 7,
+   "text": "Massa's identical tyres collapsed first and he pitted on lap 58. Ferrari had that warning and did not react, which is the strongest strategy point of the race.",
+   "uncertain": false,
+   "numbers": [
+    "58"
+   ],
+   "subjects": [
+    "massa",
+    "ferrari"
+   ]
+  },
+  {
+   "id": "2012-7-03",
+   "season": 2012,
+   "round": 7,
+   "text": "Middle-stint averages: Hamilton 1:18.49, Alonso 1:18.56, Vettel 1:18.66 (Opus).",
+   "uncertain": false,
+   "numbers": [
+    "1:18.49",
+    "1:18.56",
+    "1:18.66"
+   ],
+   "subjects": [
+    "hamilton",
+    "alonso",
+    "vettel"
+   ]
+  },
+  {
+   "id": "2012-7-04",
+   "season": 2012,
+   "round": 7,
+   "text": "Pit counts were Vettel 2, Webber 2, di Resta 2, Ricciardo 2, Button 3. Haiku has several of these wrong.",
+   "uncertain": false,
+   "numbers": [
+    "2",
+    "2",
+    "2",
+    "2",
+    "3"
+   ],
+   "subjects": [
+    "vettel",
+    "webber",
+    "resta",
+    "ricciardo",
+    "button"
+   ]
+  },
+  {
+   "id": "2012-7-05",
+   "season": 2012,
+   "round": 7,
+   "text": "Maldonado crashed in Q2, not Q3. Vergne had a pit-lane speeding drive-through. Pic finished.",
+   "uncertain": false,
+   "numbers": [
+    "2",
+    "3"
+   ],
+   "subjects": [
+    "maldonado",
+    "vergne",
+    "pic"
+   ]
+  },
+  {
+   "id": "2012-7-06",
+   "season": 2012,
+   "round": 7,
+   "text": "Rosberg lost an hour of FP2 to a fuel pick-up problem, not all of FP3 *(uncertain)*.",
+   "uncertain": true,
+   "numbers": [
+    "2",
+    "3"
+   ],
+   "subjects": [
+    "rosberg"
+   ]
+  },
+  {
+   "id": "2012-7-07",
+   "season": 2012,
+   "round": 7,
+   "text": "Hamilton's first stop was an overcut, not an undercut.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2012-7-08",
+   "season": 2012,
+   "round": 7,
+   "text": "Red Bull had to change its floor after an FIA ruling.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "red_bull"
+   ]
+  },
+  {
+   "id": "2021-2-01",
+   "season": 2021,
+   "round": 2,
+   "text": "The red flag rescued Hamilton: without it he was a lapped P8 or P9. That gain must be removed (Opus gave race 6, weekend 7).",
+   "uncertain": false,
+   "numbers": [
+    "8",
+    "9",
+    "6",
+    "7"
+   ],
+   "subjects": [
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2021-2-02",
+   "season": 2021,
+   "round": 2,
+   "text": "Norris lost P2 or P3 on the grid when his Q3 lap was deleted for track limits. Sonnet missed this.",
+   "uncertain": false,
+   "numbers": [
+    "2",
+    "3",
+    "3"
+   ],
+   "subjects": [
+    "norris"
+   ]
+  },
+  {
+   "id": "2021-2-03",
+   "season": 2021,
+   "round": 2,
+   "text": "Pérez got a 10 s time penalty, not a stop-go *(likely)*. The safety car ran laps 1 to 6.",
+   "uncertain": true,
+   "numbers": [
+    "10",
+    "1",
+    "6"
+   ],
+   "subjects": [
+    "perez"
+   ]
+  },
+  {
+   "id": "2021-2-04",
+   "season": 2021,
+   "round": 2,
+   "text": "Latifi/Mazepin was mostly Latifi's fault. Russell/Bottas was about 70/30 Russell.",
+   "uncertain": false,
+   "numbers": [
+    "70",
+    "30"
+   ],
+   "subjects": [
+    "latifi",
+    "mazepin",
+    "russell",
+    "bottas"
+   ]
+  },
+  {
+   "id": "2021-2-05",
+   "season": 2021,
+   "round": 2,
+   "text": "Air temperature was about 13 °C (Pirelli).",
+   "uncertain": false,
+   "numbers": [
+    "13"
+   ],
+   "subjects": []
+  },
+  {
+   "id": "2021-2-06",
+   "season": 2021,
+   "round": 2,
+   "text": "Haiku rated six drivers NR because it could not find their results. That is a research gap, not a reason for NR.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": []
+  },
+  {
+   "id": "2021-2-07",
+   "season": 2021,
+   "round": 2,
+   "text": "Whether Gasly's, Ocon's and Haas's full-wet starts were the team's call or the driver's has no evidence either way: treat it as unknown.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "gasly",
+    "ocon",
+    "haas"
+   ]
+  },
+  {
+   "id": "2021-19-01",
+   "season": 2021,
+   "round": 19,
+   "text": "Hamilton was disqualified from qualifying and took a new-engine grid drop. Both are removed from his score, and his qualifying is rated on his lap.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2021-19-02",
+   "season": 2021,
+   "round": 19,
+   "text": "Fault splits: Norris was about 70% at fault for the Norris/Sainz contact. Tsunoda got a 10 s penalty for his lap-4 contact.",
+   "uncertain": false,
+   "numbers": [
+    "70",
+    "10",
+    "4"
+   ],
+   "subjects": [
+    "norris",
+    "sainz",
+    "tsunoda"
+   ]
+  },
+  {
+   "id": "2021-19-03",
+   "season": 2021,
+   "round": 19,
+   "text": "Mixing positions from before and after the disqualification led every model wrong somewhere, for example Ocon in Q3. Label every position.",
+   "uncertain": false,
+   "numbers": [
+    "3"
+   ],
+   "subjects": [
+    "ocon"
+   ]
+  },
+  {
+   "id": "2021-19-04",
+   "season": 2021,
+   "round": 19,
+   "text": "The lap 7 to 8 \"pit stops\" were safety-car drive-throughs, not stops.",
+   "uncertain": false,
+   "numbers": [
+    "7",
+    "8"
+   ],
+   "subjects": []
+  },
+  {
+   "id": "2021-19-05",
+   "season": 2021,
+   "round": 19,
+   "text": "Track temperature was about 20 °C hotter on Sunday than for the sprint.",
+   "uncertain": false,
+   "numbers": [
+    "20"
+   ],
+   "subjects": []
+  },
+  {
+   "id": "2021-19-06",
+   "season": 2021,
+   "round": 19,
+   "text": "Pérez regained P3 in the luck adjustment after Bottas's VSC stop. Bottas yielded to Hamilton, though their engines were not identical.",
+   "uncertain": false,
+   "numbers": [
+    "3"
+   ],
+   "subjects": [
+    "perez",
+    "bottas",
+    "hamilton"
+   ]
+  },
+  {
+   "id": "2021-19-07",
+   "season": 2021,
+   "round": 19,
+   "text": "A 5 s penalty at lap 48 would have dropped Verstappen behind Bottas, who was 3.08 s behind him. Sonnet's claim that it would not have changed the order is wrong.",
+   "uncertain": false,
+   "numbers": [
+    "5",
+    "48",
+    "3.08"
+   ],
+   "subjects": [
+    "verstappen",
+    "bottas"
+   ]
+  },
+  {
+   "id": "2021-19-08",
+   "season": 2021,
+   "round": 19,
+   "text": "Ricciardo's retirement cause is *uncertain* (a chassis crack is likely). The Schumacher/Räikkönen fault split is unresolved.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "ricciardo",
+    "schumacher",
+    "raikkonen"
+   ]
+  },
+  {
+   "id": "2021-22-01",
+   "season": 2021,
+   "round": 22,
+   "text": "Hamilton led by only about 6 s before the lap-36 VSC, so stopping would have handed the lead to Verstappen. Pérez cost Hamilton about 7 s.",
+   "uncertain": false,
+   "numbers": [
+    "6",
+    "36",
+    "7"
+   ],
+   "subjects": [
+    "hamilton",
+    "verstappen",
+    "perez"
+   ]
+  },
+  {
+   "id": "2021-22-02",
+   "season": 2021,
+   "round": 22,
+   "text": "Hamilton led about 51 laps, not 57 of 58. Pérez led around laps 14 to 20. Hamilton was held up by Pérez for two laps, 20 and 21.",
+   "uncertain": false,
+   "numbers": [
+    "51",
+    "57",
+    "58",
+    "14",
+    "20",
+    "20",
+    "21"
+   ],
+   "subjects": [
+    "hamilton",
+    "perez"
+   ]
+  },
+  {
+   "id": "2021-22-03",
+   "season": 2021,
+   "round": 22,
+   "text": "The gap at laps 52 and 53 was about 11 to 12 s (Sonnet's 5 to 6 s is wrong).",
+   "uncertain": false,
+   "numbers": [
+    "52",
+    "53",
+    "11",
+    "12",
+    "5",
+    "6"
+   ],
+   "subjects": []
+  },
+  {
+   "id": "2021-22-04",
+   "season": 2021,
+   "round": 22,
+   "text": "Verstappen started on softs. Norris's puncture was around lap 48, not under the VSC.",
+   "uncertain": false,
+   "numbers": [
+    "48"
+   ],
+   "subjects": [
+    "verstappen",
+    "norris"
+   ]
+  },
+  {
+   "id": "2021-22-05",
+   "season": 2021,
+   "round": 22,
+   "text": "Latifi crashed on lap 53 of the leader's race.",
+   "uncertain": false,
+   "numbers": [
+    "53"
+   ],
+   "subjects": [
+    "latifi"
+   ]
+  },
+  {
+   "id": "2021-22-06",
+   "season": 2021,
+   "round": 22,
+   "text": "In the protests, the Art. 15.3 reasoning belongs to the Art. 48.12 protest.",
+   "uncertain": false,
+   "numbers": [
+    "15.3",
+    "48.12"
+   ],
+   "subjects": []
+  },
+  {
+   "id": "2021-22-07",
+   "season": 2021,
+   "round": 22,
+   "text": "Verstappen's own errors: a Q2 flat spot and a poor launch.",
+   "uncertain": false,
+   "numbers": [
+    "2"
+   ],
+   "subjects": [
+    "verstappen"
+   ]
+  },
+  {
+   "id": "2021-22-08",
+   "season": 2021,
+   "round": 22,
+   "text": "Mercedes leaving Bottas out under the safety car was a team error, not luck.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "mercedes",
+    "bottas"
+   ]
+  },
+  {
+   "id": "2021-22-09",
+   "season": 2021,
+   "round": 22,
+   "text": "Leclerc most likely stopped on lap 35, the lap before the VSC *(uncertain)*.",
+   "uncertain": true,
+   "numbers": [
+    "35"
+   ],
+   "subjects": [
+    "leclerc"
+   ]
+  },
+  {
+   "id": "2021-22-10",
+   "season": 2021,
+   "round": 22,
+   "text": "Lapped cars (Ricciardo, Stroll) stayed between Sainz and the leaders at the restart.",
+   "uncertain": false,
+   "numbers": [],
+   "subjects": [
+    "ricciardo",
+    "stroll",
+    "sainz"
+   ]
+  }
+ ]
+}
