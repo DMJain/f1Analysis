@@ -4,6 +4,7 @@ import { pipeline } from "../../../lib/pipeline";
 import { Chip, Plate } from "../../ui/chip";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { Breakdown, humanise } from "./breakdown";
+import { CalibrationReport, type Calibration } from "./calibration";
 import { DataSheetTable, type DataSheet } from "./datasheet";
 import { FeedbackForm } from "./feedback";
 import css from "./page.module.css";
@@ -77,10 +78,11 @@ type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json
 type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
 type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
 
-const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "audit", "data"] as const;
+const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "audit", "data", "calibration"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
   drivers: "Drivers", teams: "Teams", race: "Race", stewarding: "Stewarding", events: "Events", benchmark: "Benchmark", audit: "Audit", data: "Data",
+  calibration: "Calibration",
 };
 
 // Round review as a proof sheet: left, the round as it will publish (spine, story, tabs); right, the inspector for the selected score.
@@ -94,6 +96,7 @@ export default async function RoundReview({ params, searchParams }: {
   const run = await pipeline<Run>(`/runs/${id}`);
   const data = await pipeline<Record<string, Json>>(`/runs/${id}/data`).catch(() => null);
   const sheet = await pipeline<DataSheet>(`/runs/${id}/data-sheet`).catch(() => null);
+  const calibration = await pipeline<Calibration>(`/runs/${id}/calibration`).catch(() => null); // 404: not a calibration round
   const race = await pipeline<RaceRow>(`/runs/${id}/race`).catch(() => null);
   const { drivers } = await pipeline<{ drivers: DriverRow[] }>(`/runs/${id}/drivers`);
   const { teams } = await pipeline<{ teams: TeamRow[] }>(`/runs/${id}/teams`);
@@ -147,7 +150,7 @@ export default async function RoundReview({ params, searchParams }: {
             </header>
             {race?.story && <p className={css.story}>{race.story}</p>}
             <nav className={css.tabs} aria-label="Round tabs">
-              {TABS.map((t) => (
+              {TABS.filter((t) => t !== "calibration" || calibration !== null).map((t) => (
                 <Link key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>
                   {TAB_LABEL[t]}{t === "audit" && audit.open > 0 && <b className={css.badge}>{audit.open}</b>}
                 </Link>
@@ -179,6 +182,7 @@ export default async function RoundReview({ params, searchParams }: {
                 </div>
               )}
               {tab === "audit" && <AuditTab audit={audit} />}
+              {tab === "calibration" && calibration !== null && <CalibrationReport report={calibration} />}
               {tab === "data" && (sheet === null ? <Empty>No data sheet in this run.</Empty> : <DataSheetTable sheet={sheet} />)}
               {tab === "data" && (data === null ? <Empty>No computed data in this run.</Empty> : (
                 <div className={css.stack}>
