@@ -109,10 +109,11 @@ class Race:
 
 
 @contextmanager
-def ran(env, race: Race, before=None, pages=(), stopped=None, during=None):
+def ran(env, race: Race, before=None, pages=(), stopped=None, during=None, queued=None):
     """Record the season, override the race round with `race`, run it and yield (client, data).
 
-    pages: URLs the researcher reads through the source gate (logged for run 1), so findings citing them can verify.
+    pages: URLs the researcher reads through the source gate (logged for run 1 and saved in its round folder), as if it read them.
+    queued(client): called with the queue paused once run 1 is queued, before anything runs (e.g. to add an observation).
     stopped(client, run): called once the queue first goes idle (a paused run), to check it and resume it.
     during(client): called right after the round is queued, while it runs (e.g. to cancel it mid-call and resume it)."""
     config, transport, _ = env
@@ -125,14 +126,19 @@ def ran(env, race: Race, before=None, pages=(), stopped=None, during=None):
         before(transport, config.fastf1)
     with TestClient(create_app(config)) as c:
         ok(c.get(f"/calendar/{race.season}"))
-        if pages:
+        if pages or queued:
             ok(c.post("/queue/pause"))
         run_rounds(c, race.rnd, season=race.season)
         if pages:
-            gate = source_gate.Gate(yaml.safe_load(config.numbers_path.read_text(encoding="utf-8")), config.db_path, 1, transport)
+            gate = source_gate.Gate(yaml.safe_load(config.numbers_path.read_text(encoding="utf-8")), config.db_path, 1, transport,
+                                    folder=config.data_dir / "runs" / "1")
             for url in pages:
-                transport.add(url, httpx.Response(200, headers={"content-type": "text/html"}, content=b"<html><head><title>Report</title></head><body>.</body></html>"))
+                transport.add(url, httpx.Response(200, headers={"content-type": "text/html"},
+                                                  content=f"<html><head><title>Report</title></head><body>Page {url}.</body></html>".encode()))
                 gate.fetch(url)
+        if queued:
+            queued(c)
+        if pages or queued:
             ok(c.post("/queue/resume"))
         if during:
             during(c)

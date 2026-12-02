@@ -83,7 +83,17 @@ def council(drivers=SIX, nr=None, why=None, **scores) -> dict:
                          "nr_reason": nr.get(d), "why": why.get(d, f"{d.title()} did what the car allowed (D001).")} for d in drivers]}
 
 
+RESEARCH = "You are the weekend researcher"
+
+
+def research(claims=(), incidents=(), luck=(), calls=(), facts=(), stewarding=()) -> dict:
+    """A weekend research reply (f1pipeline.weekend.schema); every part empty unless given."""
+    return {"claims": list(claims), "incidents": list(incidents), "luck": list(luck), "calls": list(calls), "facts": list(facts),
+            "stewarding": list(stewarding)}
+
+
 def default_agents(ai: FakeAICli) -> None:
-    """A valid plain council reply for either recorded grid (record specific replies before calling this)."""
+    """A valid plain research and council reply for either recorded grid (record specific replies before calling this)."""
+    ai.reply(RESEARCH, claude_result(research()))  # first: its prompt holds the grid too
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))

@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, council, datasheet, feedback, llm, review, roles, stages, storage
+from f1pipeline import bundle, calendar, compute, council, datasheet, feedback, llm, review, roles, stages, storage, weekend
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -315,7 +315,8 @@ def _data_sheet(ctx, inputs: dict) -> dict:
 # function and, if its output goes beyond the round folder and its step record, where (store). Budgets: framework.yaml.
 STAGES = [
     stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round, "numbers": ctx.framework.numbers}),
-    stages.Stage("council", council.run, reads=("data_sheet",), params=lambda ctx: {"guidance": ctx.guidance()}),
+    stages.Stage("weekend_research", weekend.run, reads=("data_sheet",), params=weekend.params, store=weekend.store),
+    stages.Stage("council", council.run, reads=("data_sheet", "weekend_research"), params=lambda ctx: {"guidance": ctx.guidance()}),
     stages.Stage("save", council.ratings, reads=("data_sheet", "council"), store=council.store),
 ]
 

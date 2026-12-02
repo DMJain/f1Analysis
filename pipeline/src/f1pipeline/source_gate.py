@@ -11,6 +11,7 @@ The lists come from the numbers file: source_tiers, blocklist_domains, blocklist
 
 import argparse
 import io
+import hashlib
 import json
 import re
 import sys
@@ -128,8 +129,9 @@ def _published(raw: str) -> str | None:
 
 
 class Gate:
-    def __init__(self, numbers: dict, db_path: Path, run_id: int | None, transport: httpx.BaseTransport | None = None):
-        self.numbers, self.db_path, self.run_id = numbers, db_path, run_id
+    def __init__(self, numbers: dict, db_path: Path, run_id: int | None, transport: httpx.BaseTransport | None = None, folder: Path | None = None):
+        """folder: the run's round folder; every page read is saved there as text (page_file), for the reviewers to read."""
+        self.numbers, self.db_path, self.run_id, self.folder = numbers, db_path, run_id, folder
         self.http = httpx.Client(transport=transport, headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=False)
 
     def fetch(self, url: str) -> dict:
@@ -166,8 +168,13 @@ class Gate:
                 return self._log(url, current, "refused", reason, title)
             text = "\n".join(parser.parts) if kind != "text/plain" else raw
             wire = WIRE.search(text)
-            return {**self._log(url, current, "allowed", None, title, _published(raw), wire and wire.group(1).lower()),
-                    "text": text[:MAX_TEXT]}
+            res = {**self._log(url, current, "allowed", None, title, _published(raw), wire and wire.group(1).lower()), "text": text[:MAX_TEXT]}
+            if self.folder:
+                for u in dict.fromkeys((url, current)):  # a claim may cite the URL asked for or the one it redirected to
+                    path = self.folder / page_file(u)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(f"URL: {u}\nTitle: {title or 'unknown'}\nPublished: {res['published'] or 'unknown date'}\n\n{text}", encoding="utf-8")
+            return res
         except httpx.HTTPError as exc:
             return self._log(url, current, "error", f"{type(exc).__name__}: {exc}")
 
@@ -179,6 +186,11 @@ class Gate:
                 (self.run_id, url, final_url, outlet(final_url), status, reason, title, published, wire, datetime.now(UTC).isoformat()),
             )
         return {"ok": status == "allowed", "url": url, "final_url": final_url, "title": title, "published": published, "reason": reason}
+
+
+def page_file(url: str) -> str:
+    """Where a page read for a run is saved, relative to its round folder: one file per URL, named by its hash."""
+    return f"sources/{hashlib.sha256(url.encode()).hexdigest()[:16]}.txt"
 
 
 def fetch_log(conn, run_id: int | None) -> list[dict]:
@@ -233,9 +245,10 @@ def main() -> None:
     p.add_argument("--db", required=True, type=Path)
     p.add_argument("--numbers", required=True, type=Path)
     p.add_argument("--run", type=int)
+    p.add_argument("--folder", type=Path, help="the run's round folder: every page read is saved there")
     a = p.parse_args()
     numbers = yaml.safe_load(a.numbers.read_text(encoding="utf-8"))
-    serve(Gate(numbers, a.db, a.run), sys.stdin, sys.stdout)
+    serve(Gate(numbers, a.db, a.run, folder=a.folder), sys.stdin, sys.stdout)
 
 
 # --- finding post-validation ------------------------------------------------------------------------------------

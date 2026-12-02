@@ -39,7 +39,7 @@ def test_feedback_on_a_rating_reruns_the_council_with_the_note_and_the_new_versi
     first, again = council_calls(ai)
     assert "owner_feedback" not in agent_input(first)
     assert agent_input(again)["owner_feedback"] == [NOTE] and "owner feedback" in again["stdin"].lower()
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"data_sheet": 0, "council": 1, "save": 1}  # the data sheet is copied
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"data_sheet": 0, "weekend_research": 0, "council": 1, "save": 1}  # the data sheet is copied
     assert [(f["run_id"], f["on_run_id"], f["subject"], f["session"], f["text"]) for f in history] == [(run["id"], 1, "verstappen", "weekend", NOTE)]
     changed = {(r["subject"], r["session"]): r for r in compare["rows"] if r["changed"]}
     assert changed[("verstappen", "weekend")]["b"]["score"] < changed[("verstappen", "weekend")]["a"]["score"]

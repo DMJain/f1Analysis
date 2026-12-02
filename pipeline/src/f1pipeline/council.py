@@ -8,7 +8,7 @@ teams, the race, medians and spreads; their fields go into the rating's breakdow
 import hashlib
 import json
 
-from f1pipeline import llm, storage
+from f1pipeline import llm, storage, weekend
 
 MEMBER = "analyst"  # the tracer's one member; its lens (spec: Council member) comes with the full council
 RUBRIC = ("§1", "§9", "§11")
@@ -56,7 +56,7 @@ def member(fw, drivers: list[str]) -> llm.Agent:
 
 def run(ctx, inputs: dict) -> dict:
     """The council stage: the member's scores, keyed by member."""
-    sheet = inputs["data_sheet"]
+    sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])  # what data_sheet.json in the folder holds
     drivers = list(sheet["drivers"])
     asked = {"season": sheet["season"], "round": sheet["round"], "drivers": drivers,
              # the file the member reads; its hash keys the call, so a changed sheet is never answered from an old call
