@@ -117,6 +117,11 @@ MIGRATIONS = [
     ALTER TABLE step_outputs ADD COLUMN elapsed_ms INTEGER;
     ALTER TABLE step_outputs ADD COLUMN budget_s REAL;
     ALTER TABLE step_outputs ADD COLUMN stage TEXT;""",
+    # Season dossier (council-review ticket 04): one row per season. dossier = the researched context (JSON, null until
+    # built); status building|ready|failed with error for the last build; rounds = {round: entry} of rated rounds (JSON).
+    """CREATE TABLE season_dossiers (
+        season INTEGER PRIMARY KEY, dossier TEXT, status TEXT, error TEXT, rounds TEXT NOT NULL DEFAULT '{}'
+    );""",
 ]
 
 

@@ -83,7 +83,22 @@ def council(drivers=SIX, nr=None, why=None, **scores) -> dict:
                          "nr_reason": nr.get(d), "why": why.get(d, f"{d.title()} did what the car allowed (D001).")} for d in drivers]}
 
 
+SEASON = "You are the season researcher"
+
+
+def claim(statement="Red Bull start the season as the team to beat.", urls=("https://www.formula1.com/en/latest/article/season-preview.html",),
+          topic="pecking_order", kind="claim", tier=2, subject=None, date="2011-03-01") -> dict:
+    """One season dossier claim as the season researcher returns it."""
+    return {"topic": topic, "statement": statement, "kind": kind, "tier": tier, "urls": list(urls), "subject": subject, "date": date}
+
+
+def season(*claims) -> dict:
+    """The season researcher's reply (default: one pecking-order claim)."""
+    return {"claims": list(claims) or [claim()]}
+
+
 def default_agents(ai: FakeAICli) -> None:
-    """A valid plain council reply for either recorded grid (record specific replies before calling this)."""
+    """A valid plain council reply for either recorded grid and a season dossier (record specific replies before calling this)."""
+    ai.reply(SEASON, claude_result(season()))
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))

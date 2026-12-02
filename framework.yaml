@@ -8,6 +8,7 @@ scale:                       # §9
   step: 0.5
 
 stage_budgets:               # spec: Stages and time budget. Seconds a stage may take before it is stopped and retried once
+  season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
   data_sheet: 60
   weekend_research: 240
   evidence: 90

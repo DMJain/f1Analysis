@@ -1,7 +1,7 @@
 import { pipeline } from "../../lib/pipeline";
 import Link from "next/link";
 import { SeasonView, countryTheme, themeVars, type SeasonViewData } from "@f1/ui";
-import { queueRounds, saveObservations } from "../runs/actions";
+import { queueRounds, rebuildSeasonDossier, saveObservations } from "../runs/actions";
 import { Monitor } from "../runs/monitor";
 import { Chip } from "../ui/chip";
 import { places } from "../ui/places";
@@ -30,12 +30,21 @@ const COUNT_LABEL: Record<string, string> = {
 };
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+type Dossier = { status: "none" | "building" | "ready" | "failed"; error: string | null; built_at: string | null; claims: unknown[]; dropped: unknown[] };
+
+// One line on the season's dossier: built once per season before its first run, rebuilt on demand.
+function dossierLine(d: Dossier) {
+  const built = d.built_at ? `${d.claims.length} claims (${d.dropped.length} dropped by the source rules), built ${DATE.format(new Date(d.built_at))}` : "not built yet: the first run builds it";
+  return `Season dossier: ${d.status === "building" ? "rebuilding… " : ""}${built}${d.status === "failed" ? ` · last rebuild failed: ${d.error}` : ""}`;
+}
+
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ season?: string }> }) {
   const thisYear = new Date().getUTCFullYear();
   const season = Number((await searchParams).season ?? thisYear);
   const seasons = Array.from({ length: thisYear - 2010 + 1 }, (_, i) => thisYear - i);
   const { rounds } = await pipeline<{ rounds: Round[] }>(`/calendar/${season}`);
   const view = await pipeline<SeasonViewData>(`/seasons/${season}/view`);
+  const dossier = await pipeline<Dossier>(`/seasons/${season}/dossier`);
   const snap = await pipeline<Snapshot>("/queue");
   const names = { ...(await places([...snap.queue, ...snap.stopped].map((r) => r.season).filter((s) => s !== season))),
     ...Object.fromEntries(rounds.map((r) => [`${r.season}-${r.round}`, { name: r.name, country: r.country }])) };
@@ -57,7 +66,11 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         <p className={css.counts}>
           {COUNT_ORDER.filter((k) => counts[k]).map((k) => `${counts[k]} ${COUNT_LABEL[k]}`).join(" · ")}
         </p>
+        <p className={css.counts}>{dossierLine(dossier)}</p>
         <div className={css.actions}>
+          <form action={rebuildSeasonDossier.bind(null, season)}>
+            <button type="submit">Rebuild season dossier</button>
+          </form>
           <RunSelected form="queue-form" />
           <button type="submit" form="queue-form" name="all" value="1">Run every round</button>
         </div>

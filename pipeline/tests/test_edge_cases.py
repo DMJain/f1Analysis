@@ -79,5 +79,5 @@ def test_a_usage_limit_mid_run_pauses_the_queue_and_resume_finishes_it_from_the_
 
     with swept(env, Race(), stopped=resume) as (c, _, detail):
         run = ok(c.get("/runs/1"))
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"data_sheet": 1, "council": 2, "save": 1}
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 1, "council": 2, "save": 1}
     assert len(council_calls(ai)) == 2 and set(rated(detail).values()) == {"rated"}

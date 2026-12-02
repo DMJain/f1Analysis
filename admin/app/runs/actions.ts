@@ -24,6 +24,13 @@ export async function saveObservations(key: string, formData: FormData) {
   revalidatePath("/calendar");
 }
 
+// Research the season's dossier again (in the background); finished runs keep the copy in their round folder.
+export async function rebuildSeasonDossier(season: number) {
+  if (!Number.isInteger(season)) throw new Error("bad season");
+  await pipeline(`/seasons/${season}/dossier/rebuild`, { method: "POST" });
+  revalidatePath("/calendar");
+}
+
 // Server actions are callable from the browser, so only these fixed pipeline paths are reachable.
 export async function queueControl(action: "pause" | "resume") {
   if (action !== "pause" && action !== "resume") throw new Error("bad queue action");
