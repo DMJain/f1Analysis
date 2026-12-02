@@ -124,6 +124,44 @@ def council(drivers=SIX, nr=None, why=None, sprint=False, occasion=None, ranking
                      "evidence": points(("D001", "D002")), "why": "A processional race (D001)."}}
 
 
+CHAIR = "You are the Chair of the council"
+CHAIR_DRIVERS = f"{CHAIR}, writing the drivers' verdicts"
+CHAIR_ROUND = f"{CHAIR}, writing the round's verdicts"
+TEAMS = ("red_bull", "ferrari", "williams", "team_alonso", "team_vettel", "force_india", "racing_point")
+
+
+def chair_drivers(drivers=(*SIX, *TWO), why=None, facts=None, **scores) -> dict:
+    """The Chair's drivers reply for every driver of either recorded grid, every session (the code ignores the rest). scores:
+    {driver: n (every session) or {session: n}}, default null (the median stands); why: {driver: text or {session: text}};
+    facts: {driver: [fact ids]}."""
+    why, facts = why or {}, facts or {}
+
+    def cell(d, s):
+        v, w = scores.get(d), why.get(d, f"{d.title()} did what the car allowed (D001).")
+        return {"score": v.get(s) if isinstance(v, dict) else v, "why": w.get(s, f"{d.title()} did what the car allowed (D001).") if isinstance(w, dict) else w,
+                "fact_ids": list(facts.get(d, ()))}
+
+    return {"drivers": [{"driver": d, "scores": {s: cell(d, s) for s in ("qualifying", "sprint", "race", "weekend")},
+                         "paragraph": f"{d.title()} had a quiet weekend. The car was where it was. Nothing went wrong.",
+                         "car_potential": "P3-P4 on pace (D001)", "on_course_result": "P3", "luck_removed": "none", "mistakes": [],
+                         "occasion": None} for d in drivers]}
+
+
+def chair_round(teams=None, race=None, race_facts=(), why=None, integrity_flag=None, stewarding=(), headline="Verstappen in a class of his own") -> dict:
+    """The Chair's round reply: every team of either recorded grid (teams: {team: score}, default null), the race, stewarding
+    verdicts, five Benchmark divergences, three things a casual viewer missed and the headline."""
+    teams, why = teams or {}, why or {}
+    return {"teams": [{"team": t, "score": teams.get(t), "fact_ids": [], "why": why.get(t, f"{t} ran a clean weekend with a car that matched its pace (D001)."),
+                       "paragraph": f"{t} kept it tidy. No pit-wall call cost them. Both cars got home.", "categories": {"strategy": "No call cost them (D001)."}}
+                      for t in TEAMS],
+            "race": {"score": race, "fact_ids": list(race_facts), "why": why.get("race", "A processional race decided by car pace at the front (D001)."),
+                     "categories": {"fight_for_win": "No fight for the lead (D001)."}, "integrity_flag": integrity_flag},
+            "stewarding": list(stewarding),
+            "benchmark": [{"lap": i + 1, "who": "verstappen", "what": f"Stayed out on lap {i + 1}.", "ideal": "Stay out: the gap held.", "cost": "none"} for i in range(5)],
+            "missed": [{"point": f"Something only the timing shows ({i}).", "ids": [i]} for i in ("D001", "D002", "D003")],
+            "headline": headline}
+
+
 RESEARCH = "You are the weekend researcher"
 
 
@@ -179,6 +217,8 @@ def retriever(*packs) -> dict:
 def default_agents(ai: FakeAICli) -> None:
     """A valid season dossier, plain research and council reply for either recorded grid (record specific replies before calling this)."""
     ai.reply(SEASON, claude_result(season()))
+    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers()))  # before the council defaults: the Chair's input names the grid too
+    ai.reply(CHAIR_ROUND, claude_result(chair_round()))
     ai.reply(RESEARCH, claude_result(research()))  # before the council default: its prompt holds the grid too
     ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
     ai.reply(RECHECK, claude_result(recheck()))  # likewise: no answer keeps every flagged score

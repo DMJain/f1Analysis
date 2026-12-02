@@ -122,6 +122,9 @@ MIGRATIONS = [
     """CREATE TABLE season_dossiers (
         season INTEGER PRIMARY KEY, dossier TEXT, status TEXT, error TEXT, rounds TEXT NOT NULL DEFAULT '{}'
     );""",
+    # Chair (council-review ticket 08): the round's headline and the race's integrity flag (null: none) go with the run.
+    """ALTER TABLE runs ADD COLUMN headline TEXT;
+    ALTER TABLE runs ADD COLUMN integrity_flag TEXT;""",
 ]
 
 

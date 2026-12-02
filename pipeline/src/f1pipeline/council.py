@@ -431,6 +431,6 @@ def store(ctx, rows: list[dict]) -> None:
     with storage.connect(ctx.config.db_path) as conn:
         conn.execute("DELETE FROM ratings WHERE run_id = ?", (ctx.run_id,))
         conn.executemany("INSERT INTO ratings (run_id, kind, subject, session, name, team, status, score, confidence, breakdown, notes, one_liner, paragraph)"
-                         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, '{}', ?, NULL)",
+                         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, '{}', ?, ?)",
                          [(ctx.run_id, r["kind"], r["subject"], r["session"], r["name"], r["team"], r["status"], r["score"],
-                           json.dumps(r["breakdown"]), r["why"]) for r in rows])
+                           json.dumps(r["breakdown"]), r["why"], r.get("paragraph")) for r in rows])

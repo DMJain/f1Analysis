@@ -20,3 +20,17 @@
   - the Chair role switched to the Haiku preset
   - a restating "why" sent back
   - the headline saved and in the season dossier
+
+## Comments
+
+- 2026-12-02: Implemented on branch `ticket-08-chair` (module `pipeline/src/f1pipeline/chair.py`, tests `pipeline/tests/test_chair.py`). Decisions made without the owner:
+  - Two parallel Chair calls (agent name `chair`, role `chair`): subject `drivers` (every session's score and why, paragraph, breakdown fields) and subject `verdicts` (teams, race, stewarding, Benchmark, missed, headline). Not `round`: that is the stage record's subject.
+  - Anonymised input: the stage writes `council_review.json` into the round folder: `{members: ["Member A".."E"], scores: [row with member keys replaced], reasoning: {subject: {Member X: that member's own entry}}}`. Member names and lenses are both dropped (a lens names the member); the admin breakdown still shows real names.
+  - A null Chair score keeps the council's median (unrounded, as ticket 07 left it); an NR row stays NR whatever the Chair says.
+  - "Fact ID" for the bound = an ID in the data sheet (timing and research facts, D…), not ledger or dossier IDs. Inside the range no fact ID is needed. Beyond it with a fact ID: clamped to range ± `chair_bound`; without: clamped to the range. Either way `breakdown.bound` says "clamped from X to Y: …".
+  - Restating check (`chair.restates`): fewer than three words left once positions, numbers, fact IDs and result words are taken out. Sent back once with the other code checks; still restating → kept with `breakdown.why_flag = "restates the result"` and a log line. Shortcut: a word count, not a reading.
+  - Also sent back once: an occasion beyond ±`occasion_max`, a stewarding verdict naming an unknown R id (then dropped), and a result-deciding call (`deciding_call: true`) without `normal_procedure`, without every ledger driver in `neutralised`, or without the race's integrity flag. Still failing → logged in `chair.json` `log`, not failing the round.
+  - Precedents are not written by the Chair: code attaches the ledger's (research already rejected those dated on or after the race). Fewer than two → verdict forced to `insufficient_precedent`, nothing neutralised (§8 step 2).
+  - Storage: `runs.headline` and `runs.integrity_flag` (migration), set by the chair stage's `store` (fresh and reused outputs); `season_dossier.record_round` at the end of the workflow picks the headline up. Stewarding, Benchmark, missed and the log live in the chair stage output (step `chair`, subject `round`; `chair.json` in the folder) and are read by `readers.verdicts` / `GET /runs/{id}/verdicts` (404 for older runs). Old `readers.stewarding`/`benchmark` are unchanged for old runs. The §8 bias log rows are not written (left for a later ticket).
+  - The Abu Dhabi-shaped test uses Verstappen and Leclerc: the recorded test grid has no Hamilton.
+  - Headline edits (and calling `record_round` on an edit) are ticket 10's: there is no headline edit action yet.

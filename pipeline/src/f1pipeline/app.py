@@ -291,6 +291,16 @@ def create_app(config: Config) -> FastAPI:
             raise HTTPException(404, f"run {run_id} has no stewarding review: not in this run")
         return found
 
+    @app.get("/runs/{run_id}/verdicts")
+    def get_verdicts(run_id: int):
+        """The Chair's round verdicts: headline, integrity flag, stewarding, Benchmark, three things a casual viewer missed."""
+        with storage.connect(config.db_path) as conn:
+            existing(conn, run_id)
+            found = readers.verdicts(conn, run_id)
+        if found is None:
+            raise HTTPException(404, f"run {run_id} has no Chair verdicts: not in this run")
+        return found
+
     @app.get("/runs/{run_id}/events")
     def get_events(run_id: int):
         """The event log: context-card fields from research, every uncontrollable event with its treatment, checked claims."""

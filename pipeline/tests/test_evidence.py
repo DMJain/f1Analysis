@@ -36,7 +36,7 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
         run = ok(c.get("/runs/1"))
         timing = ok(c.get("/runs/1/data-sheet"))
     root = env[0].data_dir / "runs" / "1"
-    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "save"]
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "save"]
     assert stages(run)["evidence"]["budget_s"] == 90  # spec: 1.5 minutes
     manifest = folder(env, "manifest.json")
     assert {f["file"] for f in manifest["files"]} >= {"data_sheet.json", "incident_ledger.json", "luck_ledger.json", "call_owners.json",

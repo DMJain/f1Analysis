@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline.app import create_app
 from tests.fakes import FakeAICli
-from tests.fakes.ai_cli import COUNCIL, SIX, claude_result, council, default_agents, member
+from tests.fakes.ai_cli import CHAIR_DRIVERS, COUNCIL, SIX, chair_drivers, claude_result, council, default_agents, member
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import TEAMS, Race, ran
 from tests.test_runs_api import hook, idle, ok, record_season, run_rounds, statuses, wait_until
@@ -48,12 +48,13 @@ def stages(run):
 
 
 def test_a_round_runs_data_sheet_council_and_save_and_the_review_lists_each_drivers_weekend_score_and_why(env, ai):
-    ai.reply(COUNCIL, claude_result(council(SIX, verstappen=9, why={"verstappen": "Fastest car and he used all of it: pole and the win (D004)."})))
+    ai.reply(COUNCIL, claude_result(council(SIX, verstappen=9)))
+    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers(why={"verstappen": "Fastest car and he used all of it: pole and the win (D004)."})))
     finish(ai)
     with ran(env, Race()) as (c, _):
         drivers = by_driver(c)
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "save"]
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "save"]
     assert all(s["status"] == "succeeded" for s in run["stages"])
     assert set(drivers) == set(TEAMS)
     v = drivers["verstappen"]
@@ -106,13 +107,13 @@ def test_a_failed_council_stage_retried_reruns_only_that_stage_not_the_data_shee
     def stopped(c, run):
         assert run["status"] == "failed" and "the CLI crashed" in run["error"]
         assert [(s["name"], s["status"]) for s in run["stages"]] == [("season_dossier", "succeeded"), ("data_sheet", "succeeded"), ("weekend_research", "succeeded"),
-                                                                     ("evidence", "succeeded"), ("council", "failed"), ("outlier_recheck", "pending"), ("save", "pending")]
+                                                                     ("evidence", "succeeded"), ("council", "failed"), ("outlier_recheck", "pending"), ("chair", "pending"), ("save", "pending")]
         ok(c.post("/runs/1/resume"))
 
     with ran(env, Race(), stopped=stopped) as (c, _):
         run = ok(c.get("/runs/1"))
         assert len(by_driver(c)) == len(SIX)
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 1, "weekend_research": 1, "evidence": 1, "council": 2, "outlier_recheck": 1, "save": 1}
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 1, "weekend_research": 1, "evidence": 1, "council": 2, "outlier_recheck": 1, "chair": 1, "save": 1}
     assert all(s["attempts"] == 1 for s in run["steps"] if s["stage"] == "data_sheet")  # no fetch, compute or build again
     assert len([s for s in run["steps"] if s["step"] == "data_sheet"]) == 1  # one input hash: the same inputs both times
     assert len(council_calls(ai)) == 2 + 3 * 2 + 3  # the two that succeeded are reused on retry
@@ -176,7 +177,7 @@ def test_cancelling_mid_stage_kills_the_running_call_at_once_and_resume_continue
 
     with ran(env, Race(), during=cancel_mid_call) as (c, _):
         run = ok(c.get("/runs/1"))
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 1, "weekend_research": 1, "evidence": 1, "council": 2, "outlier_recheck": 1, "save": 1}
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 1, "weekend_research": 1, "evidence": 1, "council": 2, "outlier_recheck": 1, "chair": 1, "save": 1}
 
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")  # the simulated crash
@@ -197,6 +198,6 @@ def test_after_a_restart_mid_stage_the_run_resumes_inside_that_stage_from_its_la
         wait_until(c, idle)
         run = ok(c.get("/runs/1"))
     assert run["status"] == "needs_review"
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 2, "weekend_research": 1, "evidence": 1, "council": 1, "outlier_recheck": 1, "save": 1}
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 2, "weekend_research": 1, "evidence": 1, "council": 1, "outlier_recheck": 1, "chair": 1, "save": 1}
     assert statuses(run)["results"] == ("succeeded", 1) and statuses(run)["laps"] == ("succeeded", 2)
     assert transport.requests[0].endswith("/2011/1/laps.json?limit=100&offset=0")  # picks up at the interrupted item

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from f1pipeline import storage
 from f1pipeline.app import create_app
-from tests.fakes.ai_cli import COUNCIL, RESEARCH, RETRIEVER, SEASON, SIX, claude_result, council, research, retriever, season
+from tests.fakes.ai_cli import CHAIR_DRIVERS, CHAIR_ROUND, COUNCIL, RESEARCH, RETRIEVER, SEASON, SIX, chair_drivers, chair_round, claude_result, council, research, retriever, season
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran, record_circuit, rename
 from tests.test_publish import publish, read
@@ -23,7 +23,7 @@ def script(c, run_id):
 
 
 def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_what_is_not_in_this_run_and_names_its_version(env, ai):
-    ai.reply(COUNCIL, claude_result(council(SIX, why={d: f"{d.upper()}-LINE" for d in SIX})))
+    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers(why={d: f"{d.upper()}-LINE: used the car well" for d in SIX})))  # the Chair writes the why
     finish(ai)
     config = env[0]
     with ran(env, Race()) as (c, _):
@@ -46,6 +46,8 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
     ai.reply(SEASON, claude_result(season()))  # its calendar input names round 4 too
     ai.reply(RESEARCH, claude_result(research()))  # before the round-4 match below: the research prompt holds the round too
     ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
+    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers()))  # likewise
+    ai.reply(CHAIR_ROUND, claude_result(chair_round()))
     racing_point = {"verstappen": "racing_point", "perez": "racing_point"}
     dns = {s: "did_not_start" for s in ("qualifying", "race", "weekend")}
     ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": dns}, team=racing_point)))  # sargeant's round 4: NR

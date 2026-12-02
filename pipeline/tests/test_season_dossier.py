@@ -39,7 +39,7 @@ def test_the_first_round_of_a_season_builds_the_dossier_and_the_next_round_reuse
     assert (c["id"], c["topic"], c["urls"]) == ("S001", "pecking_order", ["https://www.formula1.com/en/latest/article/season-preview.html"])
     assert first["rounds"] == []  # round 1 knows no earlier round
     [r1] = second["rounds"]
-    assert r1["round"] == 1 and r1["run_id"] == 1 and r1["headline"] is None
+    assert r1["round"] == 1 and r1["run_id"] == 1 and r1["headline"] == "Verstappen in a class of his own"  # the Chair's
     assert [p["driver"] for p in r1["podium"]] == list(TWO)  # record_round: alonso wins from vettel
 
     dossier = ok(client.get("/seasons/2011/dossier"))

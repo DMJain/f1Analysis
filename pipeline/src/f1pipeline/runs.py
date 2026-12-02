@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, compute, council, datasheet, evidence, feedback, llm, review, roles, season_dossier, stages, storage, weekend
+from f1pipeline import bundle, calendar, chair, compute, council, datasheet, evidence, feedback, llm, review, roles, season_dossier, stages, storage, weekend
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -64,7 +64,7 @@ class Refused(Exception):
         self.status = status
 
 
-SCORING = ("council", "outlier_recheck", "save")  # the stages that score subjects: re-running a driver or team redoes them
+SCORING = ("council", "outlier_recheck", "chair", "save")  # the stages that score subjects: re-running a driver or team redoes them
 
 
 def affected(target: tuple[str, str] | None) -> tuple[str, list]:
@@ -323,7 +323,9 @@ STAGES = [
     # members never see each other's scores, so neither stage's output goes into the folder they read
     stages.Stage("council", council.run, reads=("data_sheet", "weekend_research", "evidence", "season_dossier"), params=council.params, folder=False),
     stages.Stage("outlier_recheck", council.recheck, reads=("council",), params=council.recheck_params, folder=False),
-    stages.Stage("save", council.ratings, reads=("data_sheet", "council", "outlier_recheck"), store=council.store),
+    # the Chair writes its own anonymised copy of the council's work into the folder (council_review.json)
+    stages.Stage("chair", chair.run, reads=("data_sheet", "weekend_research", "evidence", "council", "outlier_recheck"), params=chair.params, store=chair.store),
+    stages.Stage("save", chair.ratings, reads=("data_sheet", "council", "outlier_recheck", "chair"), store=council.store),
 ]
 
 

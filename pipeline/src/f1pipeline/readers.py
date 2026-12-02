@@ -94,6 +94,18 @@ def _count(rows, by) -> dict:
     return out
 
 
+def verdicts(conn, run_id: int) -> dict | None:
+    """The Chair's round verdicts (council-review runs): the headline and integrity flag kept with the run, stewarding verdicts,
+    the Benchmark divergences, three things a casual viewer missed and the Chair's log. None for a run without a Chair."""
+    row = conn.execute("SELECT output FROM step_outputs WHERE run_id = ? AND step = 'chair' AND subject = 'round' AND status = 'succeeded'",
+                       (run_id,)).fetchone()  # the stage's record, not its two calls (agent "chair", subjects drivers and verdicts)
+    if row is None:
+        return None
+    out = json.loads(row["output"])
+    run = conn.execute("SELECT headline, integrity_flag FROM runs WHERE id = ?", (run_id,)).fetchone()
+    return {"headline": run["headline"], "integrity_flag": run["integrity_flag"], **{k: out[k] for k in ("stewarding", "benchmark", "missed", "log")}}
+
+
 def benchmark(conn, run_id: int) -> dict | None:
     return _output(conn, run_id, "benchmark_output")
 
