@@ -31,7 +31,7 @@ def test_the_first_round_of_a_season_builds_the_dossier_and_the_next_round_reuse
     argv = call["argv"]
     assert {"WebSearch", "WebFetch"} <= set(argv[argv.index("--tools") + 1].split(","))
     s = stages(one)["season_dossier"]
-    assert one["stages"][0]["name"] == "season_dossier" and s["status"] == "succeeded" and s["budget_s"] == 300
+    assert one["stages"][0]["name"] == "season_dossier" and s["status"] == "succeeded" and s["budget_s"] == 600
 
     first, second = folder_copy(env, 1), folder_copy(env, 2)
     assert first["claims"] == second["claims"]

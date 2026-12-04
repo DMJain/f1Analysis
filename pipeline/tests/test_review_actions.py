@@ -119,10 +119,10 @@ def test_an_action_on_a_published_run_goes_to_a_new_version_and_compare_shows_th
         compare = ok(c.get(f"/runs/compare?a=1&b={new}"))
         assert len(ai.calls) == seen, [c["stdin"][:300] for c in ai.calls[seen:]]  # a copy: nothing re-runs
     assert [r["status"] for r in runs] == ["published", "needs_review"] and runs[1]["version"] == 2
-    assert scores == [6.5, 6.0]  # the published one didn't change
+    assert scores == [8.0, 6.0]  # the published one didn't change (8: the clean-winner guard)
     changed = [r for r in compare["rows"] if r["changed"]]
     assert [(r["subject"], r["session"], r["changed"]) for r in changed] == [("verstappen", "weekend", ["score", "review"])]
-    assert changed[0]["a"]["score"] == 6.5 and changed[0]["b"]["review"]["override"]["reason"] == "lucky safety car"
+    assert changed[0]["a"]["score"] == 8.0 and changed[0]["b"]["review"]["override"]["reason"] == "lucky safety car"
     assert changed[0]["a"]["one_liner"] == changed[0]["b"]["one_liner"]
     assert len(compare["rows"]) > len(changed) and (compare["a"]["version"], compare["b"]["version"]) == (1, 2)
 

@@ -14,7 +14,7 @@ the driver completed that lap; the same as the driver's own lap unless they are 
 import re
 from statistics import median
 
-from f1pipeline import compute
+from f1pipeline import compute, milestones
 
 SESSIONS = ("qualifying", "sprint_qualifying", "sprint", "race")
 ON_TRACK, AFTER_DSQ, AFTER_PENALTY = "on_track", "after_disqualification", "after_penalty"
@@ -29,7 +29,7 @@ LAP_CONVENTION = "leader's lap as the timing data counts it (laps the leader had
 
 def find(sheet: dict, kind=None, subject=None, session=None, source=None) -> list[dict]:
     return [f for f in sheet["facts"] if (kind is None or f["kind"] == kind) and (subject is None or f["subject"] == subject)
-            and (session is None or f["session"] == session) and (source is None or f["source"] == source)]
+            and (session is None or f.get("session") == session) and (source is None or f.get("source") == source)]
 
 
 def fact(sheet: dict, fact_id: str) -> dict | None:
@@ -140,6 +140,12 @@ def build(b: dict, data: dict, n: dict) -> dict:
     elif b["sprint"] is None:
         gone("classification", "sprint", "race", "sprint results unknown")
     classified["race"] = _result_rows(results, None if race is None else _race_finish(race))
+    h = (b.get("history") or {}).get("milestones")
+    if h and "error" not in h:  # settled by code from results history (milestones.py): the round's story, never researched
+        for m in milestones.statements(h, results):
+            add("milestone", "race", m["subject"], {"statement": m["statement"]}, "history")
+    elif h:
+        gone("milestone", "race", "race", f"milestones unknown: {h['error']}")
     for session in SESSIONS:
         for d, v in (classified.get(session) or {}).items():
             add("classification", session, d, v)
@@ -163,6 +169,12 @@ def build(b: dict, data: dict, n: dict) -> dict:
                 add("laps", "race", d, [{"lap": leader_lap(d, lap), "own_lap": lap, "position": v["pos"], "time_s": v["time"]}
                                         for lap, v in sorted(race["laps"][d].items())])
         add("race_segments", "race", "race", race["segments"])
+        grid_pos = {g["driver_id"]: i + 1 for i, g in enumerate(b["grid"] or [])}
+        slowed = {d: (v.get("race") or {}).get("slow_from_lap") for d, v in ((data.get("pace") or {}).get("drivers") or {}).items()}
+        retired = {r["driver_id"]: (max(1, r["laps"]), r["status"]) for r in results
+                   if not re.match(r"^(Finished|\+\d+ Laps?)$", r["status"]) and r["status"] not in ("Did not start", "Withdrew", "Disqualified")}
+        for loss in time_losses(race, grid_pos, slowed, retired):
+            add("time_loss", "race", loss["driver"], {k: v for k, v in loss.items() if k != "driver"} | {"lap": leader_lap(loss["driver"], loss["lap"])})
     if status is None:
         gone("neutralisations", "race", "race", "no track status (before 2018): research gives SC / VSC / red-flag laps")
         gone("green_flag_laps", "race", "race", "no track status: green-flag laps per driver unknown")
@@ -214,6 +226,17 @@ def build(b: dict, data: dict, n: dict) -> dict:
                                   if r["constructor_id"] == t and r["status"] not in NOT_FAILURES and not re.match(r"\+\d+ Laps?$", r["status"])],
             "per_failure": n["reliability_scoring"]["per_failure"], "customer_pu_share": n["customer_pu_failure_share"],
             "note": "whether the team controls a failure is for research (§6)"})
+
+    # form going in: each driver's last races, newest first (from results history; "what if" IDs come after)
+    for d in drivers:
+        runs = [{"season": r["season"], "round": r["round"], "position": x.get("position"), "status": x.get("status")}
+                for r in (b.get("history") or {}).get("last_5") or [] for x in r["results"] or [] if x["driver_id"] == d]
+        if runs:
+            add("form", None, d, runs, "history")
+
+    # what race control said about a car: official, so no search can lose an off, a spin, a penalty or an investigation
+    for x in race_control_events(((b.get("timing") or {}).get("R") or {}).get("race_control") or [], number):
+        add("race_control", "race", x["driver"], {"kind": "race_control", "lap": x["lap"], "message": x["message"]})
 
     # "what if" gaps from summed lap times, for every lead change and SC / VSC period
     built = _numbered(sheet)  # the helpers read the sheet; IDs are renumbered once the what-ifs are in
@@ -337,6 +360,55 @@ def _grid_reason(r, src, setter) -> str:
 
 def _leaders(race) -> dict:
     return {lap: d for d, by in race["laps"].items() for lap, v in by.items() if v["pos"] == 1}
+
+
+LAP1_PLACES = 5  # places lost on lap 1 that need an explanation (a spin, a hit, a slow start)
+CAR = re.compile(r"\b(\d{1,2}) \([A-Z]{3}\)")
+
+
+def race_control_events(messages: list[dict], number: dict) -> list[dict]:
+    """[{driver, lap, message}] for each car a car event (spun, off track, stopped), penalty or incident message names."""
+    out = []
+    for m in messages:
+        text = m.get("message") or ""
+        if m.get("category") == "CarEvent" or "PENALTY" in text or "INCIDENT" in text:
+            out += [{"driver": number[c], "lap": m["lap"], "message": text} for c in CAR.findall(text) if c in number and m.get("lap")]
+    return out
+
+
+LAP_LOSS_S = 8.0  # seconds lost on a green lap against the field's median that need one (a spin, an off, damage)
+
+
+def time_losses(race, grid_pos: dict, slowed: dict, retired: dict | None = None) -> list[dict]:
+    """The moments research must explain (weekend.check): a driver losing LAP1_PLACES or more on lap 1, a green lap
+    LAP_LOSS_S or more slower than the field's median that lap (not a pit lap, not neutralised), and a lasting slowdown to
+    the end (compute's slow_from_lap: a failure or damage). Own laps; one entry per driver and moment."""
+    out = []
+    laps = race["laps"]
+    for d, by in laps.items():
+        if (first := by.get(1)) and grid_pos.get(d) and first["pos"] - grid_pos[d] >= LAP1_PLACES:
+            out.append({"driver": d, "lap": 1, "kind": "lap1", "places_lost": first["pos"] - grid_pos[d]})
+    # Without pit-stop laps (2010) every stop would look like a lost lap: then only lap 1, slowdowns and retirements.
+    mids = {}  # lap -> the field's median, to tell a slow-field lap when there is no track status
+    for lap in range(2, race["total"] + 1):
+        if times := [by[lap]["time"] for by in laps.values() if lap in by and by[lap]["time"] is not None]:
+            mids[lap] = median(times)
+    usual = median(mids.values()) if mids else 0
+    for lap in range(2, race["total"] + 1) if any(race["pit_laps"].values()) else ():
+        # shortcut: with no track status a field 15% off its usual pace counts as neutralised (also hides losses in heavy rain)
+        if race["status"] is None and mids.get(lap, 0) > usual * 1.15:
+            continue
+        on = {d: by[lap]["time"] for d, by in laps.items() if lap in by and by[lap]["time"] is not None and lap not in race["pit_laps"].get(d, ())
+              and lap not in race["starts"]}
+        if len(on) < 3 or (race["status"] is not None and compute._neutralised(race, lap)):
+            continue
+        mid = median(on.values())
+        for d, t in on.items():
+            if t - mid >= LAP_LOSS_S and not any(x["driver"] == d and lap - x["lap"] <= 2 for x in out):
+                out.append({"driver": d, "lap": lap, "kind": "lap", "lost_s": round(t - mid, 3)})
+    out += [{"driver": d, "lap": k, "kind": "slowed"} for d, k in slowed.items() if k]
+    out += [{"driver": d, "lap": lap, "kind": "retired", "status": st} for d, (lap, st) in (retired or {}).items()]
+    return out
 
 
 def _leader_laps(race):

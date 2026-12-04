@@ -315,7 +315,7 @@ class RunContext:
             )
 
 
-FOLDER_ROLES = ("retriever", "council_member", "chair", "writer")  # run with the round folder as cwd, file tools only (spec)
+FOLDER_ROLES = ("retriever", "council_member", "chair", "writer", "judge")  # run with the round folder as cwd, file tools only (spec)
 
 
 def _data_sheet(ctx, inputs: dict) -> dict:

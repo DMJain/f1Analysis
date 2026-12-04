@@ -175,6 +175,7 @@ def chair_round(teams=None, race=None, race_facts=(), why=None, integrity_flag=N
 
 
 RESEARCH = "You are the weekend researcher"
+RESEARCH_EVENTS, RESEARCH_FACTS = "This call's part: events", "This call's part: facts"  # one research part (weekend.PARTS)
 
 
 def research(claims=(), incidents=(), luck=(), calls=(), facts=(), stewarding=()) -> dict:
@@ -184,6 +185,7 @@ def research(claims=(), incidents=(), luck=(), calls=(), facts=(), stewarding=()
 
 
 SEASON = "You are the season researcher"
+STORY, VERIFIER, JUDGE = "You are the story researcher", "You are the fact verifier", "You are the Judge of"
 
 
 def claim(statement="Red Bull start the season as the team to beat.", urls=("https://www.formula1.com/en/latest/article/season-preview.html",),
@@ -254,6 +256,9 @@ def fix(*texts) -> dict:
 
 def default_agents(ai: FakeAICli) -> None:
     """A valid season dossier, plain research and council reply for either recorded grid (record specific replies before calling this)."""
+    ai.reply(STORY, claude_result({"stories": []}))  # first: these three name the grid too
+    ai.reply(VERIFIER, claude_result({"fixes": []}))
+    ai.reply(JUDGE, claude_result({"objections": []}))
     ai.reply(WRITER_STORY, claude_result(story()))  # first: the Writer's input names the grid and the round too
     ai.reply(WRITER_ARTICLE, claude_result(article()))
     ai.reply(FIX, claude_result(fix()))  # no correction: what still fails is removed

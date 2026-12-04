@@ -149,7 +149,7 @@ def _within_verdict(run, verdict):
         return None
     if run == "NR" or verdict == "NR":
         return run == verdict
-    return verdict[0] - 1 <= run <= verdict[1] + 1
+    return verdict[0] - 0.5 <= run <= verdict[1] + 0.5  # "about X" is X give or take half a point
 
 
 def _key(kind: str, name: str) -> str:
@@ -196,8 +196,12 @@ def report(season: int, rnd: int, ratings: list[dict], folder: Path = DIR, verdi
     offsets = [r["offset"] for r in drivers if r["offset"] is not None]
     count = sum(r["within"] for r in drivers)
     misses = sorted((r for r in rows if r["within"] is False), key=lambda r: (-(abs(r["offset"]) if r["offset"] is not None else 10), r["subject"]))
+    teams = [r for r in rows if r["kind"] == "team" and r["run"] is not None]
     return {"season": season, "round": rnd, "models": sorted(found), "rows": rows,
             "within": {"count": count, "of": len(drivers), "share": count / len(drivers) if drivers else None},
+            "teams_within": {"count": sum(bool(r["within"]) for r in teams), "of": len(teams)},
+            # verdicts.md is the acceptance reference: a miss against it is a failure whatever the median says
+            "verdict_misses": [r for r in rows if r["within_verdict"] is False],
             "mean_offset": statistics.mean(offsets) if offsets else None, "misses": misses[:5]}
 
 
@@ -225,6 +229,10 @@ def text(rep: dict) -> str:
         verdict = r["verdict"] if r["verdict"] in (None, "NR") else "-".join(_score(v) for v in dict.fromkeys(r["verdict"]))
         lines.append(f"{r['kind']:<7}{r['name']:<26}{_score(r['run']):>5}{_score(r['median']):>8}{_score(r['low']) + '-' + _score(r['high']):>10}"
                      f"{_score(verdict):>10}  {'-' if r['within'] is None else 'yes' if r['within'] else 'NO'}")
+    t = rep["teams_within"]
+    lines.insert(1, f"{t['count']} of {t['of']} teams within one point; verdicts missed: "
+                    + (", ".join(f"{r['name']} {_score(r['run'])} (verdict {'-'.join(_score(v) for v in dict.fromkeys(r['verdict'])) if r['verdict'] != 'NR' else 'NR'})"
+                                 for r in rep["verdict_misses"]) or "none"))
     misses = ", ".join(f"{m['name']} {m['offset']:+g}" if m["offset"] is not None else f"{m['name']} {_score(m['run'])}" for m in rep["misses"])
     return "\n".join(lines + ["", f"Biggest misses: {misses}"])
 

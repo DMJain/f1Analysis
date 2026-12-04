@@ -39,7 +39,9 @@ def test_the_median_of_five_members_is_the_score_and_min_max_and_each_members_sc
     b = w["breakdown"]
     assert (b["median"], b["min"], b["max"], b["spread"], b["split"]) == (8, 7, 8.5, 1.5, True)
     assert b["council"] == {"analyst": 7, "racer": 7.5, "engineer": 8, "fan": 8, "bias_auditor": 8.5}
-    assert b["rechecks"] == {} and b["dropped"] == []
+    # a spread of 1.5 is debated by everyone off the median; the default reply keeps every score
+    assert set(b["rechecks"]) == {"analyst", "racer", "bias_auditor"} and all(x["after"] == x["before"] for x in b["rechecks"].values())
+    assert b["dropped"] == []
     p = weekend(drivers, "perez")["breakdown"]
     assert (p["median"], p["spread"], p["split"]) == (6.5, 0, False)
     assert set(drivers["verstappen"]["sessions"]) == {"qualifying", "race", "weekend"}  # sessions judged separately
@@ -55,7 +57,7 @@ def test_a_member_failing_twice_is_dropped_with_a_note_and_the_even_median_is_th
         run = ok(c.get("/runs/1"))
     assert run["status"] == "needs_review"
     b = weekend(drivers, "verstappen")["breakdown"]
-    assert weekend(drivers, "verstappen")["score"] == 7.75
+    assert weekend(drivers, "verstappen")["breakdown"]["median"] == 7.75  # the final score is then held to the clean-winner guard (8)
     assert (b["median"], b["min"], b["max"]) == (7.75, 7, 9)
     assert set(b["council"]) == {"analyst", "engineer", "fan", "bias_auditor"}
     assert [d["member"] for d in b["dropped"]] == ["racer"] and "the CLI crashed" in b["dropped"][0]["reason"]
@@ -90,7 +92,7 @@ def test_two_failing_members_leave_three_and_the_run_finishes(env, ai):
     assert set(b["council"]) == {"analyst", "engineer", "bias_auditor"} and len(b["dropped"]) == 2
 
 
-def test_an_outlier_re_checks_blind_and_its_new_score_moves_the_median(env, ai):
+def test_a_disputed_score_is_debated_and_a_changed_score_moves_the_median(env, ai):
     ai.reply(recheck_of("bias_auditor"), claude_result(recheck(("driver", "verstappen", "weekend", 6.5))))
     scores(ai, {"analyst": {"verstappen": 6.5}, "racer": {"verstappen": 6.5}, "engineer": {"verstappen": 7}, "fan": {"verstappen": 7},
                 "bias_auditor": {"verstappen": 9.5}})
@@ -100,7 +102,7 @@ def test_an_outlier_re_checks_blind_and_its_new_score_moves_the_median(env, ai):
     assert b["council"]["bias_auditor"] == 6.5 and b["median"] == 6.5 and (b["min"], b["max"]) == (6.5, 7)
     assert b["first"]["bias_auditor"] == 9.5
     assert b["rechecks"]["bias_auditor"]["before"] == 9.5 and b["rechecks"]["bias_auditor"]["after"] == 6.5
-    [call] = [c for c in ai.calls if RECHECK in c["stdin"]]  # only the outlier's member re-checks, in one call
+    [call] = [c for c in ai.calls if RECHECK in c["stdin"] and recheck_of("bias_auditor") in c["stdin"]]  # one call a member
     asked = agent_input(call)
     assert asked["member"] == "bias_auditor"
     assert [(s["subject"], s["session"], s["score"]) for s in asked["scores"]] == [("verstappen", x, 9.5) for x in ("qualifying", "race", "weekend")]
@@ -108,7 +110,7 @@ def test_an_outlier_re_checks_blind_and_its_new_score_moves_the_median(env, ai):
     assert "median" not in json.dumps(asked)
 
 
-def test_members_never_receive_each_others_scores_or_reasons(env, ai):
+def test_members_score_blind_and_only_the_debate_shows_them_the_others_reasons_unnamed(env, ai):
     token = lambda m: f"WHY-OF-{m.upper()}"
     ai.reply(recheck_of("fan"), claude_result(recheck(("driver", "perez", "race", 6.5))))
     for m in MEMBERS:
@@ -117,11 +119,13 @@ def test_members_never_receive_each_others_scores_or_reasons(env, ai):
     with ran(env, Race()):
         pass
     calls = [c for c in ai.calls if COUNCIL in c["stdin"] or RECHECK in c["stdin"]]
-    assert len(calls) == 6
-    for c in calls:
-        own = next(m for m in MEMBERS if member(m) in c["stdin"] or recheck_of(m) in c["stdin"])
+    for c in (c for c in calls if RECHECK not in c["stdin"]):
+        own = next(m for m in MEMBERS if member(m) in c["stdin"])
         assert not [m for m in MEMBERS if m != own and token(m) in c["stdin"]]
         assert "council.json" not in c["stdin"]
+    [debate] = [c for c in calls if RECHECK in c["stdin"] and recheck_of("fan") in c["stdin"]]
+    [disputed] = [s for s in agent_input(debate)["scores"] if (s["subject"], s["session"]) == ("perez", "race")]
+    assert len(disputed["others"]) == 4 and all(set(o) == {"score", "why"} for o in disputed["others"])
 
 
 def test_an_nr_for_a_research_gap_is_sent_back_once_then_that_members_score_for_the_driver_is_dropped(env, ai):
@@ -229,13 +233,13 @@ def test_teams_and_the_race_get_council_scores_too(env, ai):
     assert race["score"] == 6.5 and race["breakdown"]["council"]["engineer"] == 7
 
 
-def test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_six_drivers():
-    # live 2010 Bahrain: one call per member for 24 drivers, 12 teams and the race took 6-9 minutes (~60k thinking tokens)
+def test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_four_drivers():
+    # live 2010 Bahrain: one call per member for 24 drivers, 12 teams and the race took 6-9 minutes; 6 a call 189-206 s, 4 a call 140 s
     from f1pipeline.council import groups
     teams = [f"t{i}" for i in range(12)]
     sheet = {"drivers": {f"d{i}": {"team": teams[i // 2]} for i in range(24)}}
     got = groups(sheet, list(sheet["drivers"]), {t: [f"d{2 * i}", f"d{2 * i + 1}"] for i, t in enumerate(teams)})
-    assert len(got) == 4 and all(len(ds) == 6 and len(ts) == 3 for ds, ts in got)
+    assert len(got) == 6 and all(len(ds) == 4 and len(ts) == 2 for ds, ts in got)
     assert [d for ds, _ in got for d in ds] == list(sheet["drivers"])
     assert all(sheet["drivers"][d]["team"] in ts for ds, ts in got for d in ds)  # teammates are scored in the same call
     one = groups(sheet, ["d5"], {})  # a feedback re-run of one driver: one call
@@ -263,3 +267,14 @@ def test_pit_stops_under_a_safety_car_or_vsc_are_left_out_of_the_comparison():
     sheet = {"facts": [sc, stop("D1", "a", 7, 18.0), stop("D2", "a", 10, 18.2), stop("D3", "a", 30, 22.6), stop("D4", "b", 31, 22.8), stop("D5", "c", 32, 22.7)]}
     got = pit_stops(sheet)
     assert got["field_median_s"] == 22.7 and got["by_team"]["a"] == {"stops": 1, "median_s": 22.6, "vs_field_s": -0.1, "facts": ["D3"]}
+
+
+
+def test_pit_stops_read_research_stop_times_whatever_the_field_is_named():
+    from f1pipeline.council import pit_stops
+    sheet = {"drivers": {"alonso": {"team": "ferrari"}, "senna": {"team": "hrt"}, "kubica": {"team": "renault"}},
+             "facts": [{"id": "D1", "kind": "pit_stop", "subject": "alonso", "session": "race", "value": {"lap": 16, "pit_time_s": 23.1}, "source": "research"},
+                       {"id": "D2", "kind": "pit_stop", "subject": "senna", "session": "race", "value": {"lap": 11, "stationary_s": 32.8}, "source": "research"},
+                       {"id": "D3", "kind": "pit_stop", "subject": "kubica", "session": "race", "value": {"lap": 12, "secs_s": 23.5, "gap_s": 1.2}, "source": "research"}]}
+    got = pit_stops(sheet)
+    assert got["field_median_s"] == 23.5 and got["by_team"]["hrt"]["vs_field_s"] == 9.3 and got["by_team"]["ferrari"]["vs_field_s"] == -0.4

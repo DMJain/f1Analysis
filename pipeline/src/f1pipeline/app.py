@@ -42,6 +42,8 @@ class Config:
     sleep: Callable[[float], None] = time.sleep
     fastf1: object | None = None  # None: the real FastF1 adapter (cache in <data_dir>/fastf1); tests pass a FakeFastF1
     roles_path: Path = roles.DEFAULT_PATH  # the AI roles file (ai-roles.yaml); each role's time budget kills a hung call
+    retriever: str = "code"  # "code": evidence packs routed by code in milliseconds; "ai": the Retriever model (evidence.py)
+    milestones: bool = True  # fetch the history for code-settled milestones (milestones.py); off in tests without recorded history
 
     @property
     def db_path(self) -> Path:

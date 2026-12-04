@@ -8,13 +8,13 @@ scale:                       # §9
   step: 0.5
 
 stage_budgets:               # spec: Stages and time budget. Seconds a stage may take before it is stopped and retried once
-  season_dossier: 300         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
+  season_dossier: 600         # the once-per-season dossier a run waits for; not part of the round's 15 minutes
   data_sheet: 240              # a cached round takes ~1 s; the first run of a 2021 round downloads timing data for 60-150 s
-  weekend_research: 360
+  weekend_research: 1500       # three parallel parts (a call may take 480 s, plus a completeness retry); live 2010 Bahrain Sonnet facts part: 429 s
   evidence: 240               # live, candidates in the input: 82-166 s; a 180 s budget overran twice and redid the whole stage
-  council: 300
-  outlier_recheck: 120
-  chair: 180
+  council: 960
+  outlier_recheck: 900
+  chair: 1200
   writer: 150
   checks: 90
   save: 30
@@ -26,7 +26,8 @@ loaded_words: [robbed, robbery, gifted, choked, choke, bottled, stolen, stole, c
 council:                     # spec: Aggregation, Chair; §1 Occasion
   outlier_distance: 1.5      # a member further than this from the median re-checks that score (strictly more than)
   big_split: 1.5             # max - min at or above this is a council split, shown on the review and the site
-  chair_bound: 0.5           # the Chair may go this far beyond the council's range, naming a fact ID
+  debate_spread: 1.0         # council debate: a score spread this wide is argued out, each member seeing the others' reasons
+  chair_bound: 1.0           # the Chair may go this far beyond the council's range, naming a fact ID
   occasion_max: 0.5          # §1: occasion moves a score by at most this, either way, and must be named
   min_members: 3             # fewer successful members than this fails the run at the council stage
 
@@ -69,6 +70,7 @@ pace:                        # §2.3
   race_fuel_kg: 100          # estimate of the track's fuel load at the start, burnt evenly over the race
   min_clean_laps: 5          # fewer clean laps than this: the pace signal is unknown (also the shortest long run)
   setup_bias_min_ranks: 2    # qualifying vs race-pace rank gap that makes a car qualifying- or race-biased
+  car_problem_step_s: 2.0    # a driver's pace vs the field this much slower from some lap to the end: a failure, those laps left out
   drs_gap_s: 1.0             # §4.2 DRS eligibility: within this of the car ahead on the lap before
   drs_from_season: 2011
 

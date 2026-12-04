@@ -34,13 +34,13 @@ import statistics
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import datasheet, evidence, llm, stages, storage, weekend
+from f1pipeline import datasheet, digest, evidence, llm, stages, storage, weekend
 
 RUBRIC = ("§1", "§2.4", "§5", "§6", "§7", "§9", "§11")
 NR_REASONS = ("did_not_start", "few_green_flag_laps")  # §11, the reasons code can check against the data sheet
 LEDGERS = ("incidents", "luck", "calls", "stewarding")
-SPRINT_GROUP_MAX = 4  # a sprint weekend scores four sessions a driver: live 2021 São Paulo, 6 drivers a call wrote 30-37k tokens in 150-180 s
-GROUP_MAX = 6  # drivers per council call, whole teams: live 2010 Bahrain, one call for 24 drivers took 6-9 min; 6 a call, the stage 206 s (4 a call: 140 s)
+SPRINT_GROUP_MAX = 3  # a sprint weekend scores four sessions a driver: live 2021 São Paulo, 6 drivers a call wrote 30-37k tokens in 150-180 s, 4 a call 209 s for the stage
+GROUP_MAX = 4  # drivers per council call, whole teams: live 2010 Bahrain, one call for 24 drivers took 6-9 min; 6 a call, the stage 189-206 s; 4 a call: 140 s
 
 # The lens: which evidence a member weighs more, never an attitude (spec: Council output). No member is told to disagree.
 MEMBERS = {
@@ -63,7 +63,18 @@ You score on your own: no other reviewer's scores are shown to you, and none are
 Your lens: weigh more heavily {lens}. The lens is which evidence you weigh more, not an attitude: judge every driver, team
 and the race on all the evidence, as the framework says.
 
-Everything you need is in the input below; do not read files (you have no web access). `evidence` holds each subject's
+Everything you need is in the input below; do not read files (you have no web access).
+
+Start with `digest`: each driver's whole weekend in order (what they carried in, their form, every session, positions
+through the race, incidents with their own share of fault, luck, stewards). Read it as one story before any number: how
+hard was what they did, and how often does a weekend like it happen? Only the driver's own driving and conduct counts
+against them: a penalty or exclusion caused by the car or the team (fault [] or 0%) costs the driver nothing, and the
+session is judged on what they did on track. A drive back through the field after such a setback is a difficulty that
+raises the score, never a reason to hold it down. A fight stewards took no action on is not a mistake. Use the whole
+scale: when a weekend is among the best a driver could produce, say 9.5 or 10; don't retreat to a safe 8 or 8.5.
+Score what the §9 words mean, not the middle.
+
+`evidence` holds each subject's
 pack: the §2.4 checklist items with the fact, ledger and claim IDs that bear on them, quotes from sources, or a gap; its
 data-sheet facts (lap-by-lap data summarised) and the ledger entries naming it. `race` holds the race's facts (neutralisations,
 pit stops, stints, what-if gaps) and its incident and stewarding entries; `car_potential` every team's car potential; `grid`
@@ -83,13 +94,18 @@ below; use the anchors so your scale is the same whichever drivers you are given
    (D.., I.., L.., C.., R.., W.., S..), and the why: one or two plain sentences naming the car's level, the decisive act
    and who owned it, and which way luck ran (never restating the result, no passive voice hiding who caused it).
    note: required when you rank a driver above their teammate but score their weekend lower; say why.
-   Weigh a mistake by what it cost against the whole drive (§5): an error that cost a place or two in a drive otherwise at
+   A fault split marked low confidence in the incident ledger (no source states it, or the team disputes it, e.g. blames
+   the car) counts half: weigh that mistake at half its band, as §5 says. Weigh a mistake by what it cost against the whole drive (§5): an error that cost a place or two in a drive otherwise at
    or above the car's level is "one minor error" (§9: 8-8.5 for a strong drive), not the own-crash anchor (§9.1), which is
    for an error that ended the race or threw away the result.
 3. Every team in `teams`: score (strategy and pit-wall calls are the team's; a driver's own crash is not), category notes
-   (§6), evidence points, why. The team score rates the team's execution in the §6 categories, not where its drivers finished
-   against the car (raw car pace is a season-level grade, and a driver's under-delivery is the driver's score): clean calls,
-   quick stops and no failure it controls are above par even when the results disappoint. Apply §6's data guides: pit
+   (§6), evidence points, why. The team score judges the team's whole weekend against the Benchmark Team: its execution in
+   the §6 categories and what it made of its car (both cars' results against the car's level in `car_potential`). A fast car
+   alone earns nothing (raw car pace is a season-level grade), and a driver's own crash or under-delivery is the driver's
+   score, not the team's. A category with no recorded call or owner is unknown: it moves the score neither way, so it never
+   pulls a clean weekend down to par. Luck that came from another team (a rival's failure) is never charged against a team
+   that executed cleanly: both cars home at or above the car's level, quick stops and no failure it controls is 8 or more,
+   whatever it inherited. Apply §6's data guides: pit
    stops about ±2 per second of the team's figure in `pit_stops` (its median stop against this race's field median, from
    timing; pit-lane time depends on the circuit, so never compare with other races or estimate a median yourself; with no
    `pit_stops`, stops move the score only where a source names one as slow), about 4 off reliability per failure the team
@@ -113,8 +129,11 @@ If `rejected` is in the input, your previous answer broke those rules: answer ag
 Framework sections (from the doc):
 """
 
-RECHECK = """You are re-checking scores you gave as a council member rating one Formula 1 round, retrospectively. Each score
-in `scores` (with your own reasoning for it) was flagged for a re-check. Everything you need is in the input; do not read
+RECHECK = """You are re-checking scores you gave as a council member rating one Formula 1 round, retrospectively: the council's
+debate. Each score in `scores` (with your own reasoning for it) is disputed: `others` holds the other members' scores and
+reasons for it, unnamed. Defend your score or move: say which argument or fact decides it. Never move just to agree or to
+meet in the middle; a lone score with the better facts should stand. `digest` tells each driver's weekend in order. A
+driver is never charged for the car's or team's failures. Everything you need is in the input; do not read
 files: `evidence` holds each subject's pack (its facts, ledger entries and checklist evidence), `race` the race's facts and
 incidents, `grid` the whole field's results. Check each score against that evidence and the §9.1 anchors below. Keep the
 score if the evidence holds it, or change it if it doesn't; either way give the reason, citing fact IDs. Answer for every
@@ -343,7 +362,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
         agent = member(ctx.framework, name, ds, list(ts), sessions, race)
         packs = inputs["evidence"]["packs"]
         subjects = [*ds, *(f"team:{t}" for t in dict.fromkeys(sheet["drivers"][d]["team"] for d in ds)), *(f"team:{t}" for t in ts)]
-        asked = {**base, "drivers": ds, "teams": ts, "score_race": race, **shared,
+        asked = {**base, "drivers": ds, "teams": ts, "score_race": race, **shared, "digest": digest.field(sheet, research, ds),
                  "evidence": {s: brief(packs[s]) for s in dict.fromkeys(subjects) if s in packs}}
         step = name if len(split) == 1 else f"{name}:{i + 1}"
         failure = None
@@ -416,6 +435,9 @@ def brief(pack: dict) -> dict:
             "items": items, "facts": [evidence.compact(f) for f in pack["facts"]], "ledger": pack["ledger"]}
 
 
+TIME_FIELDS = ("duration_s", "stationary_or_total_s", "stationary_s", "pit_time_s", "total_s", "time_s")  # the names research has used for a stop's time
+
+
 def pit_stops(sheet: dict) -> dict | None:
     """§6 pit stops against this race's field: each team's median counted stop and its gap to the field's median (pit-lane
     time depends on the circuit, so the data sheet's earlier-rounds guide can't be compared across circuits). None when
@@ -430,6 +452,17 @@ def pit_stops(sheet: dict) -> dict | None:
     stops = [(f["value"]["team"], f["value"]["duration_s"], f["id"]) for f in datasheet.find(sheet, "pit_stop")
              if isinstance(f["value"], dict) and f["value"].get("team") and isinstance(f["value"].get("duration_s"), (int, float))
              and f["value"].get("counted") is not False and f["value"].get("lap") not in neutral]
+    if not stops:  # before 2011 timing has no durations: research fills them, as one list or a fact per stop, in any of these fields
+        team = {d: v["team"] for d, v in (sheet.get("drivers") or {}).items()}
+        def time_of(v):  # the known names first, then any seconds field: research names it freely (pit_time_s, stationary_s, ...)
+            known = [v[k] for k in TIME_FIELDS if isinstance(v.get(k), (int, float))]
+            other = [x for k, x in v.items() if k.endswith("_s") and "gap" not in k and "lap" not in k and isinstance(x, (int, float)) and 10 <= x <= 120]
+            return (known or other or [None])[0]
+        found = [(f["id"], {**s, "driver": s.get("driver")}) for f in datasheet.find(sheet, "pit_stops") if isinstance(f["value"], list)
+                 for s in f["value"] if isinstance(s, dict)]
+        found += [(f["id"], {**f["value"], "driver": f["subject"]}) for f in datasheet.find(sheet, "pit_stop", source="research") if isinstance(f["value"], dict)]
+        stops = [(team[v["driver"]], time_of(v), i) for i, v in found if v["driver"] in team and time_of(v) is not None
+                 and not v.get("under_sc") and v.get("counted") is not False and v.get("lap") not in neutral]
     if not stops:
         return None
     field = statistics.median(t for _, t, _ in stops)
@@ -538,20 +571,27 @@ def recheck(ctx, inputs: dict) -> dict:
     flagged: dict = {}
     for r in (r for r in first if not focus or subject_of(r["kind"], r["subject"]) in focus):
         for m, s in r["council"].items():
-            if s is not None and r["median"] is not None and abs(s - r["median"]) > n["council"]["outlier_distance"]:
+            far = s is not None and r["median"] is not None and abs(s - r["median"]) > n["council"]["outlier_distance"]
+            # a disputed score is debated by everyone who isn't on the median; an outlier always is
+            if far or (s is not None and r["spread"] is not None and r["spread"] >= n["council"]["debate_spread"] and s != r["median"]):
                 flagged.setdefault(m, []).append(r)
     agent, log = recheck_agent(ctx.framework), []
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
     shared = context(sheet, inputs["weekend_research"], inputs.get("season_dossier"))
     packs = inputs["evidence"]["packs"]
 
+    def others(m, r):
+        return [{"score": s, "why": (own(council["members"][x], r["kind"], r["subject"]) or {}).get("why")}
+                for x, s in r["council"].items() if x != m and s is not None]
+
     def one(m):
         answer = council["members"][m]
         subjects = dict.fromkeys(subject_of(r["kind"], r["subject"]) for r in flagged[m])
         asked = {"member": m, "data_sheet": council["data_sheet"], "grid": shared["grid"], "race": shared["race"],
                  "evidence": {s: brief(packs[s]) for s in subjects if s in packs and s != "race"},
+                 "digest": digest.field(sheet, inputs["weekend_research"], subjects),
                  "scores": [{"kind": r["kind"], "subject": r["subject"], "session": r["session"], "score": r["council"][m],
-                             "your_reasoning": own(answer, r["kind"], r["subject"])} for r in flagged[m]]}
+                             "your_reasoning": own(answer, r["kind"], r["subject"]), "others": others(m, r)} for r in flagged[m]]}
         try:
             return ctx.agent(agent, m, asked)["scores"]
         except (llm.CallFailed, llm.InvalidOutput) as exc:

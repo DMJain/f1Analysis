@@ -50,3 +50,14 @@ def no_real_network_or_ai_cli(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", _guarded_getaddrinfo)
     monkeypatch.setattr(socket.socket, "connect", _guarded_connect)
     monkeypatch.setattr(subprocess.Popen, "__init__", _guarded_popen_init)
+
+
+@pytest.fixture(autouse=True)
+def _one_council_call_per_member_for_the_recorded_grids(monkeypatch):
+    """Production splits a member's drivers into calls of four and the Chair's into calls of eight (speed); the recorded grids
+    have six or eight drivers and the tests count and fail calls per member, so they keep one call each. The production
+    split itself is checked by test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_four_drivers, and a sprint
+    weekend's (three a call, unpatched) by test_a_sprint_weekend_is_scored_per_session."""
+    from f1pipeline import chair, council
+    monkeypatch.setattr(council, "GROUP_MAX", 8)
+    monkeypatch.setattr(chair, "CHAIR_DRIVERS", 8)

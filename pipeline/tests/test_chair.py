@@ -33,7 +33,7 @@ def chair_calls(ai):
 def test_a_chair_score_a_point_above_the_councils_maximum_is_clamped_to_the_bound_and_flagged(env, ai):
     scores(ai, {"analyst": {"verstappen": 7}, "racer": {"verstappen": 7.5}, "engineer": {"verstappen": 7.5}, "fan": {"verstappen": 8},
                 "bias_auditor": {"verstappen": 8}})
-    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers(verstappen={"weekend": 9}, sainz={"weekend": 7.5},
+    ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers(verstappen={"weekend": 9.5}, sainz={"weekend": 7.5},
                                                         facts={"verstappen": ["D001"]})))
     finish(ai)
     with ran(env, Race()) as (c, _):
@@ -41,8 +41,8 @@ def test_a_chair_score_a_point_above_the_councils_maximum_is_clamped_to_the_boun
         run = ok(c.get("/runs/1"))
     assert [s["name"] for s in run["stages"]][-5:] == ["outlier_recheck", "chair", "writer", "checks", "save"]
     v = weekend(drivers, "verstappen")
-    assert v["score"] == 8.5  # a fact ID lets it go half a point beyond the council's 7-8, no further
-    assert "clamped" in v["breakdown"]["bound"] and v["breakdown"]["chair_score"] == 9
+    assert v["score"] == 9  # a fact ID lets it go a point beyond the council's 7-8, no further
+    assert "clamped" in v["breakdown"]["bound"] and v["breakdown"]["chair_score"] == 9.5
     assert v["breakdown"]["median"] == 7.5 and v["breakdown"]["council"]["fan"] == 8  # the council's detail is kept
     s = weekend(drivers, "sainz")
     assert s["score"] == 6.5 and "fact ID" in s["breakdown"]["bound"]  # beyond the range with no fact ID: back to the range
@@ -100,7 +100,7 @@ def test_switching_the_chair_role_to_haiku_needs_nothing_else(env, ai, tmp_path)
         v = weekend(by_driver(c), "verstappen")
     assert run["status"] == "needs_review" and run["roles"]["chair"]["model"] == "haiku"
     assert {x["argv"][x["argv"].index("--model") + 1] for x in chair_calls(ai)} == {"haiku"}
-    assert v["score"] == 6.5 and v["one_liner"] == "Verstappen did what the car allowed (D001)."
+    assert v["score"] == 8 and v["one_liner"] == "Verstappen did what the car allowed (D001)."  # 6.5 held up by the clean-winner guard
 
 
 def test_a_why_that_restates_the_result_is_sent_back_once_and_one_still_restating_is_flagged(env, ai):
@@ -167,3 +167,22 @@ def test_a_2021_abu_dhabi_shaped_round_flags_integrity_neutralises_both_drivers_
     assert {n["driver"]: n["positions"] for n in s["neutralised"]} == {"verstappen": 1, "leclerc": -1}
     assert s["learned_later"].startswith("An FIA review") and "FIA review" not in s["reasoning"]
     assert [p["date"] for p in s["precedents"]] == ["2020-10-11", "2019-07-28"] and s["normal_procedure"]
+
+
+def test_guards_hold_a_clean_win_and_one_two_up_and_the_slowest_failing_team_down():
+    from f1pipeline.chair import _guarded, guards
+    race = lambda pos, status="Finished": {"race": {"position": pos, "status": status}}
+    grid = {"alonso": {"team": "ferrari", "name": "Fernando Alonso", **race(1)}, "massa": {"team": "ferrari", "name": "Felipe Massa", **race(2)},
+            "vettel": {"team": "red_bull", "name": "Sebastian Vettel", **race(4)}, "webber": {"team": "red_bull", "name": "Mark Webber", **race(8)},
+            "senna": {"team": "hrt", "name": "Bruno Senna", **race(None, "Overheating")}, "chandhok": {"team": "hrt", "name": "Karun Chandhok", **race(None, "Accident")}}
+    cars = {"ferrari": {"long_run": {"positions": [3, 4]}}, "red_bull": {"long_run": {"positions": [1, 2]}}, "hrt": {"long_run": {"positions": [23, 24]}}}
+    stops = {"by_team": {"ferrari": {"vs_field_s": -0.4}, "red_bull": {"vs_field_s": 0.1}, "hrt": {"vs_field_s": 9.2}}}
+    research = {"incidents": [], "stewarding": []}
+    found = guards({"grid": grid, "car_potential": cars, "pit_stops": stops}, research)
+    assert _guarded(("team", "ferrari", "race"), 7.0, found)[0] == 8.5  # the case live 2010 Bahrain scored 7
+    assert _guarded(("team", "hrt", "race"), 5.0, found)[0] == 4.5
+    assert _guarded(("driver", "alonso", "weekend"), 7.5, found)[0] == 8
+    # a fault in an incident lifts the winner's floor
+    at_fault = guards({"grid": grid, "car_potential": cars, "pit_stops": stops},
+                      {"incidents": [{"fault": [{"driver": "alonso", "percent": 60}]}], "stewarding": []})
+    assert ("driver", "alonso", "weekend") not in at_fault and ("team", "ferrari", "race") not in at_fault

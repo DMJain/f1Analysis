@@ -86,10 +86,10 @@ def test_verdicts_are_read_per_subject_as_about_x_or_ranges_with_session_forms_a
     assert v[(2021, 22)]["race"] == {"weekend": (8.0, 8.0)} and v[(2021, 22)]["norris"] == {"weekend": (7.5, 8.0)}
 
 
-def test_the_report_shows_the_verdict_and_whether_the_run_is_within_a_point_of_it():
+def test_the_report_shows_the_verdict_and_whether_the_run_is_within_half_a_point_of_it():
     rep = calibration.report(2010, 1, RUN5)
     ferrari, petrov = row(rep, "team", "ferrari"), row(rep, "driver", "petrov")
-    assert (ferrari["verdict"], ferrari["within"], ferrari["within_verdict"]) == ((8.5, 8.5), True, True)  # 7.5: exactly a point
+    assert (ferrari["verdict"], ferrari["within"], ferrari["within_verdict"]) == ((8.5, 8.5), True, False)  # 7.5: a point off the median is within, a point off "about 8.5" is not
     assert (petrov["verdict"], petrov["within"], petrov["within_verdict"]) == ((5.5, 6.5), False, False)
     assert (row(rep, "driver", "vettel")["verdict"], row(rep, "driver", "vettel")["within_verdict"]) == ((8.5, 9.0), True)
     assert row(rep, "driver", "button")["verdict"] is None and row(rep, "driver", "button")["within_verdict"] is None

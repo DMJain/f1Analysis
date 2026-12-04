@@ -8,7 +8,9 @@ The round bundle is the only input later steps read. Chains (spec: Data layer):
 """
 
 
-from f1pipeline import openf1, storage
+import yaml
+
+from f1pipeline import milestones, openf1, storage
 from f1pipeline.calendar import JOLPICA
 from f1pipeline.fetch import FetchClient
 from f1pipeline.sources import first_source
@@ -101,6 +103,7 @@ def fetch(ctx, fetcher: FetchClient, fastf1) -> dict:
         bundle[name] = item(name, [("openf1", lambda name=name: openf1.race_table(fetcher, season, info["date"], name, tag))] if season >= 2023 else [])
 
     bundle["history"] = _history(ctx, fetcher, info)
+    bundle["history"]["milestones"] = _milestones(ctx, fetcher, info, results, bundle["standings_before"], bundle["history"]["last_5"])
     bundle["unknown"] = [name for name, entry in log.items() if entry["source"] == "research"]
     bundle["fetch_log"] = log
     bundle["data_confidence"] = confidence(season, bundle["unknown"], log["timing_R"]["source"])
@@ -170,6 +173,47 @@ def _history(ctx, fetcher: FetchClient, info: dict) -> dict:
     last_5 = [{"season": s, "round": r, "results": piece(f"results_{s}_{r}", lambda s=s, r=r: _results(get("results.json", s, r))) or None}
               for s, r in before]
     return {"circuit": circuit, "season_pit_stops": pits, "last_5": last_5}
+
+
+# Sprint points for P1 and P2 by season (not in framework.yaml: §11 lists only the race points system)
+SPRINT_TOP2 = {2021: (3, 2)}
+SPRINT_TOP2_FROM_2022 = (8, 7)
+
+
+def still_to_win(conn, numbers: dict, season: int, rnd: int) -> dict:
+    """The most points a driver and a constructor could still score in the season, before and after this round."""
+    ps = numbers["points_system"]
+    fl_from, fl_to = ps["fastest_lap_point_seasons"]
+    first, second = ps["race_points"][:2]
+    doubled = set(ps["double_points_rounds"])
+
+    def most(r, sprint):
+        k = 2 if f"{season}-{r}" in doubled else 1
+        fl = 1 if fl_from <= season <= fl_to else 0
+        sp = (SPRINT_TOP2.get(season) or (SPRINT_TOP2_FROM_2022 if season >= 2022 else (0, 0))) if sprint else (0, 0)
+        return {"driver": k * (first + fl) + sp[0], "constructor": k * (first + second + fl) + sp[0] + sp[1]}
+
+    rounds = [(r["round"], r["sprint"]) for r in conn.execute("SELECT round, sprint FROM rounds WHERE season = ?", (season,))]
+    left = lambda after: {k: sum(most(r, sp)[k] for r, sp in rounds if r > after) for k in ("driver", "constructor")}
+    return {"before": left(rnd - 1), "after": left(rnd)}
+
+
+def _milestones(ctx, fetcher: FetchClient, info: dict, results, standings_before, last_5) -> dict:
+    """The round's milestone history (milestones.gather), as a step. Jolpica down: no milestones and a note, never a failed run."""
+    def call():
+        if not results:
+            return {"error": "no results"}
+        if not getattr(ctx.config, "milestones", True):
+            return None  # switched off: no milestone facts and no note
+        try:
+            with storage.connect(ctx.config.db_path) as conn:
+                numbers = yaml.safe_load(ctx.config.numbers_path.read_text(encoding="utf-8"))
+                left = still_to_win(conn, numbers, ctx.season, ctx.round)
+            previous = next((x for x in last_5 if x["results"]), None)
+            return milestones.gather(fetcher, ctx.season, ctx.round, results, previous, standings_before, left)
+        except Exception as exc:  # noqa: BLE001 (any fetch or shape failure: the round goes on without milestones)
+            return {"error": f"{type(exc).__name__}: {exc}"}
+    return ctx.step("fetch", "history_milestones", {"subject": "milestones"}, call)
 
 
 def _rows(fetcher: FetchClient, url: str, tag) -> list[dict]:

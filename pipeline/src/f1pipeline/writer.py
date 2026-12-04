@@ -32,6 +32,12 @@ and why, the paragraphs, the team and race verdicts, the stewarding verdicts, th
 casual viewer missed and the headline. Read it, voice.md (the owner's voice: write in it) and the evidence packs
 (manifest.json, packs/) with your file tools (Read, Grep, Glob); you have no web access.
 
+Write like a fan telling a friend about the race, not a report: start with what the weekend meant (a debut, a comeback, a
+milestone, the title: `milestones` in your input are settled by code from the results history, so use them as written),
+then how it was won and lost. Lead with the winner and
+the story people remember; luck and failures are part of it, never the opening. Vary the sentences, use drivers' names
+(never "they" for one driver), give opinions the verdicts back up, and skip lists of positions and numbers that say nothing.
+
 Add no facts. Every claim, number, position, lap, gap and time must come from chair.json or the evidence as written there;
 code checks every number against the data sheet and removes what doesn't match. Never change a verdict or a score. No loaded
 words ("robbed", "gifted", "choked"): say what happened and who owned it.
@@ -85,7 +91,8 @@ def run(ctx, inputs: dict) -> dict:
     finish = order(sheet)
     asked = {"chair": {"file": "chair.json", "sha256": council.sha(chair)}, "voice": "voice.md", "evidence": {"manifest": "manifest.json"},
              "headline": chair["headline"], "order": finish, "teams": sorted(chair["teams"]),
-             "stewarding": [v["decision"] for v in chair["stewarding"]]}
+             "stewarding": [v["decision"] for v in chair["stewarding"]],
+             "milestones": [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]}
     calls = [(story_agent(), "story"), (article_agent(), "article")]
     with ThreadPoolExecutor(max_workers=2) as pool:
         told, art = pool.map(lambda c: ctx.agent(c[0], c[1], asked), calls)

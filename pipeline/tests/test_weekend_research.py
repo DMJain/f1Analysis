@@ -10,7 +10,7 @@ import hashlib
 import json
 
 from f1pipeline import source_gate
-from tests.fakes.ai_cli import RESEARCH, SIX, claude_result, research
+from tests.fakes.ai_cli import RESEARCH, RESEARCH_EVENTS, SIX, claude_result, research
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_feedback import VER, give
@@ -29,8 +29,9 @@ def old(season):
     return race
 
 
-def research_calls(ai):
-    return [c for c in ai.calls if RESEARCH in c["stdin"]]
+def research_calls(ai, part=None):
+    """The research calls, or one part's (weekend.PARTS: events, context, facts)."""
+    return [c for c in ai.calls if RESEARCH in c["stdin"] and (part is None or f"This call's part: {part}" in c["stdin"])]
 
 
 def folder(env, name):
@@ -54,8 +55,9 @@ def test_the_research_stage_runs_after_the_data_sheet_with_the_sheet_its_missing
     with ran(env, Race(season=2010), queued=queued) as (c, _):
         run = ok(c.get("/runs/1"))
     assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save"]
-    assert run["stages"][2]["budget_s"] == 360  # spec: 4 minutes; live, one research call took 90-160 s and three times passed 240 s
-    [call] = research_calls(ai)
+    assert run["stages"][2]["budget_s"] == 1500  # live Sonnet research in three parts: 2010 Bahrain's slowest part took 429-480+ s
+    call, again = research_calls(ai, "facts")  # 2010 has no stop times: the recorded answer gives none, so it is asked once for them
+    assert "timing has no pit stops this season" in again["stdin"]
     asked = agent_input(call)
     assert (asked["season"], asked["round"], asked["race"]["date"]) == (2010, 2, "2010-04-10")
     assert {m["kind"] for m in asked["missing"]} >= {"pit_stops"} and all(m["source"] == "missing" for m in asked["missing"])
@@ -75,7 +77,7 @@ def test_fact_feedback_goes_to_the_research_as_a_hint_and_never_to_the_council(e
     finish(ai)
     with ran(env, Race()) as (c, _):
         give(c, **VER, text="Verstappen started from the pit lane.", fact=True)
-    first, again = research_calls(ai)
+    first, again = research_calls(ai, "events")
     assert agent_input(first)["hints"] == [] and agent_input(again)["hints"] == ["Verstappen started from the pit lane."]
     assert all("owner_feedback" not in agent_input(x) for x in council_calls(ai))
 
@@ -84,14 +86,14 @@ def test_2011_canada_red_flag_tyre_change_gains_appear_in_the_luck_ledger_after_
     red_flag = {"fills": None, "kind": "neutralisation", "subject": "race", "session": "race",
                 "value": {"type": "red_flag", "from_lap": 6, "to_lap": 6}, "urls": [FIA]}
     losses = [gain("verstappen", -2, "red_flag", 6, "had just pitted; everyone changed tyres free under the red flag")]
-    ai.reply(RESEARCH, claude_result(research(facts=[red_flag], luck=losses)), once=True)
+    ai.reply(RESEARCH_EVENTS, claude_result(research(facts=[red_flag], luck=losses)), once=True)
     gains = [gain("albon", 3, "red_flag", 6, "never pitted: the red flag gave a free tyre change"),
              gain("sargeant", 2, "red_flag", 6, "never pitted: the red flag gave a free tyre change")]
     ai.reply(RESEARCH, claude_result(research(facts=[red_flag], luck=losses + gains)))
     finish(ai)
     with ran(env, old(2011)):
         pass
-    first, again = research_calls(ai)
+    first, again = research_calls(ai, "events")
     assert "luck ledger lists no gains" in again["stdin"]
     ledger = folder(env, "luck_ledger.json")
     assert [(e["id"], e["driver"], e["positions"], e["cause"]) for e in ledger] == [
@@ -102,11 +104,12 @@ def test_2011_canada_red_flag_tyre_change_gains_appear_in_the_luck_ledger_after_
 def test_a_luck_ledger_still_without_gains_after_the_retry_is_flagged_not_failed(env, ai):
     race = Race()
     race.times["leclerc"] = race.times["leclerc"][:4]  # retires running third, ahead of sainz, albon and sargeant
-    ai.reply(RESEARCH, claude_result(research(luck=[gain("leclerc", -3, "failure", 5)])))
+    out_lap5 = {"lap": 5, "drivers": ["leclerc"], "what": "Hydraulics failure", "fault": [], "source": None}  # explains the retirement timing shows
+    ai.reply(RESEARCH, claude_result(research(luck=[gain("leclerc", -3, "failure", 5)], incidents=[out_lap5])))
     finish(ai)
     with ran(env, race):
         pass
-    assert len(research_calls(ai)) == 2
+    assert len(research_calls(ai, "events")) == 2
     out = folder(env, "weekend_research.json")
     assert "no gains" in out["luck_flag"] and any("no gains" in e["reason"] for e in out["log"])
 
@@ -116,7 +119,7 @@ def test_a_round_without_safety_car_red_flag_or_retirements_ahead_needs_no_gains
     finish(ai)
     with ran(env, Race()):
         pass
-    assert len(research_calls(ai)) == 1 and folder(env, "weekend_research.json")["luck_flag"] is None
+    assert len(research_calls(ai, "events")) == 1 and folder(env, "weekend_research.json")["luck_flag"] is None
 
 
 def test_2021_abu_dhabi_a_precedent_from_2022_is_rejected_and_bottas_left_out_under_the_sc_is_a_team_call(env, ai):
@@ -215,12 +218,12 @@ def test_a_fault_split_without_a_source_is_marked_low_confidence(env, ai):
 def test_a_bad_fault_split_or_an_unknown_driver_is_sent_back_once(env, ai):
     bad = {"lap": 1, "drivers": ["albon", "hamilton"], "what": "contact", "fault": [{"driver": "albon", "percent": 70}], "source": FIA}
     good = {**bad, "drivers": ["albon", "sargeant"], "fault": [{"driver": "albon", "percent": 70}, {"driver": "sargeant", "percent": 30}]}
-    ai.reply(RESEARCH, claude_result(research(incidents=[bad])), once=True)
+    ai.reply(RESEARCH_EVENTS, claude_result(research(incidents=[bad])), once=True)
     ai.reply(RESEARCH, claude_result(research(incidents=[good])))
     finish(ai)
     with ran(env, Race()):
         pass
-    first, again = research_calls(ai)
+    first, again = research_calls(ai, "events")
     assert "hamilton" in again["stdin"].split("Your previous reply was rejected", 1)[1]
     assert folder(env, "incident_ledger.json")[0]["drivers"] == ["albon", "sargeant"]
 
@@ -254,3 +257,58 @@ def test_every_source_page_the_research_read_is_saved_as_text_in_the_round_folde
     assert pages == {AUTOSPORT: source_gate.page_file(AUTOSPORT), unread: None}
     assert folder(env, "sources/index.json") == pages
     assert any(unread in json.dumps(e) and "no saved page" in e["reason"] for e in folder(env, "weekend_research.json")["log"])
+
+
+def test_completeness_is_asked_once_then_accepted_and_a_timing_loss_left_out_is_added_anyway():
+    from f1pipeline.weekend import check, unexplained
+    sheet = {"drivers": {"sutil": {}, "kubica": {}, "petrov": {}},
+             "facts": [{"id": "D9", "kind": "time_loss", "subject": "petrov", "session": "race", "source": "timing",
+                        "value": {"lap": 13, "kind": "retired", "status": "Suspension"}}]}
+    errors = check(sheet)
+    base = {"luck": [], "calls": [], "stewarding": [], "facts": []}
+    lap1 = {"lap": 1, "drivers": ["sutil", "kubica"], "what": "Sutil and Kubica spun in the smoke", "fault": []}
+    first = errors({**base, "incidents": [lap1]})
+    assert "give its fault split" in first and "D9 petrov lap 13" in first
+    assert errors({**base, "incidents": [lap1]}) is None  # the second answer is accepted: completeness never fails a run
+    assert [f["id"] for f in unexplained(sheet["facts"], [lap1])] == ["D9"]
+    assert unexplained(sheet["facts"], [{"lap": 14, "drivers": ["petrov"], "what": "kerb", "fault": []}]) == []
+    bad = {**lap1, "fault": [{"driver": "sutil", "percent": 60}]}
+    assert "add up to 100" in check(sheet)({**base, "incidents": [bad]})  # a hard error is always sent back
+
+
+def test_missing_2010_stop_times_are_asked_for_once():
+    from f1pipeline.weekend import check
+    sheet = {"season": 2010, "drivers": {"senna": {}}, "facts": [{"id": "D5", "kind": "pit_stops", "subject": "race", "session": "race", "source": "missing", "value": None}]}
+    errors = check(sheet, "facts")
+    empty = {"incidents": [], "luck": [], "calls": [], "stewarding": [], "facts": []}
+    assert "D5: timing has no pit stops" in errors(empty) and errors(empty) is None
+    given = {**empty, "facts": [{"fills": "D5", "kind": "pit_stop", "subject": "senna", "session": "race", "value": {"lap": 11, "duration_s": 32.8}, "urls": ["u"]}]}
+    assert check(sheet, "facts")(given) is None
+
+
+def test_a_retry_after_a_hard_error_is_not_sent_back_again_for_completeness():
+    from f1pipeline.weekend import check
+    sheet = {"drivers": {"sutil": {}, "kubica": {}}, "facts": []}
+    errors = check(sheet)
+    base = {"luck": [], "calls": [], "stewarding": [], "facts": []}
+    lap1 = {"lap": 1, "drivers": ["sutil", "kubica"], "what": "contact", "fault": []}
+    assert "add up to 100" in errors({**base, "incidents": [{**lap1, "fault": [{"driver": "sutil", "percent": 60}]}]})
+    assert errors({**base, "incidents": [lap1]}) is None  # the retry: no completeness nudge, so the run goes on
+
+
+def test_a_split_with_no_driver_at_fault_is_a_car_problem_not_an_error():
+    # live 2010 Bahrain run 48: "Buemi 0%" for an unexplained slowdown failed the whole run twice over
+    from f1pipeline.weekend import check
+    errors = check({"drivers": {"buemi": {}}, "facts": []})
+    car = {"lap": 21, "drivers": ["buemi"], "what": "slower to the end; a car problem", "fault": [{"driver": "buemi", "percent": 0}]}
+    assert errors({"incidents": [car], "luck": [], "calls": [], "stewarding": [], "facts": []}) is None
+
+
+def test_the_facts_part_runs_on_its_own_role_and_the_other_parts_on_research(env, ai):
+    # ai-roles.yaml: research_facts on Sonnet (Haiku left 2010 stop times out), research on Haiku (Sonnet on every part was too slow)
+    finish(ai)
+    with ran(env, Race()):
+        pass
+    model = lambda c: c["argv"][c["argv"].index("--model") + 1]
+    assert {model(c) for c in research_calls(ai, "facts")} == {"sonnet"}
+    assert {model(c) for p in ("events", "context") for c in research_calls(ai, p)} == {"haiku"}

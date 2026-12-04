@@ -57,14 +57,22 @@ presets:
 # (../<run>/council_review.json). A bare "Read" would allow any path: checked with the real CLI, 2026-12-02.
 # {tools} gets the bare names, {allowed_tools} the rules.
 roles:
-  research:        {preset: claude, model: haiku, effort: low, tools: [WebSearch], time_budget: 360, concurrency: 8}
+  # Weekend research runs in three parallel parts (weekend.PARTS). Events and context on Haiku; the facts part (what timing
+  # lacks: 2010 stop times, safety-car laps) on Sonnet (owner, 2026-12-04): Haiku left 2010 stop times out run after run, and
+  # Sonnet on every part was too slow (2021 Abu Dhabi research ~16 min, São Paulo over 10 min).
+  research:        {preset: claude, model: haiku, effort: medium, tools: [WebSearch], time_budget: 720, concurrency: 8}
+  research_facts:  {preset: claude, model: sonnet, effort: low, tools: [WebSearch], time_budget: 480, concurrency: 4}
   # The season researcher reads the pages it cites (WebFetch) and may split work across subagents (Task): its command is the
   # claude preset's without the WebFetch ban. Its ~5 minute budget is its own, outside the round's 15 minutes (spec).
-  season_research: {preset: claude, model: haiku, effort: low, tools: [WebSearch, WebFetch, Task], time_budget: 300, concurrency: 1,
+  season_research: {preset: claude, model: haiku, effort: medium, tools: [WebSearch, WebFetch, Task], time_budget: 600, concurrency: 1,
                     command: [claude, -p, --model, "{model}", --effort, "{effort}", --output-format, json, --json-schema, "{schema}",
                               --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
                               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
-  retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 200, concurrency: 13}
-  council_member:  {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 30}
-  chair:           {preset: claude, model: opus, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 180, concurrency: 8}
+  retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 200, concurrency: 20}
+  council_member:  {preset: claude, model: sonnet, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 480, concurrency: 24}  # 16 GB machine: 45 at once ran Windows out of memory (live 2026-12-03)
+  chair:           {preset: claude, model: opus, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 400, concurrency: 8}
   writer:          {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 150, concurrency: 8}
+  # Checks the incident and luck ledgers against timing and sources (owner, 2026-12-04)
+  verifier:        {preset: claude, model: sonnet, effort: low, tools: [WebSearch], time_budget: 480, concurrency: 4}
+  # Argues against the Chair's driver scores once (owner, 2026-12-04)
+  judge:           {preset: claude, model: sonnet, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 400, concurrency: 4}

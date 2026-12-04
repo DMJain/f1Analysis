@@ -22,7 +22,8 @@ INSTRUCTIONS = """You are the season researcher for a retrospective rating of on
 context the season started with, as it stood before its first race (first_race_date). Search the web and read the pages you
 cite; split the work across parallel subagents where that is faster.
 
-Return claims on: the pecking order going in (topic pecking_order); driver moves and debuts (driver_moves); team storylines
+Return claims on: the pecking order going in (topic pecking_order); driver moves and debuts, one claim for every driver who
+changed team or made their F1 debut, champions included (driver_moves); team storylines
 (team_storylines); regulation changes (regulations); the points system (points_system); and each team's and each driver's
 season context (topic team or driver, with the team or driver as subject). Nothing from the season's own races.
 

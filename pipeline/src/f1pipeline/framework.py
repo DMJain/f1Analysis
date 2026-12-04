@@ -47,6 +47,7 @@ SCHEMA = {
     "pace.race_fuel_kg": ("§2.3", "number"),
     "pace.min_clean_laps": ("§2.3", "number"),
     "pace.setup_bias_min_ranks": ("§2.3", "number"),
+    "pace.car_problem_step_s": ("§2.3", "number"),
     "pace.drs_gap_s": ("§4.2", "number"),
     "pace.drs_from_season": ("§4.2", "number"),
     "regulations": ("§2.1", "strings"),

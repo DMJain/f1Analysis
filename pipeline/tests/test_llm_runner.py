@@ -130,13 +130,13 @@ def test_a_prompt_role_with_bad_json_is_retried_once_then_fails_with_invalid_out
 
 def test_each_role_runs_on_its_own_model(ai, api, monkeypatch, tmp_path):
     config, claude, _ = ai
-    write_roles(config, tmp_path, research={"model": "sonnet"})
+    write_roles(config, tmp_path, research={"model": "opus"})
     claude.reply("", claude_result({"verdict": "x"}))
     with_workflow(monkeypatch, lambda ctx: (ctx.agent(JUDGE, "a", {}), ctx.agent(RESEARCHER, "b", {})))
     run_rounds(api, 1)
     wait_until(api, finished)
     models = [c["argv"][c["argv"].index("--model") + 1] for c in claude.calls]
-    assert models == ["haiku", "sonnet"]
+    assert models == ["sonnet", "opus"]
 
 
 def test_invalid_output_is_retried_once_with_the_validation_error_then_succeeds(ai, api, monkeypatch):
@@ -229,7 +229,7 @@ def test_every_call_is_logged_with_role_resolved_command_model_duration_and_star
     run_rounds(api, 1)
     wait_until(api, finished)
     [c] = ok(api.get("/llm/calls", params={"run_id": 1}))["calls"]
-    assert (c["agent"], c["subject"], c["provider"], c["model"], c["cost_usd"]) == ("judge", "lap 12", "claude", "haiku", 0.0042)
+    assert (c["agent"], c["subject"], c["provider"], c["model"], c["cost_usd"]) == ("judge", "lap 12", "claude", "sonnet", 0.0042)
     assert len(c["prompt_sha256"]) == 64 and c["duration_ms"] >= 0 and json.loads(c["raw_output"])["structured_output"] == {"verdict": "x"}
     assert c["role"] == "council_member" and json.loads(c["command"]) == [*claude.command, *claude.calls[0]["argv"]]
     assert c["startup_ms"] == c["duration_ms"]  # the CLI reported no time of its own, so all of it was startup

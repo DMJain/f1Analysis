@@ -11,6 +11,7 @@ export type CalibrationRow = {
 export type Calibration = {
   season: number; round: number; run_id: number; models: string[]; rows: CalibrationRow[];
   within: { count: number; of: number; share: number | null }; mean_offset: number | null; misses: CalibrationRow[];
+  teams_within?: { count: number; of: number }; verdict_misses?: CalibrationRow[];
 };
 
 const KINDS: [CalibrationRow["kind"], string][] = [["driver", "Drivers (weekend)"], ["team", "Teams"], ["race", "The race"]];
@@ -29,6 +30,12 @@ export function CalibrationReport({ report }: { report: Calibration }) {
         {w.share !== null && <> ({Math.round(w.share * 100)}%)</>}
         {report.mean_offset !== null && <>; mean offset {signed(report.mean_offset)}</>}.
       </p>
+      {report.teams_within && <p><b>{report.teams_within.count} of {report.teams_within.of}</b> teams within one point of the six-model median.</p>}
+      {report.verdict_misses && (
+        <p>
+          Verdicts missed: {report.verdict_misses.length === 0 ? "none" : report.verdict_misses.map((m) => `${m.name} ${m.run}`).join(", ")}.
+        </p>
+      )}
       {report.misses.length > 0 && (
         <p>Biggest misses: {report.misses.map((m) => `${m.name} ${m.offset === null ? String(m.run) : signed(m.offset)}`).join(", ")}.</p>
       )}

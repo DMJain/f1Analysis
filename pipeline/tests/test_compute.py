@@ -217,6 +217,15 @@ def test_race_pace_is_the_median_clean_air_lap_fuel_corrected_leaving_out_lap_1_
     assert v["delta_to_field_s"] < drivers["leclerc"]["race"]["delta_to_field_s"] < drivers["albon"]["race"]["delta_to_field_s"]
 
 
+def test_laps_after_a_failure_slows_a_car_to_the_end_are_left_out_of_its_pace(env):
+    race = Race(laps=16)
+    race.times["verstappen"][8:] = [93.0] * 8  # a 3 s a lap failure from lap 9, still running at the end
+    with ran(env, race) as (_, data):
+        v, cars = data["pace"]["drivers"]["verstappen"]["race"], data["pace"]["cars"]
+    assert v["slow_from_lap"] == 9 and data["pace"]["drivers"]["leclerc"]["race"]["slow_from_lap"] is None
+    assert cars["red_bull"]["race_pace_rank"] == 1  # the car's pace before the failure, still the fastest
+
+
 def test_laps_within_two_seconds_of_the_car_ahead_are_not_clean_air(env):
     race = Race()
     race.times["leclerc"][0] = race.times["perez"][0] + 1.4  # 1.4 s behind perez after lap 1, then 0.3 s a lap quicker

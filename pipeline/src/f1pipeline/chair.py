@@ -27,7 +27,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-from f1pipeline import council, llm, stages, storage, weekend
+from f1pipeline import council, digest, llm, stages, storage, weekend
 
 RUBRIC = ("§1", "§3", "§5", "§6", "§7", "§8", "§9")
 VERDICTS = ("consistent", "too_harsh", "too_lenient", "missed", "procedurally_inconsistent", "insufficient_precedent")
@@ -44,6 +44,13 @@ ledger entries), `race` the race's facts and its incident and stewarding entries
 `car_potential` every team's, `claims` the dossiers' claims and `voice` the owner's voice guide. The §9.1 anchors are in
 the framework below. The input is your only source: never invent a number it doesn't hold.
 
+Read `digest` first: each driver's whole weekend in order. You oversee the debate: where members differ, decide by the
+better argument and the facts, not by counting heads. A driver is never charged for the car's or the team's failures, and
+a recovery from one raises a score. Use the whole scale: a weekend among the best a driver could produce is 9.5 or 10.
+If `judge` is in the input, the Judge disputes these scores of yours (`your_previous` holds them): answer each, by moving
+the score or keeping it. Answer in full. Every why and paragraph is published to readers: write about the driving only,
+never about the Judge, the council, its members, anchors or framework sections.
+
 Your score is final. Keep it inside the council's range (min to max). You may go at most {bound:g} beyond it, and only naming
 in fact_ids the data-sheet fact IDs that justify it; code clamps anything else back and flags it. null keeps the council's
 median. A score the council left NR stays NR: give null and say why.
@@ -58,14 +65,18 @@ If `rejected` is in the input, your previous answer broke those rules: answer ag
 
 DRIVERS = """For every driver in `drivers`: for each session in `sessions` the final score (half points, or null) with its
 why and fact_ids; the paragraph on their whole weekend; car_potential, on_course_result (the luck ledger removed),
-luck_removed (gains as carefully as losses), mistakes with their fault share (§5), occasion (null unless §1 allows it: at
-most {occasion:g} either way, and named).
+luck_removed (gains as carefully as losses), mistakes with their fault share (§5; a split marked low confidence in the
+incident ledger, or disputed by the team, counts half), occasion (null unless §1 allows it: at most {occasion:g} either way,
+and named).
 
 Framework sections (from the doc):
 """
 
-ROUND = """1. Every team in `teams`: final score, why, fact_ids, paragraph, category notes (§6). Strategy and pit-wall calls are
-   the team's; a driver's own crash is not.
+ROUND = """1. Every team in `teams`: final score, why, fact_ids, paragraph, category notes (§6). Its `guards` entry carries the data
+   guide (results against the car, the win, podiums, failures it controls): stay inside that band and say in the why what
+   moved the score from the guide (a call, a stop, a failure). Strategy and pit-wall calls are
+   the team's; a driver's own crash is not. The team score is its execution and what it made of its car; an unknown
+   category moves it neither way, and a rival's failure that promoted its cars is never charged against clean execution.
 2. The race: its score for the racing (§7), why, fact_ids, category notes, and integrity_flag: null unless a disputed
    race-control call decided the result (§8); the flag never changes the race score.
 3. stewarding: every decision in stewarding.json that changed a result, by its R id in `decision`. Rate the incident on its
@@ -79,13 +90,18 @@ ROUND = """1. Every team in `teams`: final score, why, fact_ids, paragraph, cate
    lap, who, what they did, the ideal call, what it cost.
 5. missed: three things a casual viewer missed, each citing IDs.
 6. headline: the round's defining story the way a fan would remember it, in a few words ("Hamilton masterclass", "Mercedes
-   takes it all"). It must be true, and never a verdict on a disputed call.
+   takes it all", "Alonso wins on Ferrari debut"). Lead with the winner, the title, or a milestone from `milestones` (settled
+   by code from the results history: a debut win, a first win or one-two since a year, a title). A rival's failure or other luck may follow, never be the subject that
+   "hands" the result. It must be true, and never a verdict on a disputed call.
 
 Framework sections (from the doc):
 """
 
 
 # --- the agents ------------------------------------------------------------------------------------------------------
+
+CHAIR_DRIVERS = 8  # drivers per Chair call (whole teams)
+
 
 def _parts(n: dict):
     half = council.half(n, null=True)
@@ -187,6 +203,106 @@ def _rules(out: dict, ledger: dict, n: dict) -> list[str]:
     return errors
 
 
+# --- guards: bounds the data settles, enforced in code whatever the council or Chair said (§9.1 anchors) -----------------
+
+FINISHED = re.compile(r"^(Finished|\+\d+ Laps?)$")
+NOT_A_FAILURE = ("Accident", "Collision", "Spun off", "Disqualified", "Did not start", "Withdrew")
+
+
+def guards(shared: dict, research: dict) -> dict:
+    """{(kind, subject, session): (low, high, reason)}. A team that won with both cars home at or above the car's level (once retirements of
+    faster cars are taken out of the level), stops at or under the field's median and no fault or penalty is
+    at least 8.5 (a win or 1-2 from clean execution is never par). The field's slowest stops (3 s or more over its median) plus a failure is at most 4.5. A race
+    winner with no fault or penalty is at least 8 (an inherited win from a clear P2, flawless, is 8-8.5)."""
+    grid, cars, stops = shared["grid"], shared["car_potential"], (shared.get("pit_stops") or {}).get("by_team") or {}
+    at_fault = {f["driver"] for i in research["incidents"] for f in i["fault"] if f["percent"] > 0}
+    penalised = {d for r in research["stewarding"] for d in r["drivers"]}
+    race = {d: g["race"] or {} for d, g in grid.items()}
+    winner = next((d for d, r in race.items() if r.get("position") == 1), None)
+    slowest = max(stops, key=lambda t: stops[t]["vs_field_s"], default=None)
+    finished = lambda d: bool(FINISHED.match(str(race[d].get("status"))))
+
+    def band_of(team):  # the car's level as positions, long run first; None when unknown
+        car = cars.get(team) or {}
+        return ((car.get("long_run") or {}).get("positions")) or ((car.get("one_lap") or {}).get("positions"))
+
+    out = {}
+    for team in dict.fromkeys(g["team"] for g in grid.values()):
+        ds = [d for d, g in grid.items() if g["team"] == team]
+        if band := band_of(team):
+            # Retirements of faster cars move a car up without its doing: the level shifts up by how many there were.
+            ahead_out = sum(1 for d, g in grid.items() if g["team"] != team and not finished(d) and (b := band_of(g["team"])) and b[0] < band[0])
+            lo, hi = band[0] - ahead_out, band[1] - ahead_out
+            home = all(finished(d) and (race[d].get("position") or 99) <= hi for d in ds)
+            # Only with the win: a car beaten by a place or two is the driver's credit (calibration: 2021 Interlagos Williams,
+            # Russell two places up, is a par 6.25 team weekend), while a clean win or 1-2 is never par (2010 Bahrain Ferrari 8.5).
+            if winner in ds and len(ds) == 2 and home and not set(ds) & (at_fault | penalised) and team in stops and stops[team]["vs_field_s"] <= 0:
+                out[("team", team, "race")] = (8.5, None, f"both cars home at or above the car's level (P{lo}-{hi} once {ahead_out} "
+                                               f"retirement(s) of faster cars are taken out), stops at or under the field's median, "
+                                               f"no fault or penalty, and the win")
+        failed = [d for d in ds if race[d].get("status") and not FINISHED.match(race[d]["status"]) and race[d]["status"] not in NOT_A_FAILURE]
+        if team == slowest and stops[team]["vs_field_s"] >= 3 and failed:
+            out[("team", team, "race")] = (None, 4.5, f"the field's slowest stops ({stops[team]['vs_field_s']:+g} s) and a failure ({', '.join(failed)})")
+    if winner and winner not in at_fault | penalised:
+        for s in ("race", "weekend"):
+            out[("driver", winner, s)] = (8, None, "a race win with no fault or penalty")
+    return out
+
+
+def _guarded(key, score, found: dict):
+    """The score held to its guard, and what was changed (or None)."""
+    if (g := found.get(key)) is None or score is None:
+        return score, None
+    lo, hi, why = g
+    final = score if lo is None else max(score, lo)
+    final = final if hi is None else min(final, hi)
+    return final, (f"guard: {score:g} -> {final:g}, {why}" if final != score else None)
+
+
+def _guard_errors(out: dict, found: dict) -> list[str]:
+    errors = []
+    for t in out.get("teams", []):
+        if (s := t["score"]) is not None and _guarded(("team", t["team"], "race"), s, found)[1]:
+            lo, hi, why = found[("team", t["team"], "race")]
+            errors.append(f"team {t['team']}: {s:g} breaks a data guard ({why}): the score must be {'at least ' + format(lo, 'g') if lo is not None else 'at most ' + format(hi, 'g')}, and the why and paragraph must match it")
+    for d in out.get("drivers", []):
+        for s, c in d["scores"].items():
+            if c["score"] is not None and _guarded(("driver", d["driver"], s), c["score"], found)[1]:
+                errors.append(f"{d['driver']} {s}: {c['score']:g} breaks a data guard ({found[('driver', d['driver'], s)][2]}): at least {found[('driver', d['driver'], s)][0]:g}")
+    return errors
+
+
+def _headline_errors(out: dict, winner_surname: str | None) -> list[str]:
+    h = out.get("headline")
+    if h is None or not winner_surname or winner_surname.lower() in h.lower():
+        return []
+    return [f"headline {h!r}: lead with the winner, {winner_surname}, and the milestone the claims record; luck may follow"]
+
+
+# --- the Judge: argues against the Chair's driver scores once; the Chair then defends or moves ------------------------
+
+JUDGE = """You are the Judge of a retrospective Formula 1 review. The Chair has scored every driver; you hunt for scores a
+knowledgeable fan would call plainly wrong, in either direction, and argue against them. `digest` is each driver's weekend,
+`verdicts` the Chair's scores and reasons, `council` the members' work. Test each score against the §9 words and the §9.1
+anchors below, and ask: Is the difficulty counted (a recovery from the back, a car that wasn't the fastest, a penalty that
+was the team's)? Is a driver charged for something that was not their driving? Is an exceptional weekend squashed into a
+safe 8 or 8.5, or an ordinary one inflated by the result or the name? Does the weekend score fit its sessions and the best
+thing done in it, rather than average them? Would the order of drivers by weekend score survive an argument?
+
+Object only where the score should move by at least half a point and you can say which fact proves it; no objection is the
+right answer when the scores hold. Never invent a fact.
+
+Framework sections (from the doc):
+"""
+
+
+def judge_agent(fw) -> llm.Agent:
+    n = fw.numbers
+    schema = council.obj({"objections": {"type": "array", "items": council.obj(
+        {"driver": {"type": "string"}, "session": {"type": "string"}, "should_be": council.half(n), "argument": {"type": "string", "minLength": 1}})}})
+    return llm.Agent(name="judge", prompt=JUDGE + llm.rubric(fw, RUBRIC), schema=schema, role="judge")
+
+
 # --- the stage -------------------------------------------------------------------------------------------------------
 
 def run(ctx, inputs: dict) -> dict:
@@ -194,7 +310,7 @@ def run(ctx, inputs: dict) -> dict:
     if not (focus := set(inputs.get("focus") or ())):
         return judge(ctx, inputs, subjects["drivers"], list(subjects["teams"]), whole=True)
     teams = [t for t in subjects["teams"] if f"team:{t}" in focus]
-    got = judge(ctx, inputs, [d for d in subjects["drivers"] if d in focus], teams, whole=bool(teams) or "race" in focus)
+    got = judge(ctx, inputs, [d for d in subjects["drivers"] if d in focus], teams, whole=bool(teams) or "race" in focus, headline="race" in focus)
     return merge(inputs["parent"], got, focus)
 
 
@@ -213,7 +329,7 @@ def merge(parent: dict, got: dict, focus: set) -> dict:
     return out
 
 
-def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool = True) -> dict:
+def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool = True, headline: bool = True) -> dict:
     """The Chair's verdicts on these drivers (one call) and, when whole, on the teams, the race, stewarding, the Benchmark,
     what a casual viewer missed and the headline (a second call, in parallel). A feedback re-run of one driver passes that
     driver and whole=False; its output then covers only that driver's scores (merge with the parent's)."""
@@ -231,17 +347,24 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     packs = inputs["evidence"]["packs"]
     brief = lambda subjects: {s: council.brief(packs[s]) for s in subjects if s in packs}
     voice = ctx.config.voice_path.read_text(encoding="utf-8") if ctx.config.voice_path.exists() else None
-    asked = {"season": sheet["season"], "round": sheet["round"], "sessions": sessions, "council": review, "data_sheet": inputs["council"]["data_sheet"],
-             **{k: shared[k] for k in ("grid", "car_potential", "race", "claims", "pit_stops")}, "voice": voice}
+    found = guards(shared, inputs["weekend_research"])
+    winner = next((g["name"].split()[-1] for g in shared["grid"].values() if (g["race"] or {}).get("position") == 1), None)
+    asked = {"guards": [{"kind": k[0], "subject": k[1], "session": k[2], "at_least": lo, "at_most": hi, "why": why} for k, (lo, hi, why) in found.items()
+                        if k in rows],
+             "season": sheet["season"], "round": sheet["round"], "sessions": sessions, "council": review, "data_sheet": inputs["council"]["data_sheet"],
+             **{k: shared[k] for k in ("grid", "car_potential", "race", "claims", "pit_stops")}, "voice": voice,
+             "milestones": [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]}
     log: list[dict] = []
 
-    def ask(agent, subject, question):
+    def ask(agent, subject, question, step=None):
+        subject = step or subject
         out = ctx.agent(agent, subject, question)
-        whys, rules = _whys(out, rows), _rules(out, ledger, n)
+        check = lambda o: _rules(o, ledger, n) + _guard_errors(o, {k: v for k, v in found.items() if k in rows}) + (_headline_errors(o, winner) if headline else [])
+        whys, rules = _whys(out, rows), check(out)
         if whys or rules:
             try:
                 out = ctx.agent(agent, subject, {**question, "rejected": [m for _, m in whys] + rules})
-                whys, rules = _whys(out, rows), _rules(out, ledger, n)
+                whys, rules = _whys(out, rows), check(out)
             except (llm.CallFailed, llm.InvalidOutput) as exc:
                 log.append({"subject": subject, "reason": f"its correction failed ({type(exc).__name__}: {exc}): its first answer is used"})
             log.extend({"subject": s, "reason": f"still after the retry: {m}"} for s, m in whys)
@@ -249,15 +372,50 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
         return out
 
     calls = []
-    if drivers:
-        calls.append((drivers_agent(ctx.framework, drivers, sessions), "drivers",
-                      {**asked, "drivers": drivers, "evidence": brief(drivers)}))
+    # Whole teams together (teammates judged side by side), at most CHAIR_DRIVERS a call, all calls at once: live 2010 Bahrain,
+    # one call for all 24 drivers took 100 s; the Chair still sees the whole field in `grid` and the council's scores.
+    chunks = [ds for ds, _ in council.groups(sheet, drivers, {}, CHAIR_DRIVERS)] if drivers else []
+    for i, ds in enumerate(chunks):
+        calls.append((drivers_agent(ctx.framework, ds, sessions), "drivers" if len(chunks) == 1 else f"drivers:{i + 1}",
+                      {**asked, "drivers": ds, "digest": digest.field(sheet, inputs["weekend_research"], ds), "evidence": brief(ds)}))
     if whole:
         calls.append((round_agent(ctx.framework, teams), "verdicts",
                       {**asked, "teams": teams, "evidence": brief([*(f"team:{t}" for t in teams), "race"])}))
     with ThreadPoolExecutor(max_workers=len(calls) or 1) as pool:
         answers = dict(zip((s for _, s, _ in calls), pool.map(lambda c: ask(*c), calls)))
-    return _verdicts(answers.get("drivers") or {"drivers": []}, answers.get("verdicts"), rows, known, ledger, n, log)
+    if drivers:
+        _defend(ctx, inputs, sheet, calls, answers, ask, log)
+    drv = {"drivers": [d for k, a in answers.items() if k.startswith("drivers") for d in a["drivers"]]}
+    return _verdicts(drv, answers.get("verdicts"), rows, known, ledger, n, log, found)
+
+
+def _defend(ctx, inputs, sheet, calls, answers, ask, log) -> None:
+    """One round of argument: the Judge objects to the Chair's driver scores, and each Chair call with an objected driver
+    answers again (in `answers`). A failed Judge or defence keeps the first verdicts, logged."""
+    mine = [d for k, a in answers.items() if k.startswith("drivers") for d in a["drivers"]]
+    names = [d["driver"] for d in mine]
+    first = calls[0][2]
+    question = {"season": sheet["season"], "round": sheet["round"], "digest": digest.field(sheet, inputs["weekend_research"], names),
+                "verdicts": [{"driver": d["driver"], "scores": {s: {"score": c["score"], "why": c["why"]} for s, c in d["scores"].items()}} for d in mine],
+                "council": {"scores": first["council"]["scores"]}, "car_potential": first["car_potential"]}
+    try:
+        objections = ctx.agent(judge_agent(ctx.framework), "judge", question)["objections"]
+    except (llm.CallFailed, llm.InvalidOutput) as exc:
+        log.append({"subject": "judge", "reason": f"the Judge failed ({type(exc).__name__}: {exc}): the Chair's first verdicts stand"})
+        return
+    for agent, subject, asked in calls:
+        if not subject.startswith("drivers"):
+            continue
+        against = [o for o in objections if o["driver"] in asked["drivers"]]
+        if not against:
+            continue
+        previous = {d["driver"]: {s: c["score"] for s, c in d["scores"].items()} for d in answers[subject]["drivers"]}
+        try:
+            answers[subject] = ask(agent, subject, {**asked, "judge": against, "your_previous": previous}, f"{subject}:defence")
+        except (llm.CallFailed, llm.InvalidOutput) as exc:
+            log.append({"subject": "judge", "reason": f"the defence failed ({type(exc).__name__}: {exc}): the first verdicts stand"})
+            continue
+        log.extend({"subject": o["driver"], "reason": f"Judge: {o['session']} should be {o['should_be']:g}: {o['argument']}"} for o in against)
 
 
 def _review(members: dict, rows: list[dict]) -> dict:
@@ -274,14 +432,21 @@ def _review(members: dict, rows: list[dict]) -> dict:
     return {"members": list(alias.values()), "scores": scores, "reasoning": reasoning}
 
 
-def _verdicts(drv: dict, rnd: dict | None, rows: dict, known: set, ledger: dict, n: dict, log: list) -> dict:
+def _verdicts(drv: dict, rnd: dict | None, rows: dict, known: set, ledger: dict, n: dict, log: list, found: dict | None = None) -> dict:
     cells = {("driver", d["driver"], s): c for d in drv["drivers"] for s, c in d["scores"].items()}
     if rnd:
         cells |= {("team", t["team"], "race"): t for t in rnd["teams"]} | {("race", "race", "race"): rnd["race"]}
     scores = []
     for key, r in rows.items():
         c = cells[key]
-        scores.append({**r, **_bound(r, c["score"], [i for i in c["fact_ids"] if i in known], n["council"]["chair_bound"]), "why": c["why"],
+        b = _bound(r, c["score"], [i for i in c["fact_ids"] if i in known], n["council"]["chair_bound"])
+        if r["status"] == "rated":
+            score, held = _guarded(key, b.get("score", r.get("score", r["median"])), found or {})
+            if held:
+                b["score"] = score  # the data guard wins over the council's range: a council that drifted can't hold a settled score down
+                b["bound"] = held
+                log.append({"subject": council.subject_of(key[0], key[1]), "reason": held})
+        scores.append({**r, **b, "why": c["why"],
                        "why_flag": "restates the result" if r["status"] == "rated" and restates(c["why"]) else None})
     out = {"scores": scores,
            "drivers": {d["driver"]: {**{k: d[k] for k in ("paragraph", "car_potential", "on_course_result", "luck_removed", "mistakes")},

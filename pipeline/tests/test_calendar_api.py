@@ -77,6 +77,8 @@ def env(tmp_path):
         sleep=clock.sleep,
         fastf1=FakeFastF1(),
         commands={"uv": ["uv"], "claude": research_cli(tmp_path), "opencode": ["opencode"]},
+        milestones=False,  # no recorded Jolpica history; milestones.py has its own tests
+        retriever="ai",  # the recorded Retriever calls; the code retriever has its own tests (test_evidence)
     )
     return config, transport, clock
 

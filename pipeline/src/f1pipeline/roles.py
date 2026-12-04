@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "ai-roles.yaml"
-ROLES = ("research", "season_research", "retriever", "council_member", "chair", "writer")
+ROLES = ("research", "research_facts", "season_research", "retriever", "council_member", "chair", "writer", "verifier", "judge")
 SCHEMA_MODES = ("flag", "prompt")
 OUTPUTS = ("claude_json", "gemini_json", "codex_file", "opencode_events")
 PLACEHOLDERS = ("model", "effort", "schema", "schema_file", "tools", "allowed_tools", "mcp_config", "opencode_config", "output_file", "prompt")

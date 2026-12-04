@@ -1,6 +1,6 @@
 """Role runner: run an agent (prompt, output schema, tools) as one AI role and get validated JSON back.
 
-Each role (research, season_research, retriever, council_member, chair, writer) is a command line in `ai-roles.yaml`
+Each role (research, research_facts, season_research, retriever, council_member, chair, writer) is a command line in `ai-roles.yaml`
 (spec: "AI role config"; see `roles.py`): `call` renders the agent's role into argv, runs it, reads the answer the
 role's way and validates it. Every call is logged to `llm_calls`; each role has its own concurrency limit and time budget.
 """

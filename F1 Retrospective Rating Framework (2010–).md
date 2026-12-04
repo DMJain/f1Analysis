@@ -80,7 +80,7 @@ Gap to pole alone misleads, because a car can be set up for qualifying or for th
 | Tyre degradation rate | Whether pace was sustainable |
 | Teammate deltas | Driver vs car |
 
-**Pace corrections:** fuel effect set per track (≈0.03s per kg is a common rule of thumb, approximate), plus tyre age and track evolution. Clean air = more than \~2s behind the car ahead. Starting values, to tune in the pilot: race fuel load 100 kg, burnt evenly over the race; a pace signal needs at least 5 clean laps, otherwise it is unknown; a gap of 2 or more ranks between qualifying and race pace sets the setup bias flag.
+**Pace corrections:** fuel effect set per track (≈0.03s per kg is a common rule of thumb, approximate), plus tyre age and track evolution. Clean air = more than \~2s behind the car ahead. Starting values, to tune in the pilot: race fuel load 100 kg, burnt evenly over the race; a pace signal needs at least 5 clean laps, otherwise it is unknown; a gap of 2 or more ranks between qualifying and race pace sets the setup bias flag. Each lap is compared with the field's median on that same lap, so fuel load and track evolution cancel. A driver whose pace falls 2 s a lap or more behind their own earlier level from some lap to the end had a failure or damage: those laps are left out of the car's pace.
 
 **Setup bias flag:** compare the car's qualifying rank with its race-pace rank.
 
@@ -205,6 +205,8 @@ A category is rated only if it was relevant that weekend; otherwise it is N/A, n
 
 Fault is split as any percentage that adds up to 100% across those involved, in 10% steps (e.g. 60/40, 70/30, 85/15). How much a mistake weighs is roughly impact band × fault share × stakes. This guides the Execution judgment (§1); it is not subtracted from a starting point.
 
+Fault is for the driver's own driving and conduct only. A car that fails scrutineering, a part or engine change and its grid penalty, a mechanical failure or a pit-wall error is the team's: the driver's share is 0, the session is judged on what they did on track, and the drive back from it is difficulty in their favour. A fight the stewards take no action on is not a mistake unless a source shows the driver erred.
+
 Every fault split names its source (stewards' wording, a driver's admission, footage, timing). Without one it is marked low confidence.
 
 ### 5.1 Deciding the split
@@ -218,6 +220,8 @@ Every fault split names its source (stewards' wording, a driver's admission, foo
 | Chain effect | If A's error provoked B's error, A takes the larger share, but B keeps a share for their own misjudgement |
 
 Stewards' verdicts are an input, not the answer (§8). A self-inflicted solo error is 100% on that driver.
+
+A split no source states, or one the team disputes (it blames the car), is low confidence: the mistake counts at half its band.
 
 ### 5.2 Impact bands (weight at 100% fault)
 
@@ -238,7 +242,7 @@ Stewards' verdicts are an input, not the answer (§8). A self-inflicted solo err
 
 ## 6. Team categories
 
-Per race, a team is rated on execution against the Benchmark Team. Raw car pace is mostly a season-level grade.
+Per race, a team is rated on execution against the Benchmark Team, including what it made of its car: both cars home at or above the car's level is part of execution. Raw car pace is mostly a season-level grade, so a fast car alone earns nothing. A category whose call or owner is unknown moves the score neither way, and a rival's failure that promoted the team's cars is never charged against clean execution.
 
 | Category | Measures | Notes |
 | --- | --- | --- |
@@ -329,6 +333,7 @@ Reference drives for each band, drawn from the calibration races. A score should
 
 | Score | Anchor |
 | --- | --- |
+| 9.5–10 | A weekend set back by the team's or car's failure or penalty, won or taken far beyond the car's level by passing, with no error of consequence |
 | 9.5–10 | Clean pole-to-win in a title decider in a car that wasn't clearly fastest; a rain drive that beat the car by several places with no errors |
 | 9 | A win with no errors and a decisive part in the strategy, in a car that was not clearly fastest. Clean pole-to-win in the fastest car in a title decider (occasion included) |
 | 8.5–9 | Fastest car, pole, a clean lead lost to a failure. Held off a much faster car for 35–40 laps cleanly with the race on the line |

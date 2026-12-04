@@ -46,7 +46,7 @@ def test_the_evidence_stage_indexes_the_round_folder_and_the_retriever_builds_on
     assert (root / "framework.md").read_text(encoding="utf-8").startswith("# F1 Retrospective Rating Framework")
 
     calls = retriever_calls(ai)
-    assert 2 <= len(calls) <= 4  # a few parallel batches (spec: 2-4 calls)
+    assert 3 <= len(calls) <= 5  # parallel batches of at most two subjects (7 subjects: 4 calls)
     asked = [agent_input(x) for x in calls]
     assert sorted(s["subject"] for a in asked for s in a["subjects"]) == sorted([*SIX, *TEAMS, "race"])  # every subject once
     for call, a in zip(calls, asked):
@@ -158,13 +158,13 @@ def test_the_review_reads_a_runs_dossiers_ledgers_and_evidence_packs(env, ai):
     assert "claims" in got["season_dossier"]
 
 
-def test_a_full_grid_is_split_into_batches_of_at_most_three_subjects_all_run_at_once():
-    # the candidates are in the input (no tool turns), so a call's time is its answer: 37 subjects make 13 parallel calls
+def test_a_full_grid_is_split_into_batches_of_at_most_two_subjects_all_run_at_once():
+    # the candidates are in the input (no tool turns), so a call's time is its answer: 37 subjects make 19 parallel calls
     from f1pipeline.evidence import batches
     keys = [f"d{i}" for i in range(24)] + [f"team:t{i}" for i in range(12)] + ["race"]
     got = batches(keys)
-    assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 3 and len(got) == 13
-    assert len(batches(keys[:6])) == 3  # a small grid keeps a few batches (spec: 2-4 calls)
+    assert [s for b in got for s in b] == keys and max(len(b) for b in got) <= 2 and len(got) == 19
+    assert len(batches(keys[:6])) == 3
 
 
 def test_a_laps_fact_is_summarised_for_prompts_and_keeps_its_id():
@@ -175,3 +175,32 @@ def test_a_laps_fact_is_summarised_for_prompts_and_keeps_its_id():
     assert got["id"] == "D073" and got["value"] == {"laps": 3, "positions_by_lap": "2 1 1", "best_s": 122.7, "middle_lap_s": 123.0}
     other = {"id": "D001", "kind": "grid", "value": {"grid": 3}}
     assert compact(other) is other
+
+
+def test_the_code_retriever_routes_facts_ledger_claims_and_whole_sentences_by_subject():
+    from f1pipeline.evidence import code_items
+    sheet = {"facts": [
+        {"id": "D1", "kind": "car_potential", "session": None, "subject": "ferrari", "value": {}},
+        {"id": "D2", "kind": "teammate_gap", "session": None, "subject": "alonso", "value": {}},
+        {"id": "D3", "kind": "pit_stops", "session": "race", "subject": "race", "value": [{"driver": "alonso", "lap": 16, "stationary_or_total_s": 23.2}]},
+        {"id": "D4", "kind": "milestone", "session": "race", "subject": "alonso", "value": {"statement": "Alonso's 22nd F1 win."}}]}
+    research = {"incidents": [{"id": "I1", "drivers": ["alonso"], "what": "Hydraulics failure in practice"}], "luck": [], "calls": [], "stewarding": []}
+    claims = {"W1": {"id": "W1", "statement": "Alonso won on his Ferrari debut.", "subject": None}}
+    page = "URL: x\n\nAlonso passed Massa at the start of the race in turn one.\nAlonso in the\nwill go."
+    got = code_items({"subject": "alonso", "kind": "driver", "name": "Fernando Alonso", "team": "ferrari"}, sheet, research, claims, {"sources/a.txt": page})
+    assert got["car_potential"]["facts"] == ["D1"] and got["teammate"]["facts"] == ["D2"] and got["stops"]["facts"] == ["D3"]
+    assert got["role"]["facts"] == ["D4"] and got["role"]["claims"] == ["W1"]  # a debut claim: the driver's role and occasion
+    assert got["problems"]["ledger"] == ["I1"]  # a failure, not a contact
+    assert [q["text"] for q in got["start"]["quotes"]] == ["Alonso passed Massa at the start of the race in turn one."]  # whole sentences only
+    assert got["incidents"]["gap"] and not got["stops"]["gap"]
+
+
+def test_in_code_mode_a_whole_round_gets_its_packs_without_a_retriever_call(env, ai):
+    env[0].retriever = "code"
+    finish(ai)
+    with ran(env, Race(), pages=[AUTOSPORT]) as (c, _):
+        assert ok(c.get("/runs/1"))["status"] == "needs_review"
+    assert retriever_calls(ai) == []
+    packs = folder(env, "evidence.json")["packs"]
+    assert set(packs) >= set(SIX) | set(TEAMS) | {"race"} and {p["source"] for p in packs.values()} == {"code-retriever"}
+    assert all(len(p["items"]) == len(CHECKLIST[p["kind"]]) for p in packs.values())

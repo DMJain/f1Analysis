@@ -31,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from f1pipeline import datasheet, llm, source_gate, stages, weekend
 
 BATCHES = 3  # spec: "a few parallel batches" (2-4 calls)
-BATCH_MAX = 3  # subjects per call: no tool turns (candidates in the input), so time is the answer; live, 5 subjects wrote 16-24k tokens in 58-105 s
+BATCH_MAX = 2  # subjects per call: all calls run at once, so the stage takes its slowest call; live 2010 Bahrain, 3 subjects took 40-100 s, 1 took 36 s
 
 # §2.4 checklists; the race's follows the §7 categories and the §8 stewarding review (§2.4 has none for the race).
 CHECKLIST = {
@@ -180,12 +180,16 @@ def run(ctx, inputs: dict) -> dict:
              "manifest": {"file": "manifest.json", "sha256": hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()},
              "claims": [{k: c.get(k) for k in ("id", "statement", "kind", "tier", "subject")} for c in claims.values()],
              "sources": sources_text(ctx.folder, manifest)}
+    urls = {s["file"]: s["url"] for s in manifest["sources"]}
+    if getattr(ctx.config, "retriever", "code") == "code":  # the default: code routes the evidence, no model call
+        packs = {s: _pack(v, code_items(v, sheet, research, claims, asked["sources"]), "", sheet, research, claims, urls, source="code-retriever")
+                 for s, v in subjects.items()}
+        return {"manifest": manifest, "packs": packs, "log": log}
     candidates = {s: {**v, "facts": [compact(f) for f in facts_of(s, sheet)], "ledger": ledger_of(v, research)} for s, v in subjects.items()}
     agent = retriever()
     split = batches(list(subjects))
     with ThreadPoolExecutor(max_workers=len(split)) as pool:
         found = list(pool.map(lambda b: _batch(ctx, agent, {s: candidates[s] for s in b}, asked, known, log), split))
-    urls = {s["file"]: s["url"] for s in manifest["sources"]}
     packs = {}
     for got in found:
         for s, (items, why) in got.items():
@@ -296,7 +300,105 @@ def verify(out: dict, subjects: dict, known: dict, folder) -> tuple[dict, list[t
     return kept, errors
 
 
-def _pack(subject: dict, items: dict, why: str, sheet: dict, research: dict, claims: dict, urls: dict) -> dict:
+# --- the code retriever: the same packs in milliseconds -------------------------------------------------------------------
+# Facts and ledger entries go to checklist items by kind; claims and source sentences by the subject's name and the item's
+# words. Every pack also carries all of the subject's facts and ledger entries (below), so routing only orders the evidence.
+
+FACT_ITEMS = {
+    "driver": {"car_potential": ("car_potential",), "teammate": ("teammate_gap",), "qualifying_vs_grid": ("grid", "classification:qualifying",
+               "classification:sprint_qualifying", "classification:sprint"), "start": ("laps", "stints"), "stops": ("pit_stop", "pit_passage", "stints", "pit_stops"),
+               "luck": ("what_if",), "passes": ("laps", "classification:race"), "role": ("milestone",), "green_flag_laps": ("green_flag_laps", "classification:race")},
+    "team": {"pace": ("car_potential", "milestone", "teammate_gap"), "strategy": ("stints", "what_if"), "pit_stops": ("pit_stop_guide", "pit_stop", "pit_stops"),
+             "reliability": ("reliability_guide",), "equal_treatment": ("teammate_gap",)},
+    "race": {"fight_for_win": ("what_if", "classification:race"), "battles": ("race_segments", "laps"), "strategy": ("pit_loss", "neutralisation", "neutralisations"),
+             "stakes": ("milestone",), "significance": ("milestone",)},
+}
+LEDGER_ITEMS = {"incidents": {"driver": "incidents", "team": "reliability", "race": "battles"}, "luck": {"driver": "luck", "team": "strategy", "race": "unpredictability"},
+                "calls": {"driver": "stops", "team": "strategy", "race": "strategy"}, "stewarding": {"driver": "incidents", "team": "strategy", "race": "stewarding"}}
+WORDS = {  # an item's words, for claims and source sentences (stems: "overtak" matches overtake, overtaking, overtaken)
+    "car_potential": "pace quick fast slow upgrade package downforce setup balance car", "teammate": "teammate team-mate",
+    "qualifying_vs_grid": "qualif grid pole penalty", "start": "start getaway first lap opening lap turn 1 lap 1",
+    "stops": "stop pit tyre tire strategy undercut overcut", "incidents": "collision contact crash spun spin hit penalty stewards investigat",
+    "luck": "luck fortune safety car retire", "problems": "failure engine hydraulic gearbox damage ill overheat brake practice reliab problem issue",
+    "passes": "pass overtak move", "role": "debut contract seat orders championship title points return", "green_flag_laps": "laps retire",
+    "pace": "pace quick fast slow upgrade package downforce", "strategy": "strategy stop tyre call pit", "pit_stops": "stop pit crew",
+    "reliability": "failure engine hydraulic gearbox reliab retire problem", "equal_treatment": "orders equal parts treatment",
+    "fight_for_win": "lead win led victory", "battles": "pass overtak battle fight", "unpredictability": "surprise unexpected",
+    "stakes": "championship title points", "significance": "first debut record histor milestone", "stewarding": "stewards penalty investigat",
+}
+QUOTES_PER_ITEM = 2
+
+
+def _names(subject: dict, sheet: dict) -> list[str]:
+    """Words that name a subject in text: a driver's surname, a team's name ("red bull"), nothing for the race."""
+    if subject["kind"] == "driver":
+        return [subject["name"].split()[-1].lower()]
+    if subject["kind"] == "team":
+        return [subject["name"].removesuffix("_racing").replace("_", " ").lower()]
+    return []
+
+
+def _hits(text: str, item: str) -> int:
+    """How many of the item's word stems start a word in the text ("ill" counts "illness", never "will")."""
+    low = text.lower()
+    return sum(bool(re.search(rf"\b{re.escape(w)}", low)) for w in WORDS.get(item, "").split())
+
+
+def _sentences(text: str) -> list[str]:
+    """Whole sentences of a page (after its header lines), whitespace normalised as `verify` compares quotes; headings and
+    fragments (under 8 words, or not ending a sentence) are left out."""
+    body = _norm(text.split("\n\n", 1)[-1])
+    return [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z\"'(])", body) if len(x.split()) >= 8 and len(x) <= QUOTE_MAX and x[-1] in ".!?\"'"]
+
+
+def code_items(subject: dict, sheet: dict, research: dict, claims: dict, sources: dict) -> dict:
+    """{item: {facts, ledger, claims, quotes, gap}} for one subject, routed by code."""
+    kind, s = subject["kind"], subject["subject"]
+    items = {k: {"facts": [], "ledger": [], "claims": [], "quotes": [], "gap": None} for k in CHECKLIST[kind]}
+    own = facts_of(s, sheet)
+    if kind == "driver":  # the team's car potential is the driver's too
+        own += [f for f in datasheet.find(sheet, "car_potential", subject=subject["team"])]
+    elif kind == "team":  # its drivers' stops, stints and teammate gaps
+        own += [f for d in subject["drivers"] for f in datasheet.find(sheet, subject=d) if f["kind"] in ("pit_stop", "stints", "teammate_gap")]
+    drivers = {s} if kind == "driver" else set(subject.get("drivers", []))
+    if drivers:  # race-level lists research filled (2010: every stop in one pit_stops fact) that name this subject's drivers
+        own += [f for f in datasheet.find(sheet, subject="race") if isinstance(f["value"], list)
+                and any(isinstance(x, dict) and x.get("driver") in drivers for x in f["value"])]
+    for item, kinds in FACT_ITEMS[kind].items():
+        for f in own:
+            if f["kind"] in kinds or f"{f['kind']}:{f.get('session')}" in kinds:
+                items[item]["facts"].append(f["id"])
+    for k in LEDGERS:
+        for e in research[k]:
+            if named(subject, e) and (kind != "race" or k in ("incidents", "stewarding", "calls")):
+                item = LEDGER_ITEMS[k][kind]
+                if k == "incidents" and kind == "driver" and _hits(e.get("what", ""), "problems") > _hits(e.get("what", ""), "incidents"):
+                    item = "problems"  # a failure, not a contact
+                items[item]["ledger"].append(e["id"])
+    names = _names(subject, sheet)
+    mine = lambda text, about: about == s.removeprefix("team:") or (kind == "race" and about in (None, "race")) or any(n in text.lower() for n in names)
+    best = lambda text: max(CHECKLIST[kind], key=lambda k: _hits(text, k))  # ties: the first item in checklist order
+    fallback = {"driver": "role", "team": "pace", "race": "significance"}[kind]
+    for c in claims.values():
+        if mine(c["statement"], c.get("subject")):
+            item = best(c["statement"])
+            items[item if _hits(c["statement"], item) else fallback]["claims"].append(c["id"])
+    for file, text in sources.items():
+        if not names and kind != "race":
+            continue
+        for sentence in _sentences(text):
+            if names and not any(n in sentence.lower() for n in names):
+                continue
+            item = best(sentence)
+            if _hits(sentence, item) and len(items[item]["quotes"]) < QUOTES_PER_ITEM:
+                items[item]["quotes"].append({"file": file, "text": sentence})
+    for v in items.values():
+        if not any(v[k] for k in ("facts", "ledger", "claims", "quotes")):
+            v["gap"] = "nothing in the data sheet, the ledgers, the dossiers or the source pages bears on this"
+    return items
+
+
+def _pack(subject: dict, items: dict, why: str, sheet: dict, research: dict, claims: dict, urls: dict, source: str | None = None) -> dict:
     s, kind = subject["subject"], subject["kind"]
     out = []
     for key, question in CHECKLIST[kind].items():
@@ -308,7 +410,7 @@ def _pack(subject: dict, items: dict, why: str, sheet: dict, research: dict, cla
     dns = subject.get("did_not_start", False)
     return {"subject": s, "kind": kind, "name": subject["name"], "team": subject.get("team"), "did_not_start": dns,
             "note": "Did not start the race: no race laps to judge." if dns else None,
-            "source": "code" if why == FAILED else "retriever",
+            "source": source or ("code" if why == FAILED else "retriever"),
             "items": out, "facts": facts, "ledger": ledger}
 
 

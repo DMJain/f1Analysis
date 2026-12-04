@@ -185,7 +185,24 @@ def _race_pace(n, race, drivers, unknown):
             except StatisticsError:
                 field_deg[c] = None
     evo_fix = lambda lap, t: t - (evo or 0) * (lap - 1)
-    corrected = {d: [(c, evo_fix(lap, t) - (field_deg.get(c) or 0) * ((life or 1) - 1)) for lap, t, c, life in xs] for d, xs in clean.items()}
+    with_lap = {d: [(lap, c, evo_fix(lap, t) - (field_deg.get(c) or 0) * ((life or 1) - 1)) for lap, t, c, life in xs] for d, xs in clean.items()}
+    # Each lap against the field's median on that same lap: fuel load and track evolution are the same for everyone on a
+    # lap, so they cancel instead of being modelled (a modelled slope favoured whoever had clean air late, on less fuel).
+    def vs_field(laps_by_driver):
+        on_lap = {}
+        for xs in laps_by_driver.values():
+            for lap, _, t in xs:
+                on_lap.setdefault(lap, []).append(t)
+        ref = {lap: median(ts) for lap, ts in on_lap.items() if len(ts) >= 3}
+        return {d: [(lap, c, t - ref[lap]) for lap, c, t in xs if lap in ref] for d, xs in laps_by_driver.items()}
+    resid = vs_field(with_lap)
+    off_c = {c: median(r for xs in resid.values() for _, cc, r in xs if cc == c) for c in {c for xs in resid.values() for _, c, _ in xs}}
+    # Not in a race run partly on wet tyres: a drying track moves gaps by seconds a lap with nothing broken.
+    slow_from = {} if any(c in WET for c in off_c) else {
+        d: k for d, xs in resid.items() if (k := _slowed_from([(lap, r - off_c[c]) for lap, c, r in xs], p))}
+    with_lap = {d: [x for x in xs if d not in slow_from or x[0] < slow_from[d]] for d, xs in with_lap.items()}
+    resid = vs_field(with_lap)  # again without the slowed laps, so a broken car doesn't move the field's reference
+    corrected = {d: [(c, t) for _, c, t in xs] for d, xs in with_lap.items()}
     by_compound = {d: {} for d in drivers}
     for d, xs in corrected.items():
         for c in {c for c, _ in xs}:
@@ -196,10 +213,12 @@ def _race_pace(n, race, drivers, unknown):
     for c in {c for v in by_compound.values() for c in v}:
         ts = [t for xs in corrected.values() for cc, t in xs if (cc or "unknown") == c]
         field[c] = median(ts)
+    field_r = {c: median(r for xs in resid.values() for _, cc, r in xs if (cc or "unknown") == c) for c in field}
     out = {}
     for d in drivers:
         comp = by_compound[d]
-        deltas = [(v["median_s"] - field[c], v["laps"]) for c, v in comp.items()]
+        deltas = [(median(r for _, cc, r in resid[d] if (cc or "unknown") == c) - field_r[c], v["laps"]) for c, v in comp.items()
+                  if any((cc or "unknown") == c for _, cc, _ in resid[d])]
         degr = {}
         for c in comp:
             xs = [(life, evo_fix(lap, t)) for lap, t, cc, life in clean[d] if cc == c and life is not None]
@@ -209,6 +228,7 @@ def _race_pace(n, race, drivers, unknown):
                 degr[c] = None
         out[d] = {
             "clean_laps": len(clean[d]),
+            "slow_from_lap": slow_from.get(d),  # laps from here left out: a sustained slowdown (a failure or damage) is not the car's pace
             "by_compound": comp if race["has_tyres"] else None,
             "delta_to_field_s": _r(sum(x * w for x, w in deltas) / sum(w for _, w in deltas)) if deltas else None,
             "degradation_s_per_lap": degr if race["has_tyres"] else None,
@@ -218,6 +238,19 @@ def _race_pace(n, race, drivers, unknown):
                  "field_median_s": {c: _r(v) for c, v in field.items()}, "wet_compounds": wet,
                  "fuel": {"start_kg": p["race_fuel_kg"], "s_per_kg": p["fuel_effect_s_per_kg"]},
                  "segments": race["segments"], "neutralised_laps_known": race["status"] is not None}
+
+
+def _slowed_from(laps, p):
+    """First lap of a slowdown lasting to the end of the driver's laps: [(lap, pace vs field)] whose median after the lap is
+    at least pace.car_problem_step_s slower than before it, with min_clean_laps each side; the biggest such step, else None."""
+    laps, m = sorted(laps), p["min_clean_laps"]
+    best = None
+    for i in range(m, len(laps) - m + 1):
+        after, before = [r for _, r in laps[i:]], [r for _, r in laps[:i]]
+        step = mean(after) - mean(before)  # the mean finds the lap itself; the median keeps one odd lap from making a step
+        if min(step, median(after) - median(before)) >= p["car_problem_step_s"] and (best is None or step > best[0]):
+            best = (step, laps[i][0])
+    return best and best[1]
 
 
 def _fit2(xs, ys, zs):
