@@ -180,7 +180,7 @@ export default async function RoundReview({ params, searchParams }: {
                 : stewarding === null ? <Empty>No stewarding review: not in this run.</Empty> : <StewardingTab review={stewarding} />)}
               {tab === "ledgers" && research?.weekend && <Ledgers weekend={research.weekend} />}
               {tab === "dossiers" && research && <Dossiers research={research} />}
-              {tab === "writing" && writing && <WritingTab writing={writing} />}
+              {tab === "writing" && writing && <WritingTab run={run.id} writing={writing} />}
               {tab === "checks" && writing && <ChecksTab writing={writing} />}
               {tab === "events" && (events === null ? <Empty>No event log: not in this run.</Empty> : (
                 <div className={css.stack}>

@@ -46,9 +46,9 @@ def test_feedback_on_one_driver_reruns_only_that_drivers_council_calls_and_chair
     chair = [x for x in again if CHAIR in x["stdin"]]
     assert [CHAIR_DRIVERS in x["stdin"] for x in chair] == [True]  # no round verdicts call: teams, race and headline are copied
     assert agent_input(chair[0])["drivers"] == ["verstappen"] and agent_input(chair[0])["owner_feedback"] == [NOTE]
-    assert sorted(WRITER_ARTICLE in x["stdin"] for x in again if WRITER in x["stdin"]) == [False, True]  # the Writer tells it again
+    assert sorted(WRITER_ARTICLE in x["stdin"] for x in again if WRITER in x["stdin"]) == [False, False, True]  # the Writer tells it again
     assert not any(RETRIEVER in x["stdin"] or RESEARCH in x["stdin"] for x in again)
-    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "outlier_recheck": 1, "chair": 1, "writer": 1, "checks": 1, "save": 1}  # the data sheet is copied
+    assert {s["name"]: s["attempts"] for s in run["stages"]} == {"season_dossier": 1, "data_sheet": 0, "weekend_research": 0, "evidence": 0, "council": 1, "outlier_recheck": 1, "chair": 1, "story_editor": 1, "writer": 1, "checks": 1, "save": 1}  # the data sheet is copied
     assert [(f["run_id"], f["on_run_id"], f["subject"], f["session"], f["text"]) for f in history] == [(run["id"], 1, "verstappen", "weekend", NOTE)]
     changed = {(r["subject"], r["session"]) for r in compare["rows"] if r["changed"]}
     assert changed == {("verstappen", s) for s in ("qualifying", "race", "weekend")}  # every other driver, team and the race unchanged

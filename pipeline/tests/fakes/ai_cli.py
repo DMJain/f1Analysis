@@ -231,22 +231,38 @@ def retriever(*packs) -> dict:
 WRITER = "You are the Writer"
 WRITER_STORY = f"{WRITER}, writing the race story"
 WRITER_ARTICLE = f"{WRITER}, writing the long-form article"
+WRITER_SHORTS = f"{WRITER}, writing the short-form scripts"
 FIX = "code checked their numbers"  # the number check's correction call (to the Chair or the Writer)
 
 
-def story(text="Verstappen controlled the race from the front and the car did the rest.", drivers=None, teams=None, stewarding=None,
+def story(text="Verstappen controlled the race from the front and the car did the rest.", drivers=None,
           should="Every pit-wall call held up on the day.", missed=("The timing told a quieter story.",) * 3) -> dict:
     """The Writer's story reply: the race story, "what should have happened", a line per driver of either recorded grid
-    (drivers: {driver: line}), per team (teams: {team: line}), per stewarding decision ({R id: line}) and three missed lines."""
-    drivers, teams = drivers or {}, teams or {}
+    (drivers: {driver: line}; the code keeps those outside the brief's storylines) and three missed lines."""
+    drivers = drivers or {}
     return {"story": text, "should_have_happened": should,
-            "drivers": [{"driver": d, "line": drivers.get(d, f"{d.title()} got what the car had.")} for d in (*SIX, *TWO)],
-            "teams": [{"team": t, "line": teams.get(t, f"{t} ran a tidy weekend.")} for t in TEAMS],
-            "stewarding": [{"decision": k, "line": v} for k, v in (stewarding or {}).items()], "missed": list(missed)}
+            "others": [{"driver": d, "line": drivers.get(d, f"{d.title()} got what the car had.")} for d in (*SIX, *TWO)], "missed": list(missed)}
+
+
+EDITOR, AUDIENCE, CRITIC = "You are the story editor", "You are the audience researcher", "You are the script editor"
+
+
+def brief(drivers=(), title="The champion and the field", others=()) -> dict:
+    """The story editor's reply: one storyline of these drivers (default none: the code puts everyone in `others`)."""
+    return {"storylines": [{"title": title, "drivers": list(drivers), "teams": [], "wanted": "A win.", "obstacle": "The field.",
+                            "outcome": "Done.", "why_it_mattered": "Points."}], "others": [{"driver": d, "sentence": s} for d, s in others]}
+
+
+def critique(story=(), article=(), shorts=()) -> dict:
+    return {"story": list(story), "article": list(article), "shorts": list(shorts)}
 
 
 def article(text="## The race\n\nVerstappen led every lap and the car did the rest.") -> dict:
     return {"article": text}
+
+
+def shorts(line="Vettel led, then the car had other plans.") -> dict:
+    return {"shorts": [{"headline": "Heartbreak", "line": line}]}
 
 
 def fix(*texts) -> dict:
@@ -259,8 +275,12 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(STORY, claude_result({"stories": []}))  # first: these three name the grid too
     ai.reply(VERIFIER, claude_result({"fixes": []}))
     ai.reply(JUDGE, claude_result({"objections": []}))
+    ai.reply(AUDIENCE, claude_result({"claims": []}))
+    ai.reply(EDITOR, claude_result(brief()))
+    ai.reply(CRITIC, claude_result(critique()))  # no notes: no rewrites
     ai.reply(WRITER_STORY, claude_result(story()))  # first: the Writer's input names the grid and the round too
     ai.reply(WRITER_ARTICLE, claude_result(article()))
+    ai.reply(WRITER_SHORTS, claude_result(shorts()))
     ai.reply(FIX, claude_result(fix()))  # no correction: what still fails is removed
     ai.reply(SEASON, claude_result(season()))
     ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers()))  # before the council defaults: the Chair's input names the grid too

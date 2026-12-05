@@ -72,13 +72,16 @@ def gather(fetcher, season: int, rnd: int, results: list[dict], previous: dict |
     by_pos = {r["position"]: r for r in results}
     winner, second = by_pos.get(1), by_pos.get(2)
     out = {"season": season, "round": rnd, "previous": {"season": (previous or {}).get("season"), "round": (previous or {}).get("round"), "teams": prev_team},
-           "careers": {}, "spells": {}, "teams_back": {}, "winner_spell": None, "driver_wins": [], "team_wins": [], "team_seconds": [], "titles": []}
+           "careers": {}, "champions": {}, "spells": {}, "teams_back": {}, "winner_spell": None, "driver_wins": [], "team_wins": [], "team_seconds": [], "titles": []}
     if not prev:  # no earlier race known: nothing to compare with
         return out
     for r in results:
         d, team = r["driver_id"], r["constructor_id"]
         if d not in prev_team:  # a debut or a return: the driver's last race before, if any
             out["careers"][d] = last_before(fetcher, f"drivers/{d}", season, rnd)
+            # a returning champion: only a past winner can be one, so most returns cost one call
+            if out["careers"][d] and _wins(fetcher, f"drivers/{d}") and (titles := _titles_before(fetcher, d, season)):
+                out["champions"][d] = titles
         elif prev_team[d] != team:  # a team change: a return to an old team?
             out["spells"][d] = last_before(fetcher, f"drivers/{d}/constructors/{team}", season, rnd)
     for team in dict.fromkeys(r["constructor_id"] for r in results):
@@ -110,7 +113,7 @@ def gather(fetcher, season: int, rnd: int, results: list[dict], previous: dict |
 
 
 def _name(team: str) -> str:
-    return team.replace("_", " ").title().replace("Bmw", "BMW").replace("Hrt", "HRT")
+    return team.replace("_", " ").title().replace("Bmw", "BMW").replace("Hrt", "HRT").replace("Mclaren", "McLaren")
 
 
 def _s(name: str) -> str:
@@ -140,6 +143,8 @@ def statements(h: dict, results: list[dict]) -> list[dict]:
                 text = f"{_s(names[d])} first race since {at(last)}, now for {tn(team)}."
             else:
                 text = f"{_s(names[d])} first race since {at(last)}, for {tn(team)} again."
+            if titles := h.get("champions", {}).get(d):
+                text += f" {names[d]} came back with {titles} world title{'s' if titles > 1 else ''}."
             out.append({"subject": d, "statement": text})
         elif d in h["spells"]:
             last, was = h["spells"][d], tn(prev["teams"][d])

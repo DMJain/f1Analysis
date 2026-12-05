@@ -23,7 +23,7 @@ SCHEMA = {
     "scale.min": ("§9", "number"),
     "scale.max": ("§9", "number"),
     "scale.step": ("§9", "number"),
-    **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save")},
+    **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "story_editor", "writer", "checks", "save")},
     "loaded_words": ("spec: Checks (wording check)", "strings"),
     **{f"council.{k}": ("spec: Aggregation", "number") for k in ("outlier_distance", "big_split", "chair_bound", "occasion_max", "min_members")},
     "ceiling_caps.at": ("§9", "number"),

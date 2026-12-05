@@ -39,7 +39,7 @@ def test_a_chair_score_a_point_above_the_councils_maximum_is_clamped_to_the_boun
     with ran(env, Race()) as (c, _):
         drivers = by_driver(c)
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]][-5:] == ["outlier_recheck", "chair", "writer", "checks", "save"]
+    assert [s["name"] for s in run["stages"]][-6:] == ["outlier_recheck", "chair", "story_editor", "writer", "checks", "save"]
     v = weekend(drivers, "verstappen")
     assert v["score"] == 9  # a fact ID lets it go a point beyond the council's 7-8, no further
     assert "clamped" in v["breakdown"]["bound"] and v["breakdown"]["chair_score"] == 9.5

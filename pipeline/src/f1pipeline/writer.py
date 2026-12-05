@@ -1,29 +1,30 @@
 """The Writer: the race story, the video script and the long-form article from the Chair's verdicts (spec: Writer; stories
 64-68; ADR 0004), and the evidence file, built by code.
 
-The Writer (role writer, Haiku) runs in the round folder with file tools only and reads chair.json, voice.md and the
-evidence packs. It adds no facts: the checks stage after it tests every number it wrote against the data sheet. Two calls in
-parallel: the story (the race story, "what should have happened", a line per driver, team and stewarding decision, and three
-things a casual viewer missed) and the article. The video script is assembled by code from those parts and the Chair's
-verdicts (`script`), drivers in finishing order, after the checks have corrected the texts.
+The Writer (role writer) runs in the round folder with file tools only and reads chair.json, voice.md and the evidence
+packs, and writes from the story editor's brief (story_editor.py). It adds no facts: the checks stage tests every number it
+wrote. Draft, critique, rewrite: the story, the article and the short-form scripts are drafted in parallel, one critique reads
+all three, and each part with notes is rewritten. The video script is assembled by code from those parts and the Chair's
+verdicts (`script`), scores grouped by storyline, after the checks have corrected the texts.
 
 The evidence file is every claim of the Chair and the council with its sources: each fact ID resolved to its data-sheet fact,
 each ledger or dossier ID to its entry (with URLs). Code builds it from their references; the AI never writes it.
 
 Stage output (writer.json in the round folder):
-  {story, should_have_happened, drivers: [{driver, line}], teams: [{team, line}], stewarding: [{decision, line}],
-   missed: [3 lines], article, order: [driver ids, finishing order],
+  {story, should_have_happened, others: [{driver, line}], storylines: [{title, drivers, teams}], missed: [3 lines], article, shorts: [{headline, line}], order: [driver ids, finishing order],
    evidence_file: [{claim, by: "chair" | "council:<member>", path | subject, sources: [{id, ...the fact or entry} | {id, missing: true}]}],
    log: [{part, reason}]}
 """
 
 import re
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 from f1pipeline import council, llm, weekend
+from f1pipeline import milestones as milestones_module  # `milestones` below is the sheet's
 
-ID = re.compile(r"\b[DWSILCR]\d{3}\b")  # data-sheet facts, weekend and season dossier claims, ledger entries
-STORY_WORDS, ARTICLE_WORDS = (300, 500), (2000, 3000)
+ID = re.compile(r"\b[DWSILCRKN]\d{3}\b")  # data-sheet facts, dossier claims, ledger entries, stakes (K) and audience claims (N)
+STORY_WORDS, ARTICLE_WORDS, SHORT_WORDS = (300, 500), (2000, 3000), (60, 100)
 
 INTRO = """You are the Writer, writing the {part} for one Formula 1 round, reviewed retrospectively.
 
@@ -32,30 +33,78 @@ and why, the paragraphs, the team and race verdicts, the stewarding verdicts, th
 casual viewer missed and the headline. Read it, voice.md (the owner's voice: write in it) and the evidence packs
 (manifest.json, packs/) with your file tools (Read, Grep, Glob); you have no web access.
 
-Write like a fan telling a friend about the race, not a report: start with what the weekend meant (a debut, a comeback, a
-milestone, the title: `milestones` in your input are settled by code from the results history, so use them as written),
-then how it was won and lost. Lead with the winner and
-the story people remember; luck and failures are part of it, never the opening. Vary the sentences, use drivers' names
-(never "they" for one driver), give opinions the verdicts back up, and skip lists of positions and numbers that say nothing.
+Write like a funny, well-informed fan telling a friend about the race, not a report. voice.md has an edited piece: that is
+the standard to match. Its raw transcript shows how the owner talks and what they care about, not how to structure anything.
 
-Add no facts. Every claim, number, position, lap, gap and time must come from chair.json or the evidence as written there;
+The brief: `brief` in your input is the story editor's choice for this round. Its storylines (wanted, obstacle, outcome,
+why it mattered) are what you are telling, the first one the spine. Pick no other angles. `stakes` and `audience` say why
+anyone cared: the standings, how the season ended, what people expected and how the race was received. Use them to make a
+result matter, and use `milestones` (settled by code from the results history) as written. Never list them as a roll call.
+
+Hook: open on one concrete moment, contrast or stake that is true (a champion back, a leader's car failing), then explain.
+No greeting, no "let's start with", no "there was a lot going on". The ending must deliver what the hook promised.
+
+Connect: tell it as cause and effect ("so", "but", "which meant"), one thread running into the next. End a section on the
+question the next one answers. Return to the opening image at the end. Never move on with "other than that", "the other
+thing", "one more thing" or "in the midfield".
+
+Humour: dry wit and playful comparisons from what actually happened, about one a section, aimed at cars, calls and luck.
+Never invent a quote, thought, radio message or event for a joke, and never joke about injury.
+
+Use drivers' names. Never "they", "their" or "them" for one driver: use the pronoun the evidence and voice.md use ("he" for a
+male driver).
+
+Sound human: vary sentence length; no "not X but Y", no forced groups of three, no tidy one-line morals, no "that said",
+"to be fair" more than once, no dashes as punctuation. Never mention the Chair, the council, the Benchmark, scores being "split" or the
+data sheet.
+
+Add no facts. Every claim, number, position, lap, gap and time must come from chair.json, the evidence, the dossiers or your input as written there;
 code checks every number against the data sheet and removes what doesn't match. Never change a verdict or a score. No loaded
 words ("robbed", "gifted", "choked"): say what happened and who owned it.
 
 """
 
 STORY = """Write:
-- story: the race story, {lo} to {hi} words in the owner's spoken voice. It opens the video.
-- should_have_happened: the Benchmark's moments (chair.json benchmark) told for the video: lap, who, the better call, the cost.
-- drivers: one spoken line for every driver in `order` (finishing order), from their Chair verdict.
-- teams: one line for every team in `teams`, from its Chair verdict.
-- stewarding: one line for every decision in `stewarding` (by its R id), giving the Chair's verdict.
+- story: the race story, {lo} to {hi} words in the owner's spoken voice. It opens the long video: the first three sentences are
+  the hook, the open question it raises and what is at stake, never announced ("here is what you'll learn"). Tell the brief's
+  storylines, weaving them as cause and effect rather than one block after another, and say in passing why each driver in
+  them did well or badly: their scores are on screen, so don't read them out. Ask the viewer for one thing at most, at the end.
+- should_have_happened: a short spoken passage on the two or three Benchmark moments (chair.json benchmark) that changed the
+  result or touch a storyline, never all of them: lap, who, the better call, the cost, told as one thread, not a list.
+- others: one short spoken line for every driver in `brief.others`, from their Chair verdict.
 - missed: the three things a casual viewer missed (chair.json missed), one line each.
 """
 
-ARTICLE = """Write article: a long-form review of about {lo} to {hi} words for Substack, in the owner's voice, in Markdown with
-section headings: the story of the race, the drivers, the teams, the stewarding, what should have happened and what a casual
-viewer missed.
+ARTICLE = """Write article: a long-form review of {lo} to {hi} words (a hard limit) for Substack, in the owner's voice, in Markdown.
+Open with the hook, no heading above it. Headings are specific and playful, never "The drivers" or "The teams". Cover the
+story of the race, the drivers, the teams, the stewarding (one line if there was none), what should have happened and what a
+casual viewer missed. Build it on the brief's storylines, not one block per driver or team: a driver in a storyline is told
+there, one in `brief.others` gets a sentence. Each section adds something new; never retell a moment already told. End on the season ahead, from the
+dossier or the verdicts, with no predictions presented as fact.
+"""
+
+SHORTS = """Write shorts: three to five scripts for vertical videos (Shorts, Reels), each about {lo} to {hi} spoken words, in the
+owner's voice. Each is one idea that makes sense alone to someone who missed the race: a first sentence that stops the
+scroll, one turn, a clean payoff that loops back to the first line. No greeting, no "in this video", at most a five-word
+call to action. Each comes from a different storyline of the brief (one may be the thing everyone missed).
+For each give headline (the on-screen text, under eight words, worded differently from the first spoken sentence) and line
+(the spoken script).
+"""
+
+
+CRITIC = """You are the script editor of a Formula 1 review. Read voice.md (the edited piece is the standard) and chair.json
+in your working directory. Your input has the brief the Writer wrote from and its drafts of the story, article and shorts.
+
+Be a demanding editor. For each part, give the few changes that would most improve it, most important first, each naming
+the sentence and what to do instead: a weak or announced opening; a storyline whose want, obstacle, outcome or stake is
+missing; a list or roll call where a story should be; events retold; flat or forced jokes; sentences that sound written by
+a machine or a report; an ending that doesn't answer the hook; claims the brief or verdicts don't support. Never ask for a
+new fact or a changed verdict. An empty list for a part that needs nothing.
+"""
+
+REWRITE = """
+This is the rewrite. `draft` is your earlier answer and `notes` is your editor's. Fix what the notes name, keep what works,
+and return the whole answer again in the same shape. The rules above still apply.
 """
 
 
@@ -67,9 +116,8 @@ TEXT = {"type": "string", "minLength": 1}
 
 
 def story_agent() -> llm.Agent:
-    line = lambda key: {"type": "array", "items": _obj({key: {"type": "string"}, "line": TEXT})}
-    schema = _obj({"story": TEXT, "should_have_happened": TEXT, "drivers": line("driver"), "teams": line("team"), "stewarding": line("decision"),
-                   "missed": {"type": "array", "items": TEXT}})
+    others = {"type": "array", "items": _obj({"driver": {"type": "string"}, "line": TEXT})}
+    schema = _obj({"story": TEXT, "should_have_happened": TEXT, "others": others, "missed": {"type": "array", "items": TEXT}})
     return llm.Agent(name="writer", prompt=INTRO.format(part="race story and video script lines") + STORY.format(lo=STORY_WORDS[0], hi=STORY_WORDS[1]),
                      schema=schema, role="writer")
 
@@ -79,6 +127,47 @@ def article_agent() -> llm.Agent:
                      schema=_obj({"article": TEXT}), role="writer")
 
 
+def shorts_agent() -> llm.Agent:
+    return llm.Agent(name="writer", prompt=INTRO.format(part="short-form scripts") + SHORTS.format(lo=SHORT_WORDS[0], hi=SHORT_WORDS[1]),
+                     schema=_obj({"shorts": {"type": "array", "items": _obj({"headline": TEXT, "line": TEXT})}}), role="writer")
+
+
+def critic_agent() -> llm.Agent:
+    notes = {"type": "array", "items": TEXT}
+    return llm.Agent(name="writer", prompt=CRITIC, schema=_obj({"story": notes, "article": notes, "shorts": notes}), role="writer")
+
+
+def milestones(sheet: dict) -> list[dict]:
+    return [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]
+
+
+def draft_and_rewrite(ctx, asked: dict, log: list[dict]) -> dict:
+    """{part: the Writer's answer}: drafts in parallel, one critique of all three, then a rewrite of each part with notes.
+    A failed critique or rewrite keeps the draft, logged: the loop only ever improves on a round that already has one."""
+    agents = {"story": story_agent(), "article": article_agent(), "shorts": shorts_agent()}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        drafts = dict(zip(agents, pool.map(lambda p: ctx.agent(agents[p], p, asked), agents)))
+    failed = lambda part, exc: log.append({"part": part, "reason": f"kept the draft: {type(exc).__name__}: {exc}"})
+    try:
+        notes = ctx.agent(critic_agent(), "critique", {"brief": asked["brief"], "voice": "voice.md", "drafts": drafts})
+    except (llm.CallFailed, llm.InvalidOutput) as exc:
+        failed("critique", exc)
+        return drafts
+
+    def rewrite(part):
+        if not notes[part]:
+            return drafts[part]
+        agent = replace(agents[part], prompt=agents[part].prompt + REWRITE)
+        try:
+            return ctx.agent(agent, f"{part}:rewrite", {**asked, "draft": drafts[part], "notes": notes[part]})
+        except (llm.CallFailed, llm.InvalidOutput) as exc:
+            failed(part, exc)
+            return drafts[part]
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(zip(agents, pool.map(rewrite, agents)))
+
+
 def order(sheet: dict) -> list[str]:
     """Drivers in the race's classified order; anyone without a race classification after them."""
     pos = {f["subject"]: f["value"]["position"] for f in sheet["facts"] if f["kind"] == "classification" and f["session"] == "race" and f["value"]}
@@ -86,27 +175,26 @@ def order(sheet: dict) -> list[str]:
 
 
 def run(ctx, inputs: dict) -> dict:
-    chair = inputs["chair"]
+    chair, edit = inputs["chair"], inputs["story_editor"]
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
     finish = order(sheet)
+    brief = {"storylines": edit["storylines"], "others": edit["others"]}
     asked = {"chair": {"file": "chair.json", "sha256": council.sha(chair)}, "voice": "voice.md", "evidence": {"manifest": "manifest.json"},
-             "headline": chair["headline"], "order": finish, "teams": sorted(chair["teams"]),
-             "stewarding": [v["decision"] for v in chair["stewarding"]],
-             "milestones": [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]}
-    calls = [(story_agent(), "story"), (article_agent(), "article")]
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        told, art = pool.map(lambda c: ctx.agent(c[0], c[1], asked), calls)
-    log = [{"part": part, "reason": f"{n} words, asked for {lo}-{hi}"} for part, text, (lo, hi) in
-           (("story", told["story"], STORY_WORDS), ("article", art["article"], ARTICLE_WORDS)) if not lo <= (n := len(text.split())) <= hi]
-    # only the subjects asked about, once each
-    lines = lambda part, key, want: list({x[key]: x for x in told[part] if x[key] in want}.values())
-    out = {"story": told["story"], "should_have_happened": told["should_have_happened"],
-           "drivers": lines("drivers", "driver", finish), "teams": lines("teams", "team", chair["teams"]),
-           "stewarding": lines("stewarding", "decision", asked["stewarding"]),
-           "missed": told["missed"][:3], "article": art["article"], "order": finish,
-           "evidence_file": evidence_file(chair, inputs["council"]["members"], sheet, inputs["weekend_research"], inputs["season_dossier"]),
-           "log": log}
-    return out
+             "season_opener": ctx.round == 1, "headline": chair["headline"], "order": finish, "brief": brief,
+             "stakes": edit["stakes"], "audience": edit["audience"], "milestones": milestones(sheet)}
+    log: list[dict] = []
+    got = draft_and_rewrite(ctx, asked, log)
+    told, art, short = got["story"], got["article"], got["shorts"]
+    log += [{"part": part, "reason": f"{n} words, asked for {lo}-{hi}"} for part, text, (lo, hi) in
+            (("story", told["story"], STORY_WORDS), ("article", art["article"], ARTICLE_WORDS)) if not lo <= (n := len(text.split())) <= hi]
+    rest = {x["driver"] for x in edit["others"]}
+    return {"story": told["story"], "should_have_happened": told["should_have_happened"],
+            "others": list({x["driver"]: x for x in told["others"] if x["driver"] in rest}.values()),  # only those asked about, once each
+            "storylines": [{k: s[k] for k in ("title", "drivers", "teams")} for s in edit["storylines"]],
+            "missed": told["missed"][:3], "article": art["article"], "shorts": short["shorts"][:5], "order": finish,
+            "evidence_file": evidence_file(chair, inputs["council"]["members"], sheet, inputs["weekend_research"], inputs["season_dossier"],
+                                           edit["stakes"] + edit["audience"]),
+            "log": log}
 
 
 # --- the prose in a Chair or Writer output -----------------------------------------------------------------------------
@@ -114,7 +202,7 @@ def run(ctx, inputs: dict) -> dict:
 # Keys whose string values are prose someone wrote (any string under "categories", and the Writer's missed lines, too).
 PROSE = {"why", "paragraph", "car_potential", "on_course_result", "luck_removed", "reason", "merits", "reasoning", "normal_procedure",
          "learned_later", "note", "what", "ideal", "cost", "point", "headline", "integrity_flag", "story", "should_have_happened", "line", "article"}
-SKIP = {"log", "precedents", "evidence_file", "order", "council", "first", "nr", "rechecks"}  # code's, research's or the members' text
+SKIP = {"log", "precedents", "evidence_file", "order", "storylines", "council", "first", "nr", "rechecks"}  # code's, research's or the members' text
 CONTEXT = ("driver", "team", "subject")  # keys naming who a text is about
 
 
@@ -151,9 +239,9 @@ def put(out, path: str, text: str) -> None:
 
 # --- the evidence file -------------------------------------------------------------------------------------------------
 
-def evidence_file(chair: dict, members: dict, sheet: dict, research: dict, season: dict) -> list[dict]:
+def evidence_file(chair: dict, members: dict, sheet: dict, research: dict, season: dict, brief: list[dict] = ()) -> list[dict]:
     """Every claim of the Chair and the council that cites something, with each cited ID resolved to its fact or entry."""
-    known = {f["id"]: f for f in sheet["facts"]}
+    known = {f["id"]: f for f in [*sheet["facts"], *brief]}
     for part in ("dossier", "incidents", "luck", "calls", "stewarding"):
         known |= {x["id"]: x for x in research.get(part) or []}
     known |= {x["id"]: x for x in (season or {}).get("claims") or []}
@@ -180,24 +268,34 @@ def evidence_file(chair: dict, members: dict, sheet: dict, research: dict, seaso
 # --- the video script --------------------------------------------------------------------------------------------------
 
 def script(chair: dict, written: dict, sheet: dict) -> str:
-    """The video script in Markdown: headline, race story, what should have happened, driver lines in finishing order, team
-    lines, stewarding verdicts, three things a casual viewer missed. A subject the Writer gave no line keeps the Chair's why."""
+    """The video script in Markdown: headline, race story, what should have happened, then the scores on screen grouped by
+    storyline (the story already told them), one spoken line for everyone else (the Chair's why if the Writer gave none),
+    team scores and stewarding verdicts on screen, three things a casual viewer missed."""
     final = {(r["kind"], r["subject"]): r for r in chair["scores"] if r["session"] in ("weekend", "race")}
     score = lambda key: (lambda r: "NR" if r is None or r["status"] != "rated" else f"{r['score']:g}")(final.get(key))
     why = lambda key: (final.get(key) or {}).get("why") or ""
-    said = {k: {x[key]: x["line"] for x in written[k]} for k, key in (("drivers", "driver"), ("teams", "team"), ("stewarding", "decision"))}
+    said = {x["driver"]: x["line"] for x in written["others"]}
     names = sheet["drivers"]
+    name = lambda d: names.get(d, {}).get("name", d)
+    team = milestones_module._name
+    card = lambda kind, ids, label: " · ".join(f"{label(x)} {score((kind, x))}" for x in ids if (kind, x) in final)
     md = [f"# {chair['headline'] or 'No headline'}", "", "## Race story", "", written["story"], "",
           "## What should have happened", "", written["should_have_happened"], ""]
-    md += [f"- Lap {b['lap']}, {b['who']}: {b['what']} Better: {b['ideal']} Cost: {b['cost']}" for b in chair["benchmark"]]
-    md += ["", "## Drivers (finishing order)", ""]
-    md += [f"{i}. **{names.get(d, {}).get('name', d)}** ({names.get(d, {}).get('team', '')}), {score(('driver', d))}: "
-           f"{said['drivers'].get(d) or why(('driver', d))}" for i, d in enumerate(written["order"], 1) if ("driver", d) in final]
-    md += ["", "## Teams", ""] + [f"- **{t}**, {score(('team', t))}: {said['teams'].get(t) or why(('team', t))}" for t in sorted(chair["teams"])]
-    md += ["", "## Stewarding verdicts", ""] + ([f"- {v['decision']}, {v['session']} lap {v['lap']} ({', '.join(v['drivers'])}): {v['what']}. "
-                                                f"Verdict: {v['verdict']}. {said['stewarding'].get(v['decision']) or v['reasoning']}"
-                                                for v in chair["stewarding"]] or ["No stewarding decisions."])
+    md += ["## Scores by storyline (on screen)"]
+    told = set()
+    for s in written["storylines"]:
+        told |= set(s["drivers"])
+        cards = [c for c in (card("driver", s["drivers"], name), card("team", s["teams"], team)) if c]
+        md += ["", f"### {s['title']}", "", " · ".join(cards)]
+    rest = [d for d in written["order"] if d not in told and ("driver", d) in final]
+    if rest:
+        md += ["", "## Everyone else", ""] + [f"- **{name(d)}** {score(('driver', d))}: {said.get(d) or why(('driver', d))}" for d in rest]
+    md += ["", "## Teams (on screen)", "", card("team", sorted(chair["teams"]), team)]
+    md += ["", "## Stewarding verdicts (on screen)", ""] + ([f"- {v['session']} lap {v['lap']} ({', '.join(v['drivers'])}): {v['what']}. Verdict: {v['verdict']}."
+                                                          for v in chair["stewarding"]] or ["No stewarding decisions."])
     md += ["", "## Three things you missed", ""] + [f"- {x}" for x in written["missed"]]
+    for i, x in enumerate(written.get("shorts") or [], 1):
+        md += ["", f"## Short {i}: {x['headline']}", "", x["line"]]
     return "\n".join(md) + "\n"
 
 

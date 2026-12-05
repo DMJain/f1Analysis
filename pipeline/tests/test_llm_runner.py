@@ -55,7 +55,7 @@ def agent_steps(run):
     return [s for s in run["steps"] if s["step"] not in ("fetch", "compute")]
 
 
-def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_strict_mcp_file_tools_prompt_on_stdin(ai, api, monkeypatch):
+def test_a_flag_role_on_the_claude_preset_runs_print_mode_sonnet_json_schema_strict_mcp_file_tools_prompt_on_stdin(ai, api, monkeypatch):
     _, claude, _ = ai
     claude.reply("", claude_result({"verdict": "racing incident"}))
     with_workflow(monkeypatch, lambda ctx: ctx.agent(WRITER, "lap 12", {"lap": 12}))
@@ -67,7 +67,7 @@ def test_a_flag_role_on_the_claude_preset_runs_print_mode_haiku_json_schema_stri
     assert agent_steps(run)[0]["status"] == "succeeded"
     [call] = claude.calls
     argv = call["argv"]
-    assert "-p" in argv and argv[argv.index("--model") + 1] == "haiku" and argv[argv.index("--effort") + 1] == "low"
+    assert "-p" in argv and argv[argv.index("--model") + 1] == "sonnet" and argv[argv.index("--effort") + 1] == "high"
     assert argv[argv.index("--setting-sources") + 1] == "project" and "--bare" not in argv  # fast start, subscription login kept
     assert argv[argv.index("--permission-mode") + 1] == "dontAsk" and "--no-session-persistence" in argv
     assert argv[argv.index("--output-format") + 1] == "json"
@@ -234,7 +234,7 @@ def test_every_call_is_logged_with_role_resolved_command_model_duration_and_star
     assert c["role"] == "council_member" and json.loads(c["command"]) == [*claude.command, *claude.calls[0]["argv"]]
     assert c["startup_ms"] == c["duration_ms"]  # the CLI reported no time of its own, so all of it was startup
     run = ok(api.get("/runs/1"))
-    assert run["roles"]["chair"]["model"] == "opus" and run["roles"]["writer"]["command"].startswith("claude -p --model haiku")
+    assert run["roles"]["chair"]["model"] == "opus" and run["roles"]["writer"]["command"].startswith("claude -p --model sonnet")
 
 
 def test_a_prompt_over_32k_characters_goes_through_stdin(ai, api, monkeypatch):

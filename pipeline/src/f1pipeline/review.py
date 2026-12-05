@@ -3,7 +3,8 @@
 - override: a new score (1-10) with a reason. The computed value stays in the breakdown (`review.computed`).
 - eye test: ±0.5 or ±1 with a reason on a rated score, after rounding, may pass the cap, clamped to 1-10.
 - edit: new text for one field (one_liner, paragraph; the race row's headline, which lives on the run and goes into the
-  season dossier's list of rounds); no re-run.
+  season dossier's list of rounds; the video script and article, which the site doesn't show, so they change in place
+  even on a published run); no re-run.
 Every action is a row in `overrides` (old and new kept). Each score stands alone: the weekend is a judgment of its
 own (§11), not recomputed from the sessions. On a published run an action goes to a new version (a copy of it) that needs publishing again.
 Partial re-runs live in runs.rerun; `finish` ends every run's workflow and carries the parent's actions forward.
@@ -12,11 +13,12 @@ Partial re-runs live in runs.rerun; `finish` ends every run's workflow and carri
 import json
 from datetime import UTC, datetime
 
-from f1pipeline import runs, scoring, season_dossier, storage
+from f1pipeline import readers, runs, scoring, season_dossier, storage
 from f1pipeline.framework import load_framework
 
 EYE_TEST = (-1, -0.5, 0.5, 1)
-TEXT_FIELDS = ("one_liner", "paragraph", "headline")  # headline: the race row's edit, kept on the run (runs.headline)
+WRITTEN = ("script", "article")  # the race row's edits of the Writer's texts, applied when read (readers.writing)
+TEXT_FIELDS = ("one_liner", "paragraph", "headline", *WRITTEN)  # headline: the race row's edit, kept on the run (runs.headline)
 CHANGED = "check: underlying value changed"
 
 
@@ -35,7 +37,14 @@ def act(config, conn, run_id: int, a: dict) -> int:
             raise runs.Refused(422, f"an edit sets a text field ({', '.join(TEXT_FIELDS)})")
         if a["field"] == "headline" and (a["kind"] != "race" or not value.strip()):
             raise runs.Refused(422, "the headline is the race's, and needs words")
-        field, old = a["field"], run["headline"] if a["field"] == "headline" else row[a["field"]]
+        if a["field"] in WRITTEN:
+            written = readers.writing(conn, run_id)
+            if a["kind"] != "race" or written is None or not value.strip():
+                raise runs.Refused(422, f"the {a['field']} is the race's, on a run the Writer wrote, and needs words")
+            value = value.replace("\r\n", "\n")  # a browser's textarea
+            field, old = a["field"], written[a["field"]]
+        else:
+            field, old = a["field"], run["headline"] if a["field"] == "headline" else row[a["field"]]
     else:
         if not reason:
             raise runs.Refused(422, f"an {a['action'].replace('_', ' ')} needs a written reason")
@@ -47,7 +56,7 @@ def act(config, conn, run_id: int, a: dict) -> int:
             if row["status"] != scoring.RATED:
                 raise runs.Refused(422, f"no eye test on an {row['status']} score")
         field, old = "score", (json.loads(row["breakdown"]).get("review") or {}).get("computed", {}).get("score", row["score"])
-    target = run_id if run["status"] == "needs_review" else runs.rerun(config, conn, run_id, None)["id"]  # the published one never changes
+    target = run_id if run["status"] == "needs_review" or field in WRITTEN else runs.rerun(config, conn, run_id, None)["id"]  # the published one never changes
     conn.execute("INSERT INTO overrides (run_id, kind, subject, session, action, field, old, new, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (target, a["kind"], a["subject"], a["session"], a["action"], field, json.dumps(old), json.dumps(value), reason or None,
                   datetime.fromtimestamp(config.clock(), UTC).isoformat()))
@@ -99,6 +108,8 @@ def refresh(conn, n: dict, run_id: int) -> None:
         conn.execute("UPDATE ratings SET status = ?, score = ?, breakdown = ? WHERE run_id = ? AND kind = ? AND subject = ? AND session = ?",
                      (status, score, json.dumps(bd), run_id, *key))
     for a in edits:
+        if a["field"] in WRITTEN:
+            continue
         if a["field"] == "headline":  # the run's, not a rating's
             conn.execute("UPDATE runs SET headline = ? WHERE id = ?", (json.loads(a["new"]), run_id))
             continue
@@ -137,8 +148,11 @@ def finish(ctx) -> None:
         for a in conn.execute("SELECT * FROM overrides WHERE run_id = ? ORDER BY carried_from IS NULL, id", (run["parent_run_id"],)).fetchall():
             key = (a["kind"], a["subject"], a["session"])
             first.setdefault((*key, a["field"]), a["old"])  # the value the first action on it saw
-            now = (conn.execute("SELECT headline FROM runs WHERE id = ?", (ctx.run_id,)) if a["field"] == "headline" else
-                   conn.execute(f"SELECT {a['field']} FROM ratings WHERE run_id = ? AND kind = ? AND subject = ? AND session = ?", (ctx.run_id, *key))).fetchone()
+            if a["field"] in WRITTEN:
+                now = [(readers.writing(conn, ctx.run_id) or {}).get(a["field"])]
+            else:
+                now = (conn.execute("SELECT headline FROM runs WHERE id = ?", (ctx.run_id,)) if a["field"] == "headline" else
+                       conn.execute(f"SELECT {a['field']} FROM ratings WHERE run_id = ? AND kind = ? AND subject = ? AND session = ?", (ctx.run_id, *key))).fetchone()
             changed = now is None or json.dumps(now[0]) != first[(*key, a["field"])]
             conn.execute("INSERT INTO overrides (run_id, kind, subject, session, action, field, old, new, reason, carried_from, check_note, created_at)"
                          " SELECT ?, kind, subject, session, action, field, old, new, reason, id, ?, created_at FROM overrides WHERE id = ?",

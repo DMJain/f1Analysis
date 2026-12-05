@@ -31,8 +31,8 @@ def test_the_export_script_has_drivers_in_finishing_order_with_their_why_says_wh
         assert res["path"].endswith("2018-2.md") and res["path"].startswith(str(config.scripts_dir))
         assert "v1 (draft)" in md and md.startswith("# Verstappen in a class of his own")  # the headline
         heads = [line for line in md.splitlines() if line.startswith("## ")]
-        assert heads == ["## Race story", "## What should have happened", "## Drivers (finishing order)", "## Teams", "## Stewarding verdicts",
-                         "## Three things you missed"]
+        assert heads == ["## Race story", "## What should have happened", "## Scores by storyline (on screen)", "## Everyone else", "## Teams (on screen)",
+                         "## Stewarding verdicts (on screen)", "## Three things you missed", "## Short 1: Heartbreak"]
         lines = [md.index(f"{d.upper()}-LINE") for d in SIX]
         assert lines == sorted(lines)  # finishing order
         assert "Not in this run." not in md

@@ -54,7 +54,7 @@ def test_the_research_stage_runs_after_the_data_sheet_with_the_sheet_its_missing
 
     with ran(env, Race(season=2010), queued=queued) as (c, _):
         run = ok(c.get("/runs/1"))
-    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "writer", "checks", "save"]
+    assert [s["name"] for s in run["stages"]] == ["season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "story_editor", "writer", "checks", "save"]
     assert run["stages"][2]["budget_s"] == 1500  # live Sonnet research in three parts: 2010 Bahrain's slowest part took 429-480+ s
     call, again = research_calls(ai, "facts")  # 2010 has no stop times: the recorded answer gives none, so it is asked once for them
     assert "timing has no pit stops this season" in again["stdin"]

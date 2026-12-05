@@ -7,8 +7,10 @@ to whoever wrote it; one still wrong is removed or marked unverified, and the ro
 calibration/verdicts.md (tests/fixtures/verdict_facts.json): 2010 Bahrain's margin was about 5.5 s, not 8 s.
 """
 
+from f1pipeline import checks
 from tests.fakes.ai_cli import CHAIR_DRIVERS, CHAIR_ROUND, FIX, SIX, WRITER, WRITER_ARTICLE, WRITER_STORY, chair_drivers, chair_round
-from tests.fakes.ai_cli import RESEARCH, claude_result, fix, research, story
+from tests.fakes.ai_cli import CRITIC, EDITOR, RESEARCH, brief, claude_result, critique, fix, research, story
+from f1pipeline import story_editor, writer
 from tests.test_calendar_api import env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_runs_api import ok
@@ -39,7 +41,7 @@ def test_the_writer_writes_the_story_script_and_article_and_the_script_has_the_h
         w = writing(c)
         race = ok(c.get("/runs/1/race"))
         md = open(ok(c.post("/runs/1/script"))["path"], encoding="utf-8").read()
-    assert [s["name"] for s in run["stages"]][-4:] == ["chair", "writer", "checks", "save"]
+    assert [s["name"] for s in run["stages"]][-5:] == ["chair", "story_editor", "writer", "checks", "save"]
     assert w["story"] == race["story"] == "Verstappen took it from the front."
     assert w["article"].startswith("## The race")
     assert "Verstappen in a class of his own" in md and "Verstappen took it from the front." in md
@@ -47,7 +49,8 @@ def test_the_writer_writes_the_story_script_and_article_and_the_script_has_the_h
     assert lines == sorted(lines)  # finishing order
     assert "v1 (draft)" in md and w["script"] in md
     calls = [x for x in ai.calls if WRITER in x["stdin"]]
-    assert sorted(WRITER_ARTICLE in x["stdin"] for x in calls) == [False, True]  # the story and the article: two calls
+    assert len(calls) == 3 and sum(WRITER_ARTICLE in x["stdin"] for x in calls) == 1  # story, article, shorts
+    assert "## Short 1: Heartbreak" in md
     assert all(x["cwd"] == str(env[0].data_dir / "runs" / "1") for x in calls)  # in the round folder, file tools only
 
 
@@ -149,3 +152,79 @@ def test_a_drivers_car_potential_position_is_checked_against_their_teams_car_pot
     with ran(env, Race()) as (c, _):
         w = writing(c)
     assert [f for f in w["numbers"]["flagged"] if f["path"] == "drivers/sargeant/car_potential"] == []
+
+
+def test_the_owner_edits_the_script_and_article_in_place_even_when_published_and_the_export_uses_the_edit(env, ai):
+    finish(ai)
+    edit = lambda c, field, value: ok(c.post("/runs/1/actions", json={"kind": "race", "subject": "race", "session": "race", "action": "edit",
+                                                                      "field": field, "value": value}))
+    with ran(env, Race()) as (c, _):
+        ok(c.post("/runs/1/publish", json={"confirm": True}))
+        assert edit(c, "article", "My own article.") == {"run_id": 1}  # no new version: the site doesn't show it
+        edit(c, "script", "# My script\r\nline")
+        w = writing(c)
+        md = open(ok(c.post("/runs/1/script"))["path"], encoding="utf-8").read()
+        assert (w["article"], w["script"]) == ("My own article.", "# My script\nline")
+        assert md.startswith("# My script\nline")
+
+
+def test_a_removed_last_sentence_leaves_the_paragraph_break_so_the_next_heading_stays_a_heading():
+    class Wrong:
+        def wrong(self, sentence, about):
+            return [{"figure": "lap 99"}] if "lap 99" in sentence else []
+
+    text, _ = checks._strip(Wrong(), "## One\n\nGood. Out on lap 99.\n\n## Two\n\nFine.", frozenset())
+    assert text == "## One\n\nGood.\n\n## Two\n\nFine."
+
+
+def test_a_pit_word_judges_only_its_own_clauses_laps_and_stop_medians_and_negative_gaps_are_known():
+    stop = lambda d, lap, s: {"subject": d, "kind": "pit_stop", "value": {"lap": lap, "duration_s": s}}
+    sheet = {"drivers": {"webber": {"name": "Mark Webber", "team": "red_bull"}, "alonso": {"name": "Fernando Alonso", "team": "ferrari"}},
+             "facts": [stop("webber", 16, 25.0), stop("alonso", 17, 23.0),
+                       {"subject": "webber", "kind": "teammate_gap", "value": {"race_pace_s": -0.045}},
+                       {"subject": "race", "kind": "race_laps", "value": {"laps": 49}}]}
+    known = checks.Known(sheet, 10)
+    wrong = lambda text: [b["figure"] for b in known.wrong(text, frozenset())]
+    assert wrong("Webber smoked on lap 1, and later his stop was slow.") == []
+    assert wrong("Webber stopped on lap 28.") == ["lap 28"]
+    assert wrong("Webber had a failure that stopped him on lap 28.") == []
+    assert wrong("Red Bull's median stop of 25.0 s lost 1.0 s to the field median of 24.0 s.") == []
+    assert wrong("Webber was 0.045 s a lap clear.") == []
+
+
+def test_the_critiques_notes_get_that_part_rewritten_and_the_script_groups_scores_by_storyline(env, ai):
+    ai.reply(EDITOR, claude_result(brief(drivers=["verstappen", "perez"], title="Red Bull alone", others=[("leclerc", "Quiet.")])))
+    ai.reply(CRITIC, claude_result(critique(story=["Open on the pass."])))
+    ai.reply('"Open on the pass."', claude_result(story(text="Rewritten around the pass.", drivers={"verstappen": "TOLD-ALREADY", "leclerc": "QUIET-LINE"})))
+    finish(ai)
+    with ran(env, Race()) as (c, _):
+        w = writing(c)
+    assert w["story"] == "Rewritten around the pass."
+    assert len([x for x in ai.calls if WRITER in x["stdin"]]) == 4  # three drafts, one rewrite
+    md = w["script"]
+    assert md.index("### Red Bull alone") < md.index("## Everyone else") < md.index("QUIET-LINE")
+    assert "TOLD-ALREADY" not in md and "- **" not in md.split("### Red Bull alone")[1].split("## Everyone else")[0]  # on screen, not spoken
+
+
+def test_the_brief_has_each_driver_once_and_at_most_five_storylines():
+    answer = {"storylines": [{"drivers": ["a", "b"]}, {"drivers": ["b"]}] + [{"drivers": []}] * 5, "others": [{"driver": "a", "sentence": "x"}]}
+    got = story_editor.brief(answer, ["a", "b", "c"])
+    assert [s["drivers"] for s in got["storylines"]] == [["a", "b"], [], [], [], []]
+    assert got["others"] == [{"driver": "c", "sentence": ""}]
+
+
+def test_stakes_say_where_a_driver_stood_and_finished_and_an_unfinished_season_has_no_end():
+    class Jolpica:
+        def get_json(self, url, tag=None):
+            kind = "Driver" if "driverstandings" in url else "Constructor"
+            ids = ("a", "b") if kind == "Driver" else ("t", "u")
+            points = (25, 18) if "/2021/5/" in url else (400, 396)
+            rows = [{kind: {f"{kind.lower()}Id": i}, "points": str(p)} for i, p in zip(ids, points)]
+            return {"MRData": {"total": "2", "StandingsTable": {"StandingsLists": [{"round": "22", f"{kind}Standings": rows}]}}}
+
+    sheet = {"drivers": {"a": {"name": "Ann", "team": "t"}, "b": {"name": "Bo", "team": "u"}}}
+    over = story_editor.stakes(Jolpica(), 2021, 5, 22, sheet)
+    assert over[0]["value"]["margin_points"] == 7 and over[0]["value"]["final_margin_points"] == 4
+    assert "At the end of 2021, Ann was P1 on 400 points, 4 points ahead of Bo" in over[0]["value"]["statement"]
+    running = story_editor.stakes(Jolpica(), 2021, 5, 23, sheet)
+    assert "final_position" not in running[0]["value"] and writer.ID.fullmatch(running[0]["id"])

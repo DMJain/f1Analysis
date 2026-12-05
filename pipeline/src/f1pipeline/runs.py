@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import httpx
 
-from f1pipeline import bundle, calendar, chair, checks, compute, council, datasheet, evidence, feedback, llm, review, roles, season_dossier, stages, storage, weekend, writer
+from f1pipeline import bundle, calendar, chair, checks, compute, council, datasheet, evidence, feedback, llm, review, roles, season_dossier, stages, storage, story_editor, weekend, writer
 from f1pipeline.framework import load_framework
 
 ACTIVE = ("queued", "running", "paused_offline", "paused_limit")  # a round in one of these isn't queued again
@@ -64,7 +64,7 @@ class Refused(Exception):
         self.status = status
 
 
-SCORING = ("council", "outlier_recheck", "chair", "writer", "checks", "save")  # the stages that score subjects: re-running a driver or team redoes them
+SCORING = ("council", "outlier_recheck", "chair", "story_editor", "writer", "checks", "save")  # the stages that score subjects: re-running a driver or team redoes them
 
 
 def affected(target: tuple[str, str] | None) -> tuple[str, list]:
@@ -338,9 +338,11 @@ STAGES = [
     stages.Stage("outlier_recheck", council.recheck, reads=("council", "data_sheet", "weekend_research", "evidence", "season_dossier"), params=council.recheck_params, folder=False),
     # the Chair writes its own anonymised copy of the council's work into the folder (council_review.json)
     stages.Stage("chair", chair.run, reads=("data_sheet", "weekend_research", "evidence", "season_dossier", "council", "outlier_recheck"), params=chair.params, store=chair.store),
+    # one brief of storylines (with the stakes and what the audience made of it) that every written piece works from
+    stages.Stage("story_editor", story_editor.run, reads=("data_sheet", "weekend_research", "season_dossier", "chair"), params=story_editor.params),
     # the Writer reads chair.json in the folder; the checks test every number the Chair and the Writer wrote (never fail the round)
-    stages.Stage("writer", writer.run, reads=("data_sheet", "weekend_research", "season_dossier", "council", "chair"), params=writer.params),
-    stages.Stage("checks", checks.run, reads=("data_sheet", "weekend_research", "chair", "writer"), params=checks.params, store=checks.store),
+    stages.Stage("writer", writer.run, reads=("data_sheet", "weekend_research", "season_dossier", "council", "chair", "story_editor"), params=writer.params),
+    stages.Stage("checks", checks.run, reads=("data_sheet", "weekend_research", "chair", "story_editor", "writer"), params=checks.params, store=checks.store),
     stages.Stage("save", checks.ratings, reads=("data_sheet", "council", "outlier_recheck", "chair", "checks"), store=council.store),
 ]
 

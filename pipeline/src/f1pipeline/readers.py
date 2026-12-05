@@ -133,7 +133,11 @@ def writing(conn, run_id: int) -> dict | None:
     if out is None:
         return None
     w = out["writer"]
-    return {"headline": out["chair"]["headline"], "story": w["story"], "script": out["script"], "article": w["article"],
+    texts = {"script": out["script"], "article": w["article"]}
+    for a in conn.execute("SELECT field, new FROM overrides WHERE run_id = ? AND action = 'edit' AND field IN ('script', 'article')"
+                          " ORDER BY carried_from IS NULL, id", (run_id,)):  # the owner's edits, the latest last
+        texts[a["field"]] = json.loads(a["new"])
+    return {"headline": out["chair"]["headline"], "story": w["story"], **texts,
             "evidence_file": w["evidence_file"], "numbers": out["numbers"], "wording": out["wording"], "log": w["log"]}
 
 

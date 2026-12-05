@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { reviewAction } from "../actions";
 import { Chip } from "../../ui/chip";
 import { signed } from "../../ui/numbers";
 import { Links, factText, ledgerText, type Lookup, type Research } from "./score";
@@ -176,15 +177,30 @@ export function BenchmarkVerdicts({ verdicts, ids }: { verdicts: Verdicts; ids: 
 
 const sourceText = (s: Source) => (s.missing ? `${s.id} (not found)` : s.id);
 
+// The owner's edit of a Writer text (Markdown), saved on this run; the key resets the box when the saved text changes.
+function EditText({ run, field, label, text }: { run: number; field: "script" | "article"; label: string; text: string }) {
+  return (
+    <form action={reviewAction} className={css.stack}>
+      <input type="hidden" name="run" value={run} />
+      <input type="hidden" name="kind" value="race" />
+      <input type="hidden" name="subject" value="race" />
+      <input type="hidden" name="session" value="race" />
+      <input type="hidden" name="action" value={`edit:${field}`} />
+      <textarea key={text} name="value" aria-label={label} className={css.md} rows={20} defaultValue={text} required />
+      <div><button type="submit">Save {label.toLowerCase()}</button></div>
+    </form>
+  );
+}
+
 // What the Writer wrote, after the checks: the race story, the video script and the article (Markdown, shown as written), and
 // the evidence file tying every claim to its sources.
-export function WritingTab({ writing }: { writing: Writing }) {
+export function WritingTab({ run, writing }: { run: number; writing: Writing }) {
   return (
     <div className={css.stack}>
       {writing.log.length > 0 && <ul className={css.notes} aria-label="Writer's notes">{writing.log.map((l, i) => <li key={i}>{l.part}: {l.reason}</li>)}</ul>}
       <Section id="w-story" title="Race story"><p className={css.prose}>{writing.story}</p></Section>
-      <Section id="w-script" title="Video script"><pre className={css.md}>{writing.script}</pre></Section>
-      <Section id="w-article" title="Article"><pre className={css.md}>{writing.article}</pre></Section>
+      <Section id="w-script" title="Video script"><EditText run={run} field="script" label="Video script" text={writing.script} /></Section>
+      <Section id="w-article" title="Article"><EditText run={run} field="article" label="Article" text={writing.article} /></Section>
       <Section id="w-evidence" title="Evidence file">
         <table aria-labelledby="w-evidence">
           <thead><tr><th scope="col">Claim</th><th scope="col">By</th><th scope="col">Where</th><th scope="col">Sources</th></tr></thead>

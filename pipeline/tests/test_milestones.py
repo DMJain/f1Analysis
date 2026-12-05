@@ -38,6 +38,10 @@ def test_debuts_returns_team_changes_and_returns_to_an_old_team():
     assert said(h, "massa") == []  # same team as the race before: nothing to say
 
 
+def test_a_returning_champion_is_named_with_the_title_count():
+    assert said(history(champions={"michael_schumacher": 7}), "michael_schumacher")[0].endswith("Michael Schumacher came back with 7 world titles.")
+
+
 def test_a_winner_on_a_first_race_for_the_team_and_the_teams_first_one_two_since():
     h = history()
     assert said(h, "alonso") == ["Fernando Alonso's first race for Ferrari, after Renault.", "Fernando Alonso's 22nd F1 win, in a first race for Ferrari."]

@@ -45,7 +45,7 @@ export async function runControl(id: number, action: "cancel" | "resume") {
 }
 
 const KINDS = ["driver", "team", "race"];
-const ACTIONS = ["override", "eye_test", "edit:one_liner", "edit:paragraph", "edit:headline"];
+const ACTIONS = ["override", "eye_test", "edit:one_liner", "edit:paragraph", "edit:headline", "edit:script", "edit:article"];
 const json = (body: object): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 // Round review: override, eye test or edit text on one rating. A published run answers with a new version, opened instead.

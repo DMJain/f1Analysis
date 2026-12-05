@@ -6,9 +6,26 @@ The Writer agent reads this file at run time for every reason, paragraph and rac
 
 - Casual, spoken English: it is a video script, read out loud.
 - Tell how the weekend went for them, not a list of numbers.
+- Be funny: dry wit and playful comparisons drawn from what happened. Never invent a quote or event for a joke.
 - Strong tone is allowed ("kudos to", "shame on"), but every claim must trace to a cited fact, number or judgment.
 - No filler words, light grammar cleanup, and explain any jargon in plain words.
 - Lengths: a one-line reason is one sentence; a paragraph is 3 to 6 sentences; the race story is about as long as the sample.
+
+## Edited piece: the standard to write to
+
+<!-- DRAFT: edited by Claude from the sample below, using only what the sample says. Owner: rewrite it until it sounds like you at your best; the Writer imitates it. -->
+
+For once, nobody knew who was best of the rest. Eight, maybe ten drivers were so close in Las Vegas that one mistake could take a man from a win to nowhere, and the reason was the tow: get into the slipstream and you could stay there all night.
+
+Max Verstappen loved it. Russell had the lead to defend and Verstappen kept taking it back, toying with him until Russell looked like a rookie. Kimi had done enough for a podium, right up to the end, when the deployment went and took it with it.
+
+So the tow was everything, which is why Ferrari's night hurt. Leclerc and Hamilton were free to race each other, and they did, at exactly the wrong moment. They touched, Hamilton fell back, Leclerc collected a penalty, and somewhere up the road the tow they both needed drove off without them. I call it a racing incident, but I put more of it on Leclerc. The race was long, the pit wall had asked him to be patient, and patience was about to pay very well.
+
+Ask McLaren. Norris dropped to sixth and still came home second. Oscar Piastri started seventeenth and finished third, his drive of the season. Anything could happen if you were still in the queue, and Ferrari had just left it.
+
+Not everyone's luck held. Arvid Lindblad was running fifth when cold tyres spun him round behind the safety car, and that was that.
+
+It looked a bit like the Indy 500: leads changing, overtakes everywhere. Much of that was the tow doing the work. The drivers still had to choose when to fight, and Leclerc chose badly.
 
 ## Sample: Las Vegas 2026
 

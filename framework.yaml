@@ -15,7 +15,8 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
   council: 960
   outlier_recheck: 900
   chair: 1200
-  writer: 150
+  story_editor: 1400          # audience research (a call may take 720 s) then one editor call
+  writer: 1900                # draft, critique, rewrite: three calls one after another, each up to 600 s
   checks: 90
   save: 30
 

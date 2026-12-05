@@ -11,7 +11,7 @@
 .id { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ballpoint); text-decoration: none; }
 .flag { padding: 6px 10px; background: var(--state-paused); color: var(--state-paused-text); border: 1px solid var(--state-paused-line); }
 .prose { max-width: 72ch; font: 400 15px/1.6 var(--f-read); color: var(--ink); white-space: pre-line; }
-.md { max-width: 90ch; max-height: 480px; overflow: auto; padding: 10px 12px; background: #fff; border: 1px solid var(--line-soft); font: 400 13px/1.5 var(--f-ui); white-space: pre-wrap; }
+.md { width: 100%; max-width: 90ch; max-height: 480px; overflow: auto; padding: 10px 12px; background: #fff; border: 1px solid var(--line-soft); font: 400 13px/1.5 var(--f-ui); white-space: pre-wrap; }
 .verdict { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
 .verdict > summary { font-weight: 400; }
 .dl { display: grid; margin-top: 6px; font-size: 13px; }

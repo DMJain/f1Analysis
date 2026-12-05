@@ -20,6 +20,7 @@ Stage output (checks.json in the round folder):
 
 import copy
 import re
+import statistics
 from concurrent.futures import ThreadPoolExecutor
 
 from f1pipeline import chair, council, datasheet, llm, stages, weekend, writer
@@ -32,12 +33,13 @@ POSITION = re.compile(r"\bP(\d{1,2})\b|\b(?:finished|finishing|from|to|qualified
                       r"|\b(\d{1,2})(?:st|nd|rd|th)\s+(?:place|position|on the grid)\b", re.I)
 POINTS = re.compile(r"\b(\d+) points?\b")
 ABOUT = re.compile(r"\b(?:about|around|roughly|nearly|almost|approximately|close to|over|under|more than|less than|just|some)\s*$", re.I)
-PIT = re.compile(r"\b(?:pit|pits|pitted|pitting|stop|stops|stopped|boxed|box)\b", re.I)
+PIT = re.compile(r"\b(?:pit|pits|pitted|pitting|boxed|box)\b|\bstop(?:s|ped)?\b(?!\s+(?:it|him|her|them)\b)", re.I)  # "stopped him" is a retirement
 SENTENCE = re.compile(r"((?<=[.!?])\s+|\n+)")  # sentence or line breaks, kept when a text is put back together
+CLAUSE = re.compile(r"[,;:]|\b(?:and|but|while|before|after)\b", re.I)  # a pit word speaks for the laps in its own clause only
 KINDS = ("s", "lap", "pos", "pts", "stop")
 
 FIX = """You wrote texts for a Formula 1 round review and code checked their numbers against the data sheet (data_sheet.json in
-your working directory, the round folder; read it with your file tools, Read, Grep, Glob). Each text in `problems` has figures
+your working directory, the round folder, and story_editor.json's `stakes` for standings; read them with your file tools, Read, Grep, Glob). Each text in `problems` has figures
 that don't match the data sheet: `figures` names them and why. Rewrite each text with those figures corrected to what the
 data sheet says, or with the claim left out if the data sheet doesn't hold it. Change nothing else: same voice, same verdicts,
 no new facts. Answer with every path you were given and its whole rewritten text.
@@ -59,7 +61,7 @@ def _kind(key: str) -> str | None:
         return "lap"
     if "position" in key or key == "grid":
         return "pos"
-    return "pts" if key == "points" else None
+    return "pts" if key.endswith("points") else None
 
 
 def _numbers(value, key=""):
@@ -93,11 +95,24 @@ class Known:
             self.teams.setdefault(x["team"], []).append(d)
         self.names = {d: {d, x["name"].split()[-1].lower()} for d, x in self.drivers.items()} | {
             t: {t, t.replace("_", " ")} for t in self.teams}
+        self._medians(sheet)
         # finishing gaps between cars classified next to each other (shortcut: gaps at other laps aren't candidates unless
         # both drivers are named; upgrade if the Writer starts quoting mid-race gaps)
         finish = writer.order(sheet)
         for a, b in zip(finish, finish[1:]):
             self._gap(a, b)
+
+    def _medians(self, sheet):
+        """The pit-stop medians the texts compare, per team and for the field, and each team's difference to the field."""
+        stops = {(f["subject"], f["value"].get("lap")): f["value"]["duration_s"] for f in sheet["facts"]
+                 if f["kind"] == "pit_stop" and f["value"] and f["value"].get("duration_s") is not None}
+        if not stops:
+            return
+        field = statistics.median(stops.values())
+        self.of("race")["s"].add(field)
+        for team, drivers in self.teams.items():
+            if own := [v for (d, _), v in stops.items() if d in drivers]:
+                self.of(team)["s"].update({statistics.median(own), abs(statistics.median(own) - field)})
 
     def of(self, subject):
         return self.by.setdefault(subject, {k: set() for k in KINDS})
@@ -141,19 +156,20 @@ class Known:
                 else:
                     value, digits = float(num), num
                 decimals = len(digits.split(".")[1]) if "." in digits else 0
-                if reason := self._fails(kind, value, decimals, about_, named, sentence):
+                clause = CLAUSE.split(clean[:m.start()])[-1] + m.group() + CLAUSE.split(clean[m.end():])[0]
+                if reason := self._fails(kind, value, decimals, about_, named, clause):
                     bad.append({"figure": m.group().strip(), "kind": kind, "reason": reason})
         return bad
 
-    def _fails(self, kind, value, decimals, about, named, sentence) -> str | None:
+    def _fails(self, kind, value, decimals, about, named, clause) -> str | None:
         if kind == "s":
             pool = self.pool(named, "s")
             unit = 10 ** -decimals
             tol = max(unit, value * 0.1) if about else unit / 2
-            return None if not pool or any(abs(v - value) <= tol + 1e-9 for v in pool) else "no gap or time in the data sheet matches it"
+            return None if not pool or any(abs(abs(v) - value) <= tol + 1e-9 for v in pool) else "no gap or time in the data sheet matches it"
         if kind == "lap":
             slack = 2 if about else 0
-            stops = self.pool(named, "stop") if named and PIT.search(sentence) else set()
+            stops = self.pool(named, "stop") if named and PIT.search(clause) else set()
             if stops:
                 return None if any(abs(v - value) <= slack for v in stops) else f"the data sheet has their stops on laps {sorted(int(v) for v in stops)}"
             last = max(self.pool(named, "lap"), default=None)
@@ -184,7 +200,10 @@ def _strip(known: Known, text: str, about) -> tuple[str, list[dict]]:
     for sentence, brk in zip(parts[::2], parts[1::2]):
         bad = known.wrong(sentence, about)
         gone += [{**b, "outcome": "removed"} for b in bad]
-        kept += [] if bad else [sentence + brk]  # a removed sentence takes its break with it
+        if not bad:
+            kept += [sentence + brk]
+        elif "\n" in brk and kept:  # a removed sentence takes its break with it, never a paragraph's end
+            kept[-1] = kept[-1].rstrip() + brk
     if not gone:
         return text, []
     if out := "".join(kept).strip():
@@ -196,11 +215,13 @@ def _strip(known: Known, text: str, about) -> tuple[str, list[dict]]:
 
 def run(ctx, inputs: dict) -> dict:
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
-    known = Known(sheet, ctx.framework.numbers["scale"]["max"])
+    top = ctx.framework.numbers["scale"]["max"]
+    # the Writer may also quote the story editor's standings; the Chair never saw them
+    known = {"chair": Known(sheet, top), "writer": Known({**sheet, "facts": sheet["facts"] + inputs["story_editor"]["stakes"]}, top)}
     out = {"chair": copy.deepcopy(inputs["chair"]), "writer": copy.deepcopy(inputs["writer"])}
     prose = {o: {p: (t, a) for p, t, a in writer.texts(out[o])} for o in out}
     checked = sum(len(rx.findall(t)) for o in prose for t, _ in prose[o].values() for rx in (SECONDS, LAPTIME, LAP, POSITION, POINTS))
-    first = {o: {p: bad for p, (t, a) in prose[o].items() if (bad := _wrong(known, t, a))} for o in out}
+    first = {o: {p: bad for p, (t, a) in prose[o].items() if (bad := _wrong(known[o], t, a))} for o in out}
     log: list[dict] = []
 
     def correct(owner):
@@ -223,9 +244,9 @@ def run(ctx, inputs: dict) -> dict:
     for o in asked:
         for path, bad in first[o].items():
             text, about = fixed[o].get(path, prose[o][path][0]), prose[o][path][1]
-            still = {b["figure"] for b in _wrong(known, text, about)}
+            still = {b["figure"] for b in _wrong(known[o], text, about)}
             flagged += [{"owner": o, "path": path, **b, "outcome": "corrected"} for b in bad if path in fixed[o] and b["figure"] not in still]
-            text, outcomes = _strip(known, text, about)
+            text, outcomes = _strip(known[o], text, about)
             flagged += [{"owner": o, "path": path, **b} for b in outcomes]
             writer.put(out[o], path, text)
     words = ctx.framework.numbers["loaded_words"]

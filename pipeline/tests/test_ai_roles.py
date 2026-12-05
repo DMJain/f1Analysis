@@ -36,7 +36,7 @@ def test_settings_list_every_role_from_the_file_with_search_on_haiku_judging_on_
     assert listed["error"] is None
     by_name = {r["name"]: r for r in listed["roles"]}
     assert tuple(by_name) == ROLES
-    assert {n: (r["preset"], r["model"]) for n, r in by_name.items()} == {n: ("claude", {"chair": "opus", "research_facts": "sonnet", "council_member": "sonnet", "verifier": "sonnet", "judge": "sonnet"}.get(n, "haiku")) for n in ROLES}
+    assert {n: (r["preset"], r["model"]) for n, r in by_name.items()} == {n: ("claude", {"chair": "opus", "research_facts": "sonnet", "council_member": "sonnet", "verifier": "sonnet", "judge": "sonnet", "writer": "sonnet"}.get(n, "haiku")) for n in ROLES}
     assert by_name["chair"]["effort"] == "medium"
     chair = by_name["chair"]["command"]
     assert chair.startswith("claude -p --model opus --effort medium") and "--bare" not in chair
