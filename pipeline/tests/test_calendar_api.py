@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from f1pipeline import storage
@@ -65,10 +66,15 @@ def env(tmp_path):
     clock = Clock(datetime(2026, 11, 29, 12, tzinfo=UTC))
     voice = tmp_path / "voice.md"
     voice.write_text(EMPTY_VOICE, encoding="utf-8")
+    # the older design (five members, debate, Judge), still a setting, so those paths stay tested; test_lean_scoring runs the shipped one
+    numbers = yaml.safe_load((REPO / "framework.yaml").read_text(encoding="utf-8"))
+    numbers["council"].update(members=["analyst", "racer", "engineer", "fan", "bias_auditor"], group_max=8, sprint_group_max=3, min_members=3,
+                              debate=True, judge=True)
+    (tmp_path / "numbers.yaml").write_text(yaml.safe_dump(numbers, sort_keys=False, allow_unicode=True), encoding="utf-8")
     config = Config(
         doc_path=REPO / "F1 Retrospective Rating Framework (2010–).md",
         voice_path=voice,
-        numbers_path=REPO / "framework.yaml",
+        numbers_path=tmp_path / "numbers.yaml",
         data_dir=tmp_path / "data",
         export_dir=tmp_path / "export",
         scripts_dir=tmp_path / "scripts",

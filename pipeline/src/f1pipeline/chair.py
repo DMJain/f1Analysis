@@ -340,6 +340,8 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     rows = {(r["kind"], r["subject"], r["session"]): r for r in inputs["outlier_recheck"]["scores"]
             if (r["kind"] == "driver" and r["subject"] in drivers) or (whole and (r["kind"] == "race" or r["kind"] == "team" and r["subject"] in teams))}
     review = _review(members, list(rows.values()))
+    # each call gets only what it judges: a driver call its drivers' rows, the round call the team and race rows (ADR 0006)
+    scoped = lambda keep: _review(members, [r for k, r in rows.items() if keep(k)])
     ctx.folder.mkdir(parents=True, exist_ok=True)
     stages.write(ctx.folder / COUNCIL_FILE, review)
     sessions = inputs["council"]["sessions"]
@@ -349,8 +351,8 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
     voice = ctx.config.voice_path.read_text(encoding="utf-8") if ctx.config.voice_path.exists() else None
     found = guards(shared, inputs["weekend_research"])
     winner = next((g["name"].split()[-1] for g in shared["grid"].values() if (g["race"] or {}).get("position") == 1), None)
-    asked = {"guards": [{"kind": k[0], "subject": k[1], "session": k[2], "at_least": lo, "at_most": hi, "why": why} for k, (lo, hi, why) in found.items()
-                        if k in rows],
+    guarded = [{"kind": k[0], "subject": k[1], "session": k[2], "at_least": lo, "at_most": hi, "why": why} for k, (lo, hi, why) in found.items() if k in rows]
+    asked = {"guards": guarded,
              "season": sheet["season"], "round": sheet["round"], "sessions": sessions, "council": review, "data_sheet": inputs["council"]["data_sheet"],
              **{k: shared[k] for k in ("grid", "car_potential", "race", "claims", "pit_stops")}, "voice": voice,
              "milestones": [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]}
@@ -373,23 +375,25 @@ def judge(ctx, inputs: dict, drivers: list[str], teams: list[str], whole: bool =
 
     calls = []
     # Whole teams together (teammates judged side by side), at most CHAIR_DRIVERS a call, all calls at once: live 2010 Bahrain,
-    # one call for all 24 drivers took 100 s; the Chair still sees the whole field in `grid` and the council's scores.
+    # one call for all 24 drivers took 100 s; the Chair still sees the whole field in `grid`.
     chunks = [ds for ds, _ in council.groups(sheet, drivers, {}, CHAIR_DRIVERS)] if drivers else []
     for i, ds in enumerate(chunks):
         calls.append((drivers_agent(ctx.framework, ds, sessions), "drivers" if len(chunks) == 1 else f"drivers:{i + 1}",
-                      {**asked, "drivers": ds, "digest": digest.field(sheet, inputs["weekend_research"], ds), "evidence": brief(ds)}))
+                      {**asked, "guards": [g for g in guarded if g["kind"] == "driver"], "council": scoped(lambda k: k[0] == "driver" and k[1] in ds),
+                       "drivers": ds, "digest": digest.field(sheet, inputs["weekend_research"], ds), "evidence": brief(ds)}))
     if whole:
         calls.append((round_agent(ctx.framework, teams), "verdicts",
-                      {**asked, "teams": teams, "evidence": brief([*(f"team:{t}" for t in teams), "race"])}))
+                      {**asked, "guards": [g for g in guarded if g["kind"] != "driver"], "council": scoped(lambda k: k[0] != "driver"),
+                       "teams": teams, "evidence": brief([*(f"team:{t}" for t in teams), "race"])}))
     with ThreadPoolExecutor(max_workers=len(calls) or 1) as pool:
         answers = dict(zip((s for _, s, _ in calls), pool.map(lambda c: ask(*c), calls)))
-    if drivers:
-        _defend(ctx, inputs, sheet, calls, answers, ask, log)
+    if drivers and n["council"]["judge"]:
+        _defend(ctx, inputs, sheet, calls, answers, ask, log, scoped(lambda k: k[0] == "driver")["scores"])
     drv = {"drivers": [d for k, a in answers.items() if k.startswith("drivers") for d in a["drivers"]]}
     return _verdicts(drv, answers.get("verdicts"), rows, known, ledger, n, log, found)
 
 
-def _defend(ctx, inputs, sheet, calls, answers, ask, log) -> None:
+def _defend(ctx, inputs, sheet, calls, answers, ask, log, scores) -> None:
     """One round of argument: the Judge objects to the Chair's driver scores, and each Chair call with an objected driver
     answers again (in `answers`). A failed Judge or defence keeps the first verdicts, logged."""
     mine = [d for k, a in answers.items() if k.startswith("drivers") for d in a["drivers"]]
@@ -397,7 +401,7 @@ def _defend(ctx, inputs, sheet, calls, answers, ask, log) -> None:
     first = calls[0][2]
     question = {"season": sheet["season"], "round": sheet["round"], "digest": digest.field(sheet, inputs["weekend_research"], names),
                 "verdicts": [{"driver": d["driver"], "scores": {s: {"score": c["score"], "why": c["why"]} for s, c in d["scores"].items()}} for d in mine],
-                "council": {"scores": first["council"]["scores"]}, "car_potential": first["car_potential"]}
+                "council": {"scores": scores}, "car_potential": first["car_potential"]}
     try:
         objections = ctx.agent(judge_agent(ctx.framework), "judge", question)["objections"]
     except (llm.CallFailed, llm.InvalidOutput) as exc:
@@ -420,7 +424,7 @@ def _defend(ctx, inputs, sheet, calls, answers, ask, log) -> None:
 
 def _review(members: dict, rows: list[dict]) -> dict:
     """The council's work with members anonymised: Member A, B, ... (in a fixed order) for its scores and reasoning."""
-    alias = {m: f"Member {chr(65 + i)}" for i, m in enumerate(m for m in council.MEMBERS if m in members)}
+    alias = {m: f"Member {chr(65 + i)}" for i, m in enumerate(members)}
     by = lambda d: {alias[m]: v for m, v in d.items()}
     scores = [{**{k: r[k] for k in ("kind", "subject", "session", "status", "median", "min", "max", "spread", "split")},
                "scores": by(r["council"]), "first": by(r["first"]), "nr": by(r["nr"]), "rechecks": by(r["rechecks"])} for r in rows]

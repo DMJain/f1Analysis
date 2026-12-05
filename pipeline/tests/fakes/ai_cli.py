@@ -91,7 +91,7 @@ RECHECK = "You are re-checking scores you gave"
 
 def recheck_of(name: str) -> str:
     """Matches one member's outlier re-check call."""
-    return f'"member": "{name}"'
+    return f'"member":"{name}"'
 
 
 def recheck(*scores) -> dict:
@@ -126,7 +126,7 @@ def council(drivers=SIX, nr=None, why=None, sprint=False, occasion=None, ranking
 
 def only(*drivers) -> str:
     """Matches the council calls of a feedback re-run that score just these drivers (none: a team or the race)."""
-    return '"drivers": [' + ",".join(f'\n  "{d}"' for d in drivers) + ("\n ]" if drivers else "]") + ',\n "teams": '  # the Chair's input differs
+    return '"drivers":[' + ",".join(f'"{d}"' for d in drivers) + '],"teams":{'  # the Chair's input differs
 
 
 def subset(drivers=(), of_teams=(), **kw) -> dict:
@@ -204,7 +204,7 @@ RETRIEVER = "You are the Retriever"
 
 def batch(first: str) -> str:
     """Matches the Retriever call for the batch whose first subject is `first` (driver id, "team:<id>" or "race")."""
-    return f'"batch": "{first}'
+    return f'"batch":"{first}'
 
 
 def item(key, facts=(), ledger=(), claims=(), quotes=(), gap=None) -> dict:
@@ -288,7 +288,7 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(RESEARCH, claude_result(research()))  # before the council default: its prompt holds the grid too
     ai.reply(RETRIEVER, claude_result(retriever()))  # likewise
     ai.reply(RECHECK, claude_result(recheck()))  # likewise: no answer keeps every flagged score
-    ai.reply('"sprint": true', claude_result(council(SIX, sprint=True)))  # the recorded sprint weekends use the six-driver grid
+    ai.reply('"sprint":true', claude_result(council(SIX, sprint=True)))  # the recorded sprint weekends use the six-driver grid
     ai.reply(only("verstappen"), claude_result(subset(["verstappen"])))  # a feedback re-run of verstappen
     ai.reply('"verstappen"', claude_result(council(SIX)))
     ai.reply(COUNCIL, claude_result(council(TWO)))

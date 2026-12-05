@@ -25,12 +25,17 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
 loaded_words: [robbed, robbery, gifted, choked, choke, bottled, stolen, stole, cheated, fluke, disgrace, scandal, farce]
 
 council:                     # spec: Aggregation, Chair; §1 Occasion
+  members: [analyst, bias_auditor, fan]   # ADR 0006; also: racer, engineer
+  group_max: 8               # drivers per council call, whole teams
+  sprint_group_max: 6        # the same on a sprint weekend (four sessions a driver)
+  debate: false              # outlier re-check: off, the stage only takes the median
+  judge: false               # the Judge and the Chair's reply to it
   outlier_distance: 1.5      # a member further than this from the median re-checks that score (strictly more than)
   big_split: 1.5             # max - min at or above this is a council split, shown on the review and the site
   debate_spread: 1.0         # council debate: a score spread this wide is argued out, each member seeing the others' reasons
   chair_bound: 1.0           # the Chair may go this far beyond the council's range, naming a fact ID
   occasion_max: 0.5          # §1: occasion moves a score by at most this, either way, and must be named
-  min_members: 3             # fewer successful members than this fails the run at the council stage
+  min_members: 2             # fewer successful members than this fails the run at the council stage
 
 ceiling_caps:                # §9, race ratings only, against the Benchmark's Ceiling (10: beat it, or hit it in exceptionally hard conditions)
   at: 9.5                    # flawless at the Ceiling

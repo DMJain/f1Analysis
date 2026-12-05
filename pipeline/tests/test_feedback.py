@@ -101,7 +101,7 @@ def test_a_headline_edit_is_kept_next_to_the_original_carried_to_new_versions_re
 
 def test_feedback_on_a_team_reruns_that_teams_council_scores_and_chair_verdict_and_keeps_the_race_and_headline(env, ai):
     ai.reply(only(), claude_result(subset((), ["ferrari"], teams={"ferrari": 4})))
-    ai.reply('"teams": [\n  "ferrari"\n ]', claude_result(chair_round(headline="Ferrari fumble it")))  # the Chair's round call for ferrari
+    ai.reply('"teams":["ferrari"]', claude_result(chair_round(headline="Ferrari fumble it")))  # the Chair's round call for ferrari
     ai.reply(COUNCIL, claude_result(council(SIX, teams={"ferrari": 7})))
     finish(ai)
     with ran(env, Race()) as (c, _):

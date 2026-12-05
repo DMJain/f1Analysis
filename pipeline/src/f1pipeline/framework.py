@@ -25,7 +25,10 @@ SCHEMA = {
     "scale.step": ("§9", "number"),
     **{f"stage_budgets.{s}": ("spec: Stages and time budget", "number") for s in ("season_dossier", "data_sheet", "weekend_research", "evidence", "council", "outlier_recheck", "chair", "story_editor", "writer", "checks", "save")},
     "loaded_words": ("spec: Checks (wording check)", "strings"),
-    **{f"council.{k}": ("spec: Aggregation", "number") for k in ("outlier_distance", "big_split", "chair_bound", "occasion_max", "min_members")},
+    **{f"council.{k}": ("spec: Aggregation", "number") for k in ("outlier_distance", "big_split", "chair_bound", "occasion_max", "min_members", "group_max", "sprint_group_max")},
+    "council.members": ("spec: lean scoring", "members", ("analyst", "racer", "engineer", "fan", "bias_auditor")),  # council.MEMBERS
+    "council.debate": ("spec: lean scoring", "bool"),
+    "council.judge": ("spec: lean scoring", "bool"),
     "ceiling_caps.at": ("§9", "number"),
     "ceiling_caps.below": ("§9", "number"),
     "eye_test.max_abs": ("§1", "number"),
@@ -95,6 +98,8 @@ def _check(path: str, sect: str, kind: str, value, keys=()) -> None:
             bad(f"range is not ordered: {value[0]} > {value[1]}")
     if kind == "strings" and not (isinstance(value, list) and value and all(isinstance(s, str) for s in value)):
         bad("must be a non-empty list of strings")
+    if kind == "members" and not (isinstance(value, list) and value and all(m in keys for m in value) and len(set(value)) == len(value)):
+        bad(f"must list each member once, from: {', '.join(keys)}")
     if kind == "numbers" and not (isinstance(value, list) and value and all(map(_is_number, value))):
         bad("must be a non-empty list of numbers")
     if kind == "tiers" and not (isinstance(value, dict) and value and all(isinstance(v, dict) and _is_number(v.get("tier")) for v in value.values())):

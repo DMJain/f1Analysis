@@ -30,6 +30,9 @@ presets:
               --strict-mcp-config, --mcp-config, "{mcp_config}", --setting-sources, project, --disable-slash-commands,
               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --disallowedTools, WebFetch,
               --permission-mode, dontAsk, --no-session-persistence]
+    # 5-minute prompt cache: the 1-hour write is rarely read again. Not in the official docs (checked on CLI 2.1.330): the run's
+    # cost shows if it stops working; DISABLE_PROMPT_CACHING is the fallback.
+    env: {FORCE_PROMPT_CACHING_5M: "1"}
     schema: flag
     output: claude_json
   opencode:
@@ -70,7 +73,7 @@ roles:
                               --tools, "{tools}", [--allowedTools, "{allowed_tools}"], --permission-mode, dontAsk, --no-session-persistence]}
   retriever:       {preset: claude, model: haiku, effort: low, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 200, concurrency: 20}
   council_member:  {preset: claude, model: sonnet, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 480, concurrency: 24}  # 16 GB machine: 45 at once ran Windows out of memory (live 2026-12-03)
-  chair:           {preset: claude, model: opus, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 400, concurrency: 8}
+  chair:           {preset: claude, model: sonnet, effort: medium, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 400, concurrency: 8}
   writer:          {preset: claude, model: sonnet, effort: high, tools: ["Read(./**)", "Grep(./**)", "Glob(./**)"], time_budget: 600, concurrency: 8}
   # Checks the incident and luck ledgers against timing and sources (owner, 2026-12-04)
   verifier:        {preset: claude, model: sonnet, effort: low, tools: [WebSearch], time_budget: 480, concurrency: 4}

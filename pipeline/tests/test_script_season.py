@@ -51,8 +51,8 @@ def test_the_season_view_counts_published_runs_only_with_median_best_three_consi
     ai.reply(CHAIR_ROUND, claude_result(chair_round()))
     racing_point = {"verstappen": "racing_point", "perez": "racing_point"}
     dns = {s: "did_not_start" for s in ("qualifying", "race", "weekend")}
-    ai.reply('"round": 4,', claude_result(council(SIX, nr={"sargeant": dns}, team=racing_point)))  # sargeant's round 4: NR
-    ai.reply('"round": 3,', claude_result(council(SIX, team=racing_point)))
+    ai.reply('"round":4,', claude_result(council(SIX, nr={"sargeant": dns}, team=racing_point)))  # sargeant's round 4: NR
+    ai.reply('"round":3,', claude_result(council(SIX, team=racing_point)))
     ai.reply(COUNCIL, claude_result(council(SIX, team={"verstappen": "force_india", "perez": "force_india"})))
     finish(ai)
     record_season(transport, 2018, rounds=(1, 2, 3, 4))

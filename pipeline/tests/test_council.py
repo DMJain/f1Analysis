@@ -238,13 +238,13 @@ def test_a_full_grid_is_split_into_calls_of_whole_teams_at_most_four_drivers():
     from f1pipeline.council import groups
     teams = [f"t{i}" for i in range(12)]
     sheet = {"drivers": {f"d{i}": {"team": teams[i // 2]} for i in range(24)}}
-    got = groups(sheet, list(sheet["drivers"]), {t: [f"d{2 * i}", f"d{2 * i + 1}"] for i, t in enumerate(teams)})
+    got = groups(sheet, list(sheet["drivers"]), {t: [f"d{2 * i}", f"d{2 * i + 1}"] for i, t in enumerate(teams)}, 4)
     assert len(got) == 6 and all(len(ds) == 4 and len(ts) == 2 for ds, ts in got)
     assert [d for ds, _ in got for d in ds] == list(sheet["drivers"])
     assert all(sheet["drivers"][d]["team"] in ts for ds, ts in got for d in ds)  # teammates are scored in the same call
-    one = groups(sheet, ["d5"], {})  # a feedback re-run of one driver: one call
+    one = groups(sheet, ["d5"], {}, 4)  # a feedback re-run of one driver: one call
     assert one == [(["d5"], {})]
-    assert groups(sheet, [], {"t3": ["d6", "d7"]}) == [([], {"t3": ["d6", "d7"]})]  # a team alone
+    assert groups(sheet, [], {"t3": ["d6", "d7"]}, 4) == [([], {"t3": ["d6", "d7"]})]  # a team alone
 
 
 def test_pit_stops_are_judged_against_this_races_field_median_by_team():

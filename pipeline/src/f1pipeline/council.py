@@ -1,9 +1,9 @@
 """The council, the outlier re-check and saving the council's scores (spec: The council, Council output, Aggregation;
 stories 35-45, 52-55; framework §1, §2.4, §5, §6, §7, §9, §9.1, §11; ADR 0004).
 
-Five members (Analyst, Racer, Engineer, Fan, Bias auditor) score the whole round in parallel, blind to each other: the
+The members in `council.members` (by default Analyst, Bias auditor, Fan; Racer and Engineer can be added) score the whole round in parallel, blind to each other: the
 council role with its lens added to its instructions as which evidence it weighs more. Each member's work is split into
-calls of at most GROUP_MAX drivers, whole teams together (teammates are compared in one call), all calls of all members at
+calls of at most `council.group_max` (sprint weekends: `council.sprint_group_max`) drivers, whole teams together (teammates are compared in one call), all calls of all members at
 once; the race goes with the first group. Code puts what a call needs in its input: the evidence packs of its subjects (facts
 summarised, claims by ID), the race's facts and ledger entries, every team's car potential, the whole grid's results (so
 every call sees the field it scores against) and the dossiers' claims. A call reads nothing through tool turns (live, one
@@ -13,7 +13,7 @@ IDs exist, a driver ranked above their teammate not scored below them without a 
 call) and drops what still fails for that member and subject. A member any of whose calls fails twice is dropped with a note; fewer than
 `council.min_members` members fails the stage (resumable: the members that succeeded are reused).
 
-The outlier re-check stage takes the median of each score; a member further than `council.outlier_distance` from it
+The outlier re-check stage takes the median of each score; with `council.debate` off that is all it does. With it on, a member further than `council.outlier_distance` from it
 re-checks all its outliers in one call, seeing the data sheet and its own reasoning but no other score, and the median is
 recomputed. Neither stage's output goes into the round folder: a member reading files there must never find another's
 scores (the Chair writes what it needs there).
@@ -39,8 +39,6 @@ from f1pipeline import datasheet, digest, evidence, llm, stages, storage, weeken
 RUBRIC = ("§1", "§2.4", "§5", "§6", "§7", "§9", "§11")
 NR_REASONS = ("did_not_start", "few_green_flag_laps")  # §11, the reasons code can check against the data sheet
 LEDGERS = ("incidents", "luck", "calls", "stewarding")
-SPRINT_GROUP_MAX = 3  # a sprint weekend scores four sessions a driver: live 2021 São Paulo, 6 drivers a call wrote 30-37k tokens in 150-180 s, 4 a call 209 s for the stage
-GROUP_MAX = 4  # drivers per council call, whole teams: live 2010 Bahrain, one call for 24 drivers took 6-9 min; 6 a call, the stage 189-206 s; 4 a call: 140 s
 
 # The lens: which evidence a member weighs more, never an attitude (spec: Council output). No member is told to disagree.
 MEMBERS = {
@@ -321,7 +319,7 @@ def merge(parent: dict, got: dict, focus: set) -> dict:
     (the race only when it is in focus: every call answers it, but only the race's feedback re-judges it)."""
     order = {s: i for i, s in enumerate(parent["subjects"]["drivers"])} | {s: i for i, s in enumerate(parent["subjects"]["teams"])}
     members = {}
-    for m in MEMBERS:
+    for m in dict.fromkeys([*parent["members"], *got["members"]]):  # a parent run may have had other members
         old, new = parent["members"].get(m), got["members"].get(m)
         if old is None and new is None:
             continue
@@ -352,8 +350,9 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
              | {c["id"] for c in (inputs.get("season_dossier") or {}).get("claims") or []})
     shared = context(sheet, research, inputs.get("season_dossier"))
     log: list[dict] = []
-    split = groups(sheet, drivers, teams, SPRINT_GROUP_MAX if sprint else GROUP_MAX)
-    jobs = [(m, i) for m in MEMBERS for i in range(len(split))]
+    panel = n["council"]["members"]
+    split = groups(sheet, drivers, teams, n["council"]["sprint_group_max" if sprint else "group_max"])
+    jobs = [(m, i) for m in panel for i in range(len(split))]
 
     def one(job):
         name, i = job
@@ -390,7 +389,7 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
         done = dict(zip(jobs, pool.map(one, jobs)))
     members, dropped = {}, []
-    for m in MEMBERS:
+    for m in panel:
         parts = [done[(m, i)] for i in range(len(split))]
         if failed := [why for out, why in parts if out is None]:
             dropped.append({"member": m, "reason": f"dropped for this round: {'; '.join(failed)}"})
@@ -399,14 +398,14 @@ def score(ctx, inputs: dict, sheet: dict, drivers: list[str], teams: dict) -> di
         members[m] = {"ranking": [d for o in outs for d in o["ranking"]], "drivers": [d for o in outs for d in o["drivers"]],
                       "teams": [t for o in outs for t in o["teams"]], "race": outs[0]["race"]}
     if len(members) < n["council"]["min_members"]:
-        raise TooFewMembers(f"only {len(members)} of {len(MEMBERS)} council members succeeded (at least {n['council']['min_members']:g} needed): "
+        raise TooFewMembers(f"only {len(members)} of {len(panel)} council members succeeded (at least {n['council']['min_members']:g} needed): "
                             + "; ".join(f"{d['member']} {d['reason']}" for d in dropped) + ". Resume the run to retry them")
     return {"sessions": sessions, "subjects": {"drivers": drivers, "teams": teams, "race": True}, "data_sheet": sheet_file,
             "members": members, "dropped": dropped, "log": log}
 
 
-def groups(sheet: dict, drivers: list[str], teams: dict, size: int = GROUP_MAX) -> list[tuple[list[str], dict]]:
-    """The council calls of one member: [(drivers, {team: its drivers})], whole teams together, at most GROUP_MAX drivers a
+def groups(sheet: dict, drivers: list[str], teams: dict, size: int) -> list[tuple[list[str], dict]]:
+    """The council calls of one member: [(drivers, {team: its drivers})], whole teams together, at most `size` drivers a
     call (a team bigger than that still goes in one call). A team scored without its drivers (a feedback re-run) goes with them
     or alone. Always at least one call (it scores the race)."""
     out: list[tuple[list[str], dict]] = []
@@ -569,7 +568,7 @@ def recheck(ctx, inputs: dict) -> dict:
     focus = set(inputs.get("focus") or ())  # a feedback re-run: only its subjects are re-checked, the parent's re-checks stand
     first = aggregate(council["members"], n)
     flagged: dict = {}
-    for r in (r for r in first if not focus or subject_of(r["kind"], r["subject"]) in focus):
+    for r in (r for r in first if n["council"]["debate"] and (not focus or subject_of(r["kind"], r["subject"]) in focus)):
         for m, s in r["council"].items():
             far = s is not None and r["median"] is not None and abs(s - r["median"]) > n["council"]["outlier_distance"]
             # a disputed score is debated by everyone who isn't on the median; an outlier always is

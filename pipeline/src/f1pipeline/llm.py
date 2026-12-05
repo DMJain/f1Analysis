@@ -195,7 +195,7 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None, 
     cwd: the CLI's working directory (the run's round folder for roles that read it with file tools); default a neutral one.
     """
     role = roles.load(config.roles_path)[agent.role]
-    prompt = f"{agent.prompt}\n\nInput:\n{json.dumps(inputs, indent=1, ensure_ascii=False)}"
+    prompt = f"{agent.prompt}\n\nInput:\n{json.dumps(inputs, separators=(',', ':'), ensure_ascii=False)}"
     if role["schema"] == "prompt":  # the CLI has no schema flag: ask for it in the prompt, our validator enforces it
         prompt += f"\n\nReply with only a JSON value matching this JSON Schema:\n{json.dumps(agent.schema)}"
     error = fallback = None

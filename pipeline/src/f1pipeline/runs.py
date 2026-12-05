@@ -119,6 +119,8 @@ def _roles_used(config) -> tuple[str, str, str]:
     """(provider, model, roles JSON) a new run records: the command and model of every role (spec story 79); provider and
     model are the council member's, for the older columns."""
     used = {n: {k: roles.describe(r)[k] for k in ("preset", "model", "effort", "command")} for n, r in roles.load(config.roles_path).items()}
+    council = load_framework(config.doc_path, config.numbers_path).numbers["council"]
+    used["council_member"] |= {k: council[k] for k in ("members", "debate", "judge")}  # which design made the scores
     return used["council_member"]["preset"], used["council_member"]["model"], json.dumps(used)
 
 
@@ -131,11 +133,15 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
     steps = [dict(s) for s in conn.execute(
         "SELECT step, subject, status, attempts, error, updated_at, started_at, elapsed_ms, budget_s, stage FROM step_outputs WHERE run_id = ? ORDER BY rowid",
         (run_id,))]
+    # this version's own AI spend: outputs copied from a parent run cost nothing here
+    spent = dict(conn.execute("SELECT s.stage, SUM(c.cost_usd) FROM llm_calls c JOIN (SELECT DISTINCT step, subject, stage FROM step_outputs WHERE run_id = ?) s"
+                              " ON s.step = c.agent AND s.subject = c.subject WHERE c.run_id = ? GROUP BY s.stage", (run_id, run_id)).fetchall())
+    total = conn.execute("SELECT SUM(cost_usd) FROM llm_calls WHERE run_id = ?", (run_id,)).fetchone()[0]
     records = {s["step"]: s for s in steps if s["subject"] == stages.SUBJECT and s["budget_s"] is not None}  # the latest record per stage
     return {**dict(row), "cancel_requested": bool(row["cancel_requested"]), "calibration_notes": json.loads(row["calibration_notes"] or "[]"),
-            "roles": json.loads(row["roles"] or "{}"), "steps": steps,
+            "roles": json.loads(row["roles"] or "{}"), "steps": steps, "cost_usd": total,
             "stages": [{"name": s.name, **{k: (records.get(s.name) or {}).get(k) for k in ("attempts", "error", "started_at", "elapsed_ms", "budget_s")},
-                        "status": (records.get(s.name) or {}).get("status", "pending")} for s in STAGES]}
+                        "status": (records.get(s.name) or {}).get("status", "pending"), "cost_usd": spent.get(s.name)} for s in STAGES]}
 
 
 def snapshot(conn: sqlite3.Connection) -> dict:

@@ -180,7 +180,7 @@ def test_feedback_and_calibration_notes_never_reach_the_export(env, ai):
 
 def test_a_team_renamed_mid_season_keeps_each_drivers_team_per_round_and_the_lineage_map_links_the_two(env, ai):
     for team in ("force_india", "racing_point"):  # the council scores the round's teams by their names that weekend
-        ai.reply(f'"{team}": [', claude_result(council(SIX, team={"verstappen": team, "perez": team})))
+        ai.reply(f'"{team}":[', claude_result(council(SIX, team={"verstappen": team, "perez": team})))
     finish(ai)
     config, transport, _ = env
     record_season(transport, 2018)

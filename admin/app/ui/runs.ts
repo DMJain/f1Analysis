@@ -8,6 +8,7 @@ export type Step = {
 export type StageRow = {
   name: string; status: string; attempts: number | null; error: string | null;
   started_at: string | null; elapsed_ms: number | null; budget_s: number | null;
+  cost_usd?: number | null; // this version's own AI calls in the stage
 };
 export type RunSummary = {
   id: number; season: number; round: number; version: number; status: string; error: string | null; cancel_requested: boolean;

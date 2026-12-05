@@ -30,17 +30,17 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Provisional**: a value the framework wants built from many races (e.g. teammate strength) that is only estimated until enough rounds are rated.
 
-**Council**: a panel of AI reviewers, each with a different point of view (one of them a die-hard fan who remembers the context), who rate the same round independently before their views are merged. Disagreements between them are kept and shown.
+**Council**: a panel of AI reviewers, each with a different point of view (one of them a die-hard fan who remembers the context), who rate the same round independently before their views are merged. Disagreements between them are kept and shown. By default three members: Analyst, Bias auditor and Fan (ADR 0006).
 
-**Council member**: one reviewer on the Council, with a fixed point of view: Analyst (the data), Racer (what the car allowed), Engineer (strategy, reliability, car development), Fan (the season's context and history, no favourite team or driver) or Bias auditor (bias, hype and what the others missed). Each scores blind to the others.
+**Council member**: one reviewer on the Council, with a fixed point of view: Analyst (the data), Racer (what the car allowed), Engineer (strategy, reliability, car development), Fan (the season's context and history, no favourite team or driver) or Bias auditor (bias, hype and what the others missed). Each scores blind to the others. Which of them sit is a setting.
 
-**Outlier re-check**: a member whose score is more than 1.5 points from the Council's median looks at that one score again against the data sheet, still blind to the others' scores, and keeps or changes it with a reason. There is no debate round (ADR 0004).
+**Outlier re-check**: the debate over disputed scores: a member far from the Council's median, or off it on a widely split score, looks again, seeing the others' unnamed scores and reasons, and keeps or changes its own. A setting, off by default (ADR 0006): the stage then only takes the median.
 
-**Stage**: one fixed step of a run (data sheet, weekend research, evidence, council, Chair, Writer, checks, save) with its own time budget. Each stage saves its output; a retry or resume reruns only the failed stage and those after it.
+**Stage**: one fixed step of a run (data sheet, weekend research, evidence, council, outlier re-check, Chair, Writer, checks, save) with its own time budget. Each stage saves its output; a retry or resume reruns only the failed stage and those after it.
 
 **Retriever**: the AI role that builds the evidence packs from the round folder. Code retrieves each subject's candidates (its facts, the ledger entries naming it, the dossier claims, the source pages' text) and puts them in the Retriever's input, so it reads no files; code checks every fact ID and quoted passage it gives. The council, the outlier re-check and the Chair get the packs in their input the same way.
 
-**Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible.
+**Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible. Each of its calls sees only the Council's work on what it is judging. The Judge, a switch that is off by default, argues against its driver scores once.
 
 **Writer**: the AI role that turns the Chair's verdicts into the race story, the video script and the article. It adds no facts; code checks every number it writes.
 

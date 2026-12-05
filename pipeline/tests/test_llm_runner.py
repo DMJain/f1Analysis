@@ -75,7 +75,7 @@ def test_a_flag_role_on_the_claude_preset_runs_print_mode_sonnet_json_schema_str
     assert "--strict-mcp-config" in argv and json.loads(argv[argv.index("--mcp-config") + 1]) == {"mcpServers": {}}
     assert argv[argv.index("--tools") + 1] == "Read,Grep,Glob" and argv[argv.index("--allowedTools") + 1] == "Read(./**),Grep(./**),Glob(./**)"  # file tools, inside the cwd only
     assert argv[argv.index("--disallowedTools") + 1] == "WebFetch"
-    assert "Write it up." in call["stdin"] and '"lap": 12' in call["stdin"]
+    assert "Write it up." in call["stdin"] and '"lap":12' in call["stdin"]
     assert "Write it up." not in " ".join(argv)
 
 
@@ -234,7 +234,7 @@ def test_every_call_is_logged_with_role_resolved_command_model_duration_and_star
     assert c["role"] == "council_member" and json.loads(c["command"]) == [*claude.command, *claude.calls[0]["argv"]]
     assert c["startup_ms"] == c["duration_ms"]  # the CLI reported no time of its own, so all of it was startup
     run = ok(api.get("/runs/1"))
-    assert run["roles"]["chair"]["model"] == "opus" and run["roles"]["writer"]["command"].startswith("claude -p --model sonnet")
+    assert run["roles"]["chair"]["model"] == "sonnet" and run["roles"]["writer"]["command"].startswith("claude -p --model sonnet")
 
 
 def test_a_prompt_over_32k_characters_goes_through_stdin(ai, api, monkeypatch):

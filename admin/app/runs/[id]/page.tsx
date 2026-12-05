@@ -18,7 +18,7 @@ type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type Run = {
   id: number; season: number; round: number; version: number; status: string; data_confidence: string | null; error: string | null;
   reason: string; parent_run_id: number | null; warning: string | null; steps: { step: string }[]; calibration_notes: number[];
-  provider: string | null; model: string | null; doc_sha256: string; created_at: string;
+  provider: string | null; model: string | null; doc_sha256: string; created_at: string; cost_usd?: number | null;
   headline?: string | null; integrity_flag?: string | null; roles?: Record<string, { preset: string; model: string; effort: string; command: string }>;
   stages?: StageRow[];
 };
@@ -327,6 +327,15 @@ function RoundPanel({ run, own, id }: { run: Run; own: Feedback[]; id: string })
         <dt>Data confidence</dt><dd>{run.data_confidence ?? "unknown"}</dd>
         <dt>Run</dt><dd>{run.id} · {run.reason}{run.parent_run_id ? ` from run ${run.parent_run_id}` : ""}</dd>
         <dt>Started</dt><dd>{run.created_at.slice(0, 16).replace("T", " ")}</dd>
+        {run.cost_usd != null && (
+          <>
+            <dt>AI cost at API prices</dt>
+            <dd>
+              ${run.cost_usd.toFixed(2)}
+              {run.stages.filter((s) => s.cost_usd != null).map((s) => ` · ${stageLabel(s.name)} $${s.cost_usd!.toFixed(2)}`).join("")}
+            </dd>
+          </>
+        )}
         <dt>Calibration notes</dt>
         <dd>{run.calibration_notes.length ? run.calibration_notes.map((n) => `#${n}`).join(", ") : "none"} · <Link href="/settings">Settings</Link></dd>
         <dt>Sources</dt><dd><Link href={`/runs/${id}/sources`}>Every finding and its sources</Link></dd>

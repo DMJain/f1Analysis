@@ -84,11 +84,11 @@ def test_the_chair_reads_the_council_anonymised_and_writes_every_why_paragraph_a
     assert set(review["reasoning"]["verstappen"]) == set(review["members"])
 
 
-def test_the_chair_runs_on_opus_by_default(env, ai):
+def test_the_chair_runs_on_sonnet_by_default(env, ai):
     finish(ai)
     with ran(env, Race()):
         pass
-    assert {x["argv"][x["argv"].index("--model") + 1] for x in chair_calls(ai)} == {"opus"}
+    assert {x["argv"][x["argv"].index("--model") + 1] for x in chair_calls(ai)} == {"sonnet"}
 
 
 def test_switching_the_chair_role_to_haiku_needs_nothing_else(env, ai, tmp_path):

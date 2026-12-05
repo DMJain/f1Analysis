@@ -2,7 +2,7 @@
 
 Feedback is a plain-English note on one rating (field score), its reason (one_liner, paragraph) or the race story (the
 race row's paragraph). It makes a feedback re-run: a copy of the run in which only the item's subject (a driver, a team
-or the race) is judged again: all five council members score that subject alone with the note as owner input, the outlier
+or the race) is judged again: every council member scores that subject alone with the note as owner input, the outlier
 re-check and the Chair redo it, and every other subject's scores and verdicts are copied from the parent (council.merge,
 chair.merge); what reads their outputs (save, the Writer) re-runs on its own. A note marked fact goes to research as an
 owner observation instead of to an agent.
