@@ -42,7 +42,11 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible. Each of its calls sees only the Council's work on what it is judging. The Judge, a switch that is off by default, argues against its driver scores once.
 
-**Writer**: the AI role that turns the Chair's verdicts into the race story, the video script and the article. It adds no facts; code checks every number it writes. By default it makes one pass from a brief code builds (ADR 0006): it chooses up to five storylines from ranked candidates, and code assembles the documents and score tables. The `lean_writing` setting switches back to the story editor and a draft, critique and rewrite.
+**Writer**: the AI role that turns the Chair's verdicts into the race story, the video script and the article. It adds no facts; code checks every number it writes. By default it makes one pass from the writing brief (ADR 0006): it chooses up to five storylines from the storyline candidates, and code assembles the documents and score tables. The `lean_writing` setting switches back to the story editor and a draft, critique and rewrite.
+
+**Writing brief**: what the story brief stage builds by code, with no AI call, for the Writer's one pass: the storyline candidates and one results row per driver in finishing order. With `lean_writing` off, the stage is instead the story editor's AI brief of at most five storylines.
+
+**Storyline candidate**: a possible storyline in the writing brief, with its drivers, teams, why it ranks, cited IDs and verdicts. Ranked by fixed rules: championship stakes, milestones, incidents with fault, large grid-to-finish or score-to-result gaps, large luck swings. The Writer chooses which become storylines.
 
 **Benchmark**: the best humanly possible execution in that car, with only what was knowable then (§3). It sets the Ceiling; the round's Benchmark output lists the laps and calls where it differed from what happened.
 

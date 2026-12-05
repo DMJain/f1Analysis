@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from f1pipeline import runs
 
 FIELDS = ("score", "one_liner", "paragraph")
-COUNCIL = "council"  # the agent behind every score: all five members (council.member)
+COUNCIL = "council"  # the agent behind every score: every council member (council.member)
 CHAIR = "chair"  # the agent behind every final score, why and paragraph (chair.drivers_agent, chair.round_agent)
 SCOPE = ("agent", "circuit", "team", "driver")
 

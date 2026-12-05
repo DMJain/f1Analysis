@@ -9,7 +9,7 @@ from tests.fakes.ai_cli import claude_result, fix, lean_written, research
 from tests.test_calendar_api import REPO, env  # noqa: F401 (env is a fixture)
 from tests.test_compute import Race, ran
 from tests.test_lean_scoring import asked, lean, settings  # noqa: F401 (lean is a fixture)
-from tests.test_review_actions import rerun
+from tests.test_review_actions import act, rerun
 from tests.test_runs_api import ok
 from tests.test_staged_run import agent_input, ai, finish  # noqa: F401 (ai is a fixture)
 from tests.test_writer import margin, writing
@@ -95,3 +95,21 @@ def test_candidates_are_ranked_stakes_and_milestones_then_incidents_then_gaps_th
     got = writing_brief.build({"drivers": drivers, "facts": facts}, chair, ledgers, stakes, list(drivers))["candidates"]
     assert [(c["kind"], c["drivers"]) for c in got] == [("stakes", ["b"]), ("milestone", ["c"]), ("incident", ["d", "e"]), ("gap", ["a"]), ("luck", ["g"])]
     assert got[0]["ids"][0] == "K001" and got[3]["ids"][0] == "D101"
+
+
+def test_the_articles_score_table_follows_overrides_the_eye_test_and_owner_edits(lean, ai):
+    ai.reply(WRITER_LEAN, claude_result(lean_written(story="Verstappen won.")))
+    finish(ai)
+    who = {"kind": "driver", "subject": "verstappen", "session": "weekend"}
+    with ran(lean, margin(5.5)) as (c, _):
+        ok(act(c, **who, action="override", value=6, reason="lucky"))
+        assert "| Verstappen Verstappen | 6 |" in writing(c)["article"]
+        edited = "Mine.\n\n" + writing(c)["article"] + "\n\nAfter the table."
+        ok(act(c, kind="race", subject="race", session="race", action="edit", field="article", value=edited))
+        ok(act(c, **who, action="eye_test", value=1, reason="onboard"))
+        ok(act(c, **who, action="override", value=9, reason="better"))
+        article = writing(c)["article"]
+        assert article == edited.replace("| Verstappen Verstappen | 6 |", "| Verstappen Verstappen | 9 |")
+        new = rerun(c, step="writer")  # the carried edit isn't flagged for a table that only follows the scores
+        assert writing(c, new["id"])["article"] == article
+        assert not [a for a in ok(c.get(f"/runs/{new['id']}/actions"))["actions"] if a["field"] == "article" and a["check_note"]]

@@ -13,7 +13,7 @@ Partial re-runs live in runs.rerun; `finish` ends every run's workflow and carri
 import json
 from datetime import UTC, datetime
 
-from f1pipeline import readers, runs, scoring, season_dossier, storage
+from f1pipeline import readers, runs, scoring, season_dossier, storage, writer
 from f1pipeline.framework import load_framework
 
 EYE_TEST = (-1, -0.5, 0.5, 1)
@@ -153,7 +153,10 @@ def finish(ctx) -> None:
             else:
                 now = (conn.execute("SELECT headline FROM runs WHERE id = ?", (ctx.run_id,)) if a["field"] == "headline" else
                        conn.execute(f"SELECT {a['field']} FROM ratings WHERE run_id = ? AND kind = ? AND subject = ? AND session = ?", (ctx.run_id, *key))).fetchone()
-            changed = now is None or json.dumps(now[0]) != first[(*key, a["field"])]
+            old = json.loads(first[(*key, a["field"])])
+            if a["field"] == "article" and now and now[0]:  # its score tables follow the ratings: only the prose is compared
+                now, old = [writer.SCORES.sub("", now[0])], writer.SCORES.sub("", old)
+            changed = now is None or json.dumps(now[0]) != json.dumps(old)
             conn.execute("INSERT INTO overrides (run_id, kind, subject, session, action, field, old, new, reason, carried_from, check_note, created_at)"
                          " SELECT ?, kind, subject, session, action, field, old, new, reason, id, ?, created_at FROM overrides WHERE id = ?",
                          (ctx.run_id, CHANGED if changed else None, a["id"]))

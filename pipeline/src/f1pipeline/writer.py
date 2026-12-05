@@ -363,6 +363,10 @@ def script(chair: dict, written: dict, sheet: dict) -> str:
     return "\n".join(md) + "\n"
 
 
+# score_tables as it sits in an article, so a read can put the current ratings in its place (readers.writing)
+SCORES = re.compile(r"## The scores\n\n\| Driver \| Score \|(?:\n+\|.*)+")
+
+
 def score_tables(chair: dict, written: dict, sheet: dict) -> str:
     """The article's score tables in Markdown (lean writing): drivers in finishing order, then teams."""
     final = {(r["kind"], r["subject"]): r for r in chair["scores"] if r["session"] in ("weekend", "race")}

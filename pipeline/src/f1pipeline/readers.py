@@ -8,7 +8,7 @@ those runs saved and return None (or empty) for a run without it, which the scre
 import json
 from collections import Counter
 
-from f1pipeline import council
+from f1pipeline import council, writer
 
 NOTE = "Counts only. A count is not evidence of bias: a claim needs a consistent pattern across enough comparable cases."
 
@@ -137,6 +137,12 @@ def writing(conn, run_id: int) -> dict | None:
     for a in conn.execute("SELECT field, new FROM overrides WHERE run_id = ? AND action = 'edit' AND field IN ('script', 'article')"
                           " ORDER BY carried_from IS NULL, id", (run_id,)):  # the owner's edits, the latest last
         texts[a["field"]] = json.loads(a["new"])
+    # the article's score tables always show the ratings as they stand (overrides, eye test), whatever text was saved
+    rows = [dict(r) for r in conn.execute("SELECT kind, subject, session, status, score, name FROM ratings WHERE run_id = ?", (run_id,))]
+    if rows:  # none before the save stage
+        names = {"drivers": {r["subject"]: {"name": r["name"]} for r in rows if r["kind"] == "driver"}}
+        tables = writer.score_tables(out["chair"] | {"scores": rows}, w, names)
+        texts["article"] = writer.SCORES.sub(lambda _: tables, texts["article"])
     return {"headline": out["chair"]["headline"], "story": w["story"], **texts,
             "evidence_file": w["evidence_file"], "numbers": out["numbers"], "wording": out["wording"], "log": w["log"]}
 
