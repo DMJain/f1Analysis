@@ -36,13 +36,13 @@ The framework doc (`F1 Retrospective Rating Framework (2010–).md`) is the sour
 
 **Outlier re-check**: the debate over disputed scores: a member far from the Council's median, or off it on a widely split score, looks again, seeing the others' unnamed scores and reasons, and keeps or changes its own. A setting, off by default (ADR 0006): the stage then only takes the median.
 
-**Stage**: one fixed step of a run (data sheet, weekend research, evidence, council, outlier re-check, Chair, Writer, checks, save) with its own time budget. Each stage saves its output; a retry or resume reruns only the failed stage and those after it.
+**Stage**: one fixed step of a run (data sheet, weekend research, evidence, council, outlier re-check, Chair, story brief, Writer, checks, save) with its own time budget. Each stage saves its output; a retry or resume reruns only the failed stage and those after it.
 
 **Retriever**: the AI role that builds the evidence packs from the round folder. Code retrieves each subject's candidates (its facts, the ledger entries naming it, the dossier claims, the source pages' text) and puts them in the Retriever's input, so it reads no files; code checks every fact ID and quoted passage it gives. The council, the outlier re-check and the Chair get the packs in their input the same way.
 
 **Chair**: the reviewer who merges the Council's views into the final scores and reasons, keeping the disagreements visible. Each of its calls sees only the Council's work on what it is judging. The Judge, a switch that is off by default, argues against its driver scores once.
 
-**Writer**: the AI role that turns the Chair's verdicts into the race story, the video script and the article. It adds no facts; code checks every number it writes.
+**Writer**: the AI role that turns the Chair's verdicts into the race story, the video script and the article. It adds no facts; code checks every number it writes. By default it makes one pass from a brief code builds (ADR 0006): it chooses up to five storylines from ranked candidates, and code assembles the documents and score tables. The `lean_writing` setting switches back to the story editor and a draft, critique and rewrite.
 
 **Benchmark**: the best humanly possible execution in that car, with only what was knowable then (§3). It sets the Ceiling; the round's Benchmark output lists the laps and calls where it differed from what happened.
 

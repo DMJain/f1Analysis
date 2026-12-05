@@ -24,6 +24,10 @@ stage_budgets:               # spec: Stages and time budget. Seconds a stage may
 # (§8: no "robbed" or "gifted" in verdicts). Whole words, any case.
 loaded_words: [robbed, robbery, gifted, choked, choke, bottled, stolen, stole, cheated, fluke, disgrace, scandal, farce]
 
+# ADR 0006: code builds the writing brief and the Writer makes one pass. false: story editor, audience research, then
+# draft, critique, rewrite. To compare both on one round: flip it, then re-run that run's `writer` stage in the admin.
+lean_writing: true
+
 council:                     # spec: Aggregation, Chair; §1 Occasion
   members: [analyst, bias_auditor, fan]   # ADR 0006; also: racer, engineer
   group_max: 8               # drivers per council call, whole teams

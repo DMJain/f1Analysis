@@ -5,14 +5,17 @@ Three things, after the Chair, so none of it can touch a score:
 - audience, by research: what people expected going in, and how the race was received afterwards;
 - the brief, one call: about five storylines (wanted, obstacle, outcome, why it mattered); every other driver gets one sentence.
 
+With `lean_writing` on (numbers file; ADR 0006) the stage makes no AI call: stakes, then the brief built by code (writing_brief).
+
 Stage output (story_editor.json in the round folder):
   {storylines: [{title, drivers, teams, wanted, obstacle, outcome, why_it_mattered}], others: [{driver, sentence}],
    stakes: [K facts], audience: [N claims {topic, statement, urls}], log: [{what, reason}]}
+  lean: {candidates, results (writing_brief.build), stakes, audience: [], log}
 """
 
 from dataclasses import replace
 
-from f1pipeline import council, llm, source_gate, storage, weekend, writer
+from f1pipeline import council, llm, source_gate, storage, weekend, writer, writing_brief
 from f1pipeline.milestones import _pages
 
 STORYLINES = 5
@@ -102,8 +105,8 @@ def stakes(fetcher, season: int, rnd: int, last_round: int, sheet: dict) -> list
     return facts
 
 
-def brief(answer: dict, ids: list[str]) -> dict:
-    """The editor's answer with each driver exactly once: a repeat is dropped, anyone left out joins `others`."""
+def brief(answer: dict, ids: list[str], said: str = "sentence") -> dict:
+    """The editor's (or the lean Writer's, said="line") answer with each driver exactly once: a repeat is dropped, anyone left out joins `others`."""
     seen: set[str] = set()
 
     def first(d):
@@ -113,7 +116,7 @@ def brief(answer: dict, ids: list[str]) -> dict:
 
     lines = [{**s, "drivers": [d for d in s["drivers"] if first(d)]} for s in answer["storylines"][:STORYLINES]]
     others = [o for o in answer["others"] if first(o["driver"])]
-    return {"storylines": lines, "others": others + [{"driver": d, "sentence": ""} for d in ids if d not in seen]}
+    return {"storylines": lines, "others": others + [{"driver": d, said: ""} for d in ids if d not in seen]}
 
 
 def _audience(ctx, inputs: dict, sheet: dict, log: list[dict]) -> list[dict]:
@@ -139,8 +142,10 @@ def run(ctx, inputs: dict) -> dict:
                              lambda: stakes(ctx.fetcher, ctx.season, ctx.round, inputs["last_round"], sheet))
         except Exception as exc:  # noqa: BLE001 (any fetch or shape failure: the brief goes on without stakes)
             log.append({"what": "stakes", "reason": f"standings unavailable ({type(exc).__name__}: {exc})"})
-    audience = _audience(ctx, inputs, sheet, log)
     finish = writer.order(sheet)
+    if inputs.get("lean"):
+        return {**writing_brief.build(sheet, chair, inputs["weekend_research"], facts, finish), "stakes": facts, "audience": [], "log": log}
+    audience = _audience(ctx, inputs, sheet, log)
     asked = {"chair": {"file": "chair.json", "sha256": council.sha(chair)}, "season_opener": ctx.round == 1, "headline": chair["headline"],
              "order": finish, "teams": sorted(chair["teams"]), "milestones": writer.milestones(sheet), "stakes": facts, "audience": audience}
     answer = ctx.agent(editor_agent(sheet["drivers"], {v["team"] for v in sheet["drivers"].values()}), "brief", asked)
@@ -151,4 +156,5 @@ def params(ctx) -> dict:
     with storage.connect(ctx.config.db_path) as conn:
         race = conn.execute("SELECT name FROM rounds WHERE season = ? AND round = ?", (ctx.season, ctx.round)).fetchone()
         last = conn.execute("SELECT MAX(round) AS r FROM rounds WHERE season = ?", (ctx.season,)).fetchone()
-    return {"race": race["name"], "last_round": last["r"], "guidance": ctx.guidance()}
+    lean = {"lean": True} if ctx.framework.numbers["lean_writing"] else {}  # absent when off: stored old-path outputs still match
+    return {"race": race["name"], "last_round": last["r"], "guidance": ctx.guidance()} | lean

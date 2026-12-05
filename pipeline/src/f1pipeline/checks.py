@@ -252,7 +252,10 @@ def run(ctx, inputs: dict) -> dict:
     words = ctx.framework.numbers["loaded_words"]
     loaded = re.compile(rf"\b({'|'.join(map(re.escape, words))})\b", re.I)
     wording = [{"owner": o, "path": p, "word": m.group(1).lower(), "text": t} for o in out for p, t, _ in writer.texts(out[o]) for m in loaded.finditer(t)]
-    return {**out, "script": writer.script(out["chair"], out["writer"], sheet), "numbers": {"checked": checked, "flagged": flagged, "log": log},
+    script = writer.script(out["chair"], out["writer"], sheet)
+    if "candidates" in inputs["story_editor"]:  # lean writing: code adds the tables, after the number check
+        out["writer"]["article"] += "\n\n" + writer.score_tables(out["chair"], out["writer"], sheet)
+    return {**out, "script": script, "numbers": {"checked": checked, "flagged": flagged, "log": log},
             "wording": wording}
 
 

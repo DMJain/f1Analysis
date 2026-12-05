@@ -232,6 +232,7 @@ WRITER = "You are the Writer"
 WRITER_STORY = f"{WRITER}, writing the race story"
 WRITER_ARTICLE = f"{WRITER}, writing the long-form article"
 WRITER_SHORTS = f"{WRITER}, writing the short-form scripts"
+WRITER_LEAN = f"{WRITER}, writing everything"  # lean writing: the one pass
 FIX = "code checked their numbers"  # the number check's correction call (to the Chair or the Writer)
 
 
@@ -265,6 +266,16 @@ def shorts(line="Vettel led, then the car had other plans.") -> dict:
     return {"shorts": [{"headline": "Heartbreak", "line": line}]}
 
 
+def lean_written(story="Verstappen controlled the race from the front and the car did the rest.", storylines=(("The champion and the field", (), ()),),
+                 others=None) -> dict:
+    """The lean Writer's reply: storylines are (title, drivers, teams); others {driver: line} (default none: code adds everyone)."""
+    return {"storylines": [{"title": t, "drivers": list(d), "teams": list(m), "wanted": "A win.", "obstacle": "The field.", "outcome": "Done.",
+                            "why_it_mattered": "Points."} for t, d, m in storylines],
+            "others": [{"driver": d, "line": x} for d, x in (others or {}).items()], "story": story,
+            "should_have_happened": "Every pit-wall call held up on the day.", "missed": ["The timing told a quieter story."] * 3,
+            "article": article()["article"], "shorts": shorts()["shorts"]}
+
+
 def fix(*texts) -> dict:
     """A correction reply: (path, text) pairs, the texts rewritten."""
     return {"texts": [{"path": p, "text": t} for p, t in texts]}
@@ -281,6 +292,7 @@ def default_agents(ai: FakeAICli) -> None:
     ai.reply(WRITER_STORY, claude_result(story()))  # first: the Writer's input names the grid and the round too
     ai.reply(WRITER_ARTICLE, claude_result(article()))
     ai.reply(WRITER_SHORTS, claude_result(shorts()))
+    ai.reply(WRITER_LEAN, claude_result(lean_written()))
     ai.reply(FIX, claude_result(fix()))  # no correction: what still fails is removed
     ai.reply(SEASON, claude_result(season()))
     ai.reply(CHAIR_DRIVERS, claude_result(chair_drivers()))  # before the council defaults: the Chair's input names the grid too

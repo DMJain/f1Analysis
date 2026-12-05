@@ -10,6 +10,9 @@ verdicts (`script`), scores grouped by storyline, after the checks have correcte
 The evidence file is every claim of the Chair and the council with its sources: each fact ID resolved to its data-sheet fact,
 each ledger or dossier ID to its entry (with URLs). Code builds it from their references; the AI never writes it.
 
+With `lean_writing` on (numbers file; ADR 0006) it is one call instead (`lean_agent`): the voice guide, the verdicts and the
+code-built brief are in its input, it chooses the storylines, and the checks stage adds the score tables to the article.
+
 Stage output (writer.json in the round folder):
   {story, should_have_happened, others: [{driver, line}], storylines: [{title, drivers, teams}], missed: [3 lines], article, shorts: [{headline, line}], order: [driver ids, finishing order],
    evidence_file: [{claim, by: "chair" | "council:<member>", path | subject, sources: [{id, ...the fact or entry} | {id, missing: true}]}],
@@ -20,27 +23,35 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
-from f1pipeline import council, llm, weekend
+from f1pipeline import council, llm, story_editor, weekend
 from f1pipeline import milestones as milestones_module  # `milestones` below is the sheet's
 
 ID = re.compile(r"\b[DWSILCRKN]\d{3}\b")  # data-sheet facts, dossier claims, ledger entries, stakes (K) and audience claims (N)
 STORY_WORDS, ARTICLE_WORDS, SHORT_WORDS = (300, 500), (2000, 3000), (60, 100)
 
-INTRO = """You are the Writer, writing the {part} for one Formula 1 round, reviewed retrospectively.
+OPENING = """You are the Writer, writing {part} for one Formula 1 round, reviewed retrospectively.
+"""
 
+FILES = """
 The Chair's verdicts are final. chair.json in your working directory (the round folder) holds every score's final score
 and why, the paragraphs, the team and race verdicts, the stewarding verdicts, the Benchmark divergences, three things a
 casual viewer missed and the headline. Read it, voice.md (the owner's voice: write in it) and the evidence packs
 (manifest.json, packs/) with your file tools (Read, Grep, Glob); you have no web access.
+"""
 
+TONE = """
 Write like a funny, well-informed fan telling a friend about the race, not a report. voice.md has an edited piece: that is
 the standard to match. Its raw transcript shows how the owner talks and what they care about, not how to structure anything.
+"""
 
+BRIEFED = """
 The brief: `brief` in your input is the story editor's choice for this round. Its storylines (wanted, obstacle, outcome,
 why it mattered) are what you are telling, the first one the spine. Pick no other angles. `stakes` and `audience` say why
 anyone cared: the standings, how the season ended, what people expected and how the race was received. Use them to make a
 result matter, and use `milestones` (settled by code from the results history) as written. Never list them as a roll call.
+"""
 
+RULES = """
 Hook: open on one concrete moment, contrast or stake that is true (a champion back, a leader's car failing), then explain.
 No greeting, no "let's start with", no "there was a lot going on". The ending must deliver what the hook promised.
 
@@ -62,6 +73,24 @@ Add no facts. Every claim, number, position, lap, gap and time must come from ch
 code checks every number against the data sheet and removes what doesn't match. Never change a verdict or a score. No loaded
 words ("robbed", "gifted", "choked"): say what happened and who owned it.
 
+"""
+
+INTRO = OPENING.replace("{part}", "the {part}") + FILES + TONE + BRIEFED + RULES
+
+LEAN = """
+Everything you need is in your input: answer from it without opening any file. `chair` is the Chair's final verdicts (it stands
+for chair.json below) and `brief.results` has every driver's grid, finish, teammate gaps, score, why and paragraph; scores and
+verdicts are final. `voice` is voice.md (the owner's voice: write in it). `brief.candidates` are storyline candidates ranked by
+code, strongest first, each with its drivers' verdicts and fact IDs (never write an ID in a text).
+"""
+
+LEAN_BRIEF = """
+First choose `storylines`: one to five, from the candidates, never more. A storyline is a person or team who wanted something,
+what got in the way, how it ended and why it mattered. Choose by what was at stake and what a viewer will care about, and
+join candidates that belong to the same fight. The first is the spine of the video. Every driver id in `order` appears
+exactly once, in one storyline's `drivers` or in `others` with one spoken line on their weekend. Below, "the brief's
+storylines" are the ones you chose and "brief.others" your `others`. Use `stakes` (the standings and how the season ended) and
+`milestones` (settled by code from the results history, used as written) to make a result matter, never as a roll call.
 """
 
 STORY = """Write:
@@ -137,6 +166,18 @@ def critic_agent() -> llm.Agent:
     return llm.Agent(name="writer", prompt=CRITIC, schema=_obj({"story": notes, "article": notes, "shorts": notes}), role="writer")
 
 
+def lean_agent(ids, teams) -> llm.Agent:
+    editor = story_editor.editor_agent(ids, teams).schema["properties"]  # the storyline shape both paths share
+    others = _obj({"driver": editor["others"]["items"]["properties"]["driver"], "line": TEXT})
+    short = {"type": "array", "items": _obj({"headline": TEXT, "line": TEXT})}
+    schema = _obj({"storylines": editor["storylines"], "others": {"type": "array", "items": others}, "story": TEXT, "should_have_happened": TEXT,
+                   "missed": {"type": "array", "items": TEXT}, "article": TEXT, "shorts": short})
+    parts = (STORY.format(lo=STORY_WORDS[0], hi=STORY_WORDS[1]) + "\n" + ARTICLE.format(lo=ARTICLE_WORDS[0], hi=ARTICLE_WORDS[1]) +
+             "Code adds the score tables under the article: write none.\n\n" + SHORTS.format(lo=SHORT_WORDS[0], hi=SHORT_WORDS[1]))
+    prompt = OPENING.format(part="everything") + LEAN + TONE + LEAN_BRIEF + RULES + parts
+    return llm.Agent(name="writer", prompt=prompt, schema=schema, role="writer")
+
+
 def milestones(sheet: dict) -> list[dict]:
     return [{"id": f["id"], "subject": f["subject"], "statement": f["value"]["statement"]} for f in sheet["facts"] if f["kind"] == "milestone" and f["value"]]
 
@@ -174,23 +215,46 @@ def order(sheet: dict) -> list[str]:
     return sorted(sheet["drivers"], key=lambda d: (d not in pos, pos.get(d, 0)))
 
 
+def one_pass(ctx, chair: dict, edit: dict, sheet: dict, finish: list[str]) -> tuple[dict, dict]:
+    """The lean Writer's one call: (its answer, the brief it chose, each driver exactly once)."""
+    voice = ctx.config.voice_path.read_text(encoding="utf-8") if ctx.config.voice_path.exists() else None
+    rows = {(r["kind"], r["subject"]): r for r in chair["scores"] if r["session"] == "race"}
+    verdict = lambda key: {k: rows[key][k] for k in ("status", "score", "why")} if key in rows else {}
+    asked = {"season_opener": ctx.round == 1, "headline": chair["headline"], "order": finish, "voice": voice,
+             "brief": {"candidates": edit["candidates"], "results": edit["results"]}, "stakes": edit["stakes"], "milestones": milestones(sheet),
+             "chair": {"teams": [{"team": t, **verdict(("team", t)), **v} for t, v in chair["teams"].items()],
+                       "race": {**verdict(("race", "race")), **(chair["race"] or {})},
+                       "stewarding": [{k: v for k, v in x.items() if k != "precedents"} for x in chair["stewarding"]],
+                       **{k: chair[k] for k in ("benchmark", "missed")}}}
+    got = ctx.agent(lean_agent(sheet["drivers"], {v["team"] for v in sheet["drivers"].values()}), "all", asked)
+    return got, story_editor.brief(got, finish, "line")
+
+
 def run(ctx, inputs: dict) -> dict:
     chair, edit = inputs["chair"], inputs["story_editor"]
     sheet = weekend.sheet(inputs["data_sheet"], inputs["weekend_research"])
     finish = order(sheet)
+    log: list[dict] = []
+    if "candidates" in edit:  # lean: the story editor stage built the brief by code
+        got, chosen = one_pass(ctx, chair, edit, sheet, finish)
+        return _written(inputs, edit, sheet, finish, log, chosen, got, got, got, chosen["others"])
     brief = {"storylines": edit["storylines"], "others": edit["others"]}
     asked = {"chair": {"file": "chair.json", "sha256": council.sha(chair)}, "voice": "voice.md", "evidence": {"manifest": "manifest.json"},
              "season_opener": ctx.round == 1, "headline": chair["headline"], "order": finish, "brief": brief,
              "stakes": edit["stakes"], "audience": edit["audience"], "milestones": milestones(sheet)}
-    log: list[dict] = []
     got = draft_and_rewrite(ctx, asked, log)
-    told, art, short = got["story"], got["article"], got["shorts"]
+    return _written(inputs, edit, sheet, finish, log, edit, got["story"], got["article"], got["shorts"], got["story"]["others"])
+
+
+def _written(inputs, edit, sheet, finish, log, chosen, told, art, short, said) -> dict:
+    """The stage output, the same for both paths. chosen: the brief written from; said: the lines for drivers outside it."""
+    chair = inputs["chair"]
     log += [{"part": part, "reason": f"{n} words, asked for {lo}-{hi}"} for part, text, (lo, hi) in
             (("story", told["story"], STORY_WORDS), ("article", art["article"], ARTICLE_WORDS)) if not lo <= (n := len(text.split())) <= hi]
-    rest = {x["driver"] for x in edit["others"]}
+    rest = {x["driver"] for x in chosen["others"]}
     return {"story": told["story"], "should_have_happened": told["should_have_happened"],
-            "others": list({x["driver"]: x for x in told["others"] if x["driver"] in rest}.values()),  # only those asked about, once each
-            "storylines": [{k: s[k] for k in ("title", "drivers", "teams")} for s in edit["storylines"]],
+            "others": list({x["driver"]: x for x in said if x["driver"] in rest}.values()),  # only those asked about, once each
+            "storylines": [{k: s[k] for k in ("title", "drivers", "teams")} for s in chosen["storylines"]],
             "missed": told["missed"][:3], "article": art["article"], "shorts": short["shorts"][:5], "order": finish,
             "evidence_file": evidence_file(chair, inputs["council"]["members"], sheet, inputs["weekend_research"], inputs["season_dossier"],
                                            edit["stakes"] + edit["audience"]),
@@ -297,6 +361,16 @@ def script(chair: dict, written: dict, sheet: dict) -> str:
     for i, x in enumerate(written.get("shorts") or [], 1):
         md += ["", f"## Short {i}: {x['headline']}", "", x["line"]]
     return "\n".join(md) + "\n"
+
+
+def score_tables(chair: dict, written: dict, sheet: dict) -> str:
+    """The article's score tables in Markdown (lean writing): drivers in finishing order, then teams."""
+    final = {(r["kind"], r["subject"]): r for r in chair["scores"] if r["session"] in ("weekend", "race")}
+    table = lambda head, rows: [f"| {head} | Score |", "|---|---|"] + [
+        f"| {label} | {f'{r['score']:g}' if r['status'] == 'rated' else 'NR'} |" for label, r in rows]
+    drivers = [(sheet["drivers"][d].get("name", d), final["driver", d]) for d in written["order"] if ("driver", d) in final]
+    teams = [(milestones_module._name(t), final["team", t]) for t in sorted(chair["teams"]) if ("team", t) in final]
+    return "\n".join(["## The scores", "", *table("Driver", drivers), "", *table("Team", teams)])
 
 
 def params(ctx) -> dict:

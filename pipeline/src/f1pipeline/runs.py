@@ -119,7 +119,9 @@ def _roles_used(config) -> tuple[str, str, str]:
     """(provider, model, roles JSON) a new run records: the command and model of every role (spec story 79); provider and
     model are the council member's, for the older columns."""
     used = {n: {k: roles.describe(r)[k] for k in ("preset", "model", "effort", "command")} for n, r in roles.load(config.roles_path).items()}
-    council = load_framework(config.doc_path, config.numbers_path).numbers["council"]
+    numbers = load_framework(config.doc_path, config.numbers_path).numbers
+    council = numbers["council"]
+    used["writer"] |= {"lean_writing": numbers["lean_writing"]}
     used["council_member"] |= {k: council[k] for k in ("members", "debate", "judge")}  # which design made the scores
     return used["council_member"]["preset"], used["council_member"]["model"], json.dumps(used)
 
@@ -336,7 +338,8 @@ STAGES = [
     # waits for the season's dossier (built once per season, own budget): not part of the round's 15 minutes (spec)
     stages.Stage("season_dossier", season_dossier.stage,
                  params=lambda ctx: {"season": ctx.season, "round": ctx.round, "dossier": season_dossier.copy(ctx.config, ctx.season, ctx.round)}),
-    stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round, "numbers": ctx.framework.numbers}),
+    stages.Stage("data_sheet", _data_sheet, params=lambda ctx: {"season": ctx.season, "round": ctx.round,  # without the writing switch: flipping it must not redo the data
+                                                        "numbers": {k: v for k, v in ctx.framework.numbers.items() if k != "lean_writing"}}),
     stages.Stage("weekend_research", weekend.run, reads=("data_sheet", "season_dossier"), params=weekend.params, store=weekend.store),
     stages.Stage("evidence", evidence.run, reads=("data_sheet", "weekend_research", "season_dossier"), params=evidence.params, store=evidence.store),
     # members never see each other's scores, so neither stage's output goes into the folder they read

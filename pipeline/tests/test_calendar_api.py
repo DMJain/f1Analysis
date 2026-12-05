@@ -70,6 +70,7 @@ def env(tmp_path):
     numbers = yaml.safe_load((REPO / "framework.yaml").read_text(encoding="utf-8"))
     numbers["council"].update(members=["analyst", "racer", "engineer", "fan", "bias_auditor"], group_max=8, sprint_group_max=3, min_members=3,
                               debate=True, judge=True)
+    numbers["lean_writing"] = False  # the old writing path, likewise; test_lean_writing runs the shipped one
     (tmp_path / "numbers.yaml").write_text(yaml.safe_dump(numbers, sort_keys=False, allow_unicode=True), encoding="utf-8")
     config = Config(
         doc_path=REPO / "F1 Retrospective Rating Framework (2010–).md",

@@ -29,6 +29,7 @@ SCHEMA = {
     "council.members": ("spec: lean scoring", "members", ("analyst", "racer", "engineer", "fan", "bias_auditor")),  # council.MEMBERS
     "council.debate": ("spec: lean scoring", "bool"),
     "council.judge": ("spec: lean scoring", "bool"),
+    "lean_writing": ("spec: lean writing", "bool"),
     "ceiling_caps.at": ("§9", "number"),
     "ceiling_caps.below": ("§9", "number"),
     "eye_test.max_abs": ("§1", "number"),
