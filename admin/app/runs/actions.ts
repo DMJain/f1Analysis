@@ -35,13 +35,13 @@ export async function rebuildSeasonDossier(season: number) {
 export async function queueControl(action: "pause" | "resume") {
   if (action !== "pause" && action !== "resume") throw new Error("bad queue action");
   await pipeline(`/queue/${action}`, { method: "POST" });
-  revalidatePath("/runs");
+  revalidatePath("/", "layout");
 }
 
 export async function runControl(id: number, action: "cancel" | "resume") {
   if (!Number.isInteger(id) || (action !== "cancel" && action !== "resume")) throw new Error("bad run action");
   await pipeline(`/runs/${id}/${action}`, { method: "POST" });
-  revalidatePath("/runs");
+  revalidatePath("/", "layout");
 }
 
 const KINDS = ["driver", "team", "race"];

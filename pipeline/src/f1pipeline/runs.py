@@ -135,6 +135,8 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
     steps = [dict(s) for s in conn.execute(
         "SELECT step, subject, status, attempts, error, updated_at, started_at, elapsed_ms, budget_s, stage FROM step_outputs WHERE run_id = ? ORDER BY rowid",
         (run_id,))]
+    if row["status"] != "running":  # a step cut off by a cancel or a restart is still recorded as running
+        steps = [{**s, "status": "stopped"} if s["status"] == "running" else s for s in steps]
     # this version's own AI spend: outputs copied from a parent run cost nothing here
     spent = dict(conn.execute("SELECT s.stage, SUM(c.cost_usd) FROM llm_calls c JOIN (SELECT DISTINCT step, subject, stage FROM step_outputs WHERE run_id = ?) s"
                               " ON s.step = c.agent AND s.subject = c.subject WHERE c.run_id = ? GROUP BY s.stage", (run_id, run_id)).fetchall())
@@ -147,23 +149,33 @@ def get_run(conn: sqlite3.Connection, run_id: int) -> dict | None:
 
 
 def snapshot(conn: sqlite3.Connection) -> dict:
-    """What the run monitor shows: the queue in order, plus stopped runs that can be resumed."""
+    """What the run monitor shows: the queue in order, plus rounds whose newest version stopped and can be resumed."""
     if not conn.in_transaction:
         conn.execute("BEGIN")  # one consistent read: the worker may change a run between these queries
-    ids = lambda where: [r["id"] for r in conn.execute(f"SELECT id FROM runs WHERE status IN {where} ORDER BY id")]
+    ids = lambda where, extra="": [r["id"] for r in conn.execute(f"SELECT id FROM runs WHERE status IN {where}{extra} ORDER BY id")]
     return {
         "paused": storage.get_setting(conn, QUEUE_PAUSED_KEY) == "1",
         "queue": [get_run(conn, i) for i in ids(("queued", "running"))],
-        "stopped": [get_run(conn, i) for i in ids(RESUMABLE)],
+        # older attempts stay in the round's history, not in this list
+        "stopped": [get_run(conn, i) for i in ids(RESUMABLE, " AND id IN (SELECT MAX(id) FROM runs GROUP BY season, round)")],
     }
 
 
 def latest_by_round(conn: sqlite3.Connection, season: int) -> dict[int, dict]:
     rows = conn.execute(
         "SELECT id, round, version, status, (SELECT COUNT(*) FROM audit_issues a WHERE a.run_id = runs.id AND a.status = 'open') AS audit_open"
-        " FROM runs WHERE season = ? AND id IN (SELECT MAX(id) FROM runs GROUP BY season, round)", (season,)
+        " FROM runs WHERE season = ? AND id IN (SELECT COALESCE(MAX(CASE WHEN status != 'cancelled' THEN id END), MAX(id))"  # a cancel doesn't hide results
+        " FROM runs GROUP BY season, round)", (season,)
     )
     return {r["round"]: {"id": r["id"], "version": r["version"], "status": r["status"], "audit_open": r["audit_open"]} for r in rows}
+
+
+def list_runs(conn: sqlite3.Connection) -> list[dict]:
+    """Every version of every round, newest first, without steps: the Inbox and a round's history."""
+    return [dict(r) for r in conn.execute(
+        "SELECT id, season, round, version, status, reason, error, created_at,"
+        " (SELECT COUNT(*) FROM audit_issues a WHERE a.run_id = runs.id AND a.status = 'open') AS audit_open"
+        " FROM runs ORDER BY season DESC, round, version DESC")]
 
 
 def cancel(conn: sqlite3.Connection, run_id: int) -> None:

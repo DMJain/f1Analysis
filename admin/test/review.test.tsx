@@ -104,7 +104,7 @@ describe("round review of a council-review run", () => {
     serve(run1);
     await open();
     const tabs = within(screen.getByRole("navigation", { name: "Round tabs" })).getAllByRole("link").map((l) => l.textContent);
-    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Benchmark", "Ledgers", "Dossiers", "Writing", "Checks", "Data", "Sources "]);
+    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Benchmark", "Sources ", "Ledgers", "Dossiers", "Writing", "Checks", "Data"]);
   });
 
   it("ledgers tab: incidents, luck, call owners and stewarding rulings", async () => {
@@ -169,7 +169,7 @@ describe("round review of an older run (removed pipeline)", () => {
     serve(old);
     await open({}, "7");
     const tabs = within(screen.getByRole("navigation", { name: "Round tabs" })).getAllByRole("link").map((l) => l.textContent);
-    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Events", "Benchmark", "Audit1", "Data", "Sources "]);
+    expect(tabs).toEqual(["Drivers", "Teams", "Race", "Stewarding", "Benchmark", "Sources ", "Events", "Audit1", "Data"]);
     expect(screen.queryByRole("textbox", { name: "Headline" })).toBeNull();
     expect(screen.getByRole("link", { name: "Sebastian Vettel race" })).toBeTruthy();
   });

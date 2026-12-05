@@ -15,9 +15,19 @@
 }
 .sub .h { font-size: 24px; }
 .version { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.compare { display: flex; align-items: center; gap: 6px; }
-.compare label { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
-.compare input { width: 80px; }
+.versions { position: relative; }
+.versions ul { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: max-content; max-height: 60vh; overflow-y: auto; padding: 4px 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
+.versions li { display: grid; grid-template-columns: 36px 110px 1fr 62px; align-items: center; gap: var(--s3); padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; }
+.versions li:last-child { border-bottom: 0; }
+.versions li > span:first-of-type { justify-self: start; }
+.versions a { font-weight: 600; }
+.versions a[aria-current] { color: var(--ink); text-decoration: none; }
+
+/* Where you are: back to the lists, and the rounds either side. */
+.trail { display: flex; align-items: center; gap: var(--s4); padding: 6px 20px; font-size: 13px; font-weight: 600; }
+.trail a { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.trail a:hover { text-decoration: underline; }
+.steps { display: flex; gap: var(--s4); margin-left: auto; }
 .meta { font: 600 11px/1.2 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
 .actions { margin-left: auto; display: flex; gap: var(--s2); }
 
@@ -50,8 +60,7 @@
 .pscore { display: flex; align-items: center; gap: var(--s2); flex: none; }
 .raceScore { padding: 4px 8px; background: var(--hl); color: var(--hl-text); font: 700 18px/1 var(--f-ui); font-variant-numeric: tabular-nums; text-decoration: none; }
 .story {
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
+  margin: 8px 16px;  /* margin, not padding: a clamped fourth line would show in padding */
   font: 400 15px/1.5 var(--f-note);
   color: var(--ink);
   max-width: 90ch;
@@ -70,7 +79,10 @@
 .integrity svg { flex: none; }
 .storyFull { font: 400 15px/1.6 var(--f-note); color: var(--ink); max-width: 72ch; white-space: pre-line; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.tabs { display: grid; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0 10px; }
+.group + .group { border-top: 1px solid var(--line-soft); }
+.group > .label { width: 130px; padding-left: 6px; }
 .tabs a {
   display: inline-flex;
   align-items: center;

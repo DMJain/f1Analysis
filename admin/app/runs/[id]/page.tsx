@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icons, countryTheme, teamName, teamStripe, themeVars } from "@f1/ui";
 import { pipeline } from "../../../lib/pipeline";
 import { Chip, Plate } from "../../ui/chip";
-import { stageLabel, type StageRow } from "../../ui/runs";
+import { STATE_LABEL, stageLabel, type RunRow, type StageRow } from "../../ui/runs";
 import { exportScript, publishRun, rerun, reviewAction } from "../actions";
 import { Breakdown, humanise } from "./breakdown";
 import { CalibrationReport, type Calibration } from "./calibration";
@@ -83,7 +83,10 @@ type Stewarding = { decisions: { [key: string]: Json }[]; bias_log: { rows: Json
 type AuditIssue = { id: number; agent: string; subject: string; field: string; control: string; problem: string; cites: string[]; status: string; new: boolean };
 type Audit = { open: number; issues: AuditIssue[]; low_confidence: { kind: string; subject: string; session: string; name: string | null; status: string; score: number | null }[] };
 
-const TABS = ["drivers", "teams", "race", "stewarding", "events", "benchmark", "ledgers", "dossiers", "writing", "checks", "audit", "data", "calibration"] as const;
+// What publishes first, then the workings behind it.
+const PUBLISH = ["drivers", "teams", "race", "stewarding", "benchmark"] as const;
+const BEHIND = ["events", "ledgers", "dossiers", "writing", "checks", "audit", "data", "calibration"] as const;
+const TABS = [...PUBLISH, ...BEHIND];
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = {
   drivers: "Drivers", teams: "Teams", race: "Race", stewarding: "Stewarding", events: "Events", benchmark: "Benchmark", ledgers: "Ledgers", dossiers: "Dossiers",
@@ -118,6 +121,11 @@ export default async function RoundReview({ params, searchParams }: {
   const place = cal?.rounds.find((r) => r.round === run.round);
   const name = place?.name ?? `Round ${run.round}`;
   const own = feedback.filter((f) => f.run_id === run.id);
+  const all = await pipeline<{ runs: RunRow[] }>("/runs").catch(() => null);
+  const versions = all?.runs.filter((r) => r.season === run.season && r.round === run.round) ?? [];
+  const ran = cal?.rounds.filter((r) => r.run) ?? [];
+  const prev = ran.filter((r) => r.round < run.round).at(-1);
+  const next = ran.find((r) => r.round > run.round);
 
   const href = (t: Tab, s?: string) => `?${new URLSearchParams(s ? { tab: t, sel: s } : { tab: t })}`;
   const ctx: Ctx = { run: run.id, fb: feedback, audit, tab, sel, href, research, ids: lookup(sheet?.facts ?? [], research) };
@@ -129,8 +137,22 @@ export default async function RoundReview({ params, searchParams }: {
     ledgers: research?.weekend != null, dossiers: research !== null, writing: writing !== null, checks: writing !== null, calibration: calibration !== null,
   };
 
+  const tabLink = (t: Tab) => (
+    <Link key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>
+      {TAB_LABEL[t]}{t === "audit" && audit.open > 0 && <b className={css.badge}>{audit.open}</b>}
+    </Link>
+  );
+
   return (
     <main className={css.page}>
+      <nav className={css.trail} aria-label="Rounds">
+        <Link href="/inbox"><Icons.ArrowLeft size={14} /> Inbox</Link>
+        <Link href={`/calendar?season=${run.season}`}>{run.season} calendar</Link>
+        <span className={css.steps}>
+          {prev && <Link href={`/runs/${prev.run!.id}`}><Icons.ArrowLeft size={14} /> R{prev.round} {prev.name.replace(/ Grand Prix$/, "")}</Link>}
+          {next && <Link href={`/runs/${next.run!.id}`}>R{next.round} {next.name.replace(/ Grand Prix$/, "")} <Icons.ArrowRight size={14} /></Link>}
+        </span>
+      </nav>
       <header className={css.sub}>
         <h1 className={css.h}>{name.replace(/ Grand Prix$/, "")} {run.season} · R{run.round}</h1>
         <Chip status={run.status} />
@@ -140,11 +162,21 @@ export default async function RoundReview({ params, searchParams }: {
           {run.parent_run_id && <> from <Link href={`/runs/${run.parent_run_id}`}>run {run.parent_run_id}</Link></>}
           {place?.run && place.run.id !== run.id && <> · latest is <Link href={`/runs/${place.run.id}`}>v{place.run.version}</Link></>}
         </span>
-        <form action="/runs/compare" className={css.compare}>
-          <input type="hidden" name="a" value={run.id} />
-          <label>Compare with run <input name="b" type="number" defaultValue={run.parent_run_id ?? undefined} required /></label>
-          <button>Compare</button>
-        </form>
+        {versions.length > 1 && (
+          <details className={css.versions}>
+            <summary>History · {versions.length} versions</summary>
+            <ul>
+              {versions.map((v) => (
+                <li key={v.id}>
+                  <Link href={`/runs/${v.id}`} aria-current={v.id === run.id ? "page" : undefined}>v{v.version}</Link>
+                  <Chip status={v.status} />
+                  <span>{v.reason} run · {v.created_at.slice(0, 10)}</span>
+                  {v.id !== run.id && <Link href={`/runs/compare?a=${run.id}&b=${v.id}`} aria-label={`Compare with ${v.version}, ${STATE_LABEL[v.status] ?? v.status}`}>Compare</Link>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <span className={css.meta}>{run.provider ?? "provider ?"} · {run.model ?? "default model"} · framework {run.doc_sha256.slice(0, 4)}</span>
         <Publish run={run} confirm={confirm} />
       </header>
@@ -165,12 +197,15 @@ export default async function RoundReview({ params, searchParams }: {
             <Headline run={run} />
             {race?.story && <p className={css.story}>{race.story}</p>}
             <nav className={css.tabs} aria-label="Round tabs">
-              {TABS.filter((t) => has[t]).map((t) => (
-                <Link key={t} href={href(t)} aria-current={t === tab ? "page" : undefined}>
-                  {TAB_LABEL[t]}{t === "audit" && audit.open > 0 && <b className={css.badge}>{audit.open}</b>}
-                </Link>
-              ))}
-              <Link href={`/runs/${id}/sources`}>Sources <Icons.ArrowRight size={14} /></Link>
+              <span className={css.group}>
+                <span className={css.label}>Publishes</span>
+                {PUBLISH.filter((t) => has[t]).map(tabLink)}
+                <Link href={`/runs/${id}/sources`}>Sources <Icons.ArrowRight size={14} /></Link>
+              </span>
+              <span className={css.group}>
+                <span className={css.label}>Behind the scores</span>
+                {BEHIND.filter((t) => has[t]).map(tabLink)}
+              </span>
             </nav>
             <div className={css.tabBody}>
               {tab === "drivers" && (drivers.length === 0 ? <Empty>No driver ratings yet.</Empty> : <Drivers rows={drivers} ctx={ctx} />)}

@@ -14,6 +14,12 @@ export type RunSummary = {
   id: number; season: number; round: number; version: number; status: string; error: string | null; cancel_requested: boolean;
   steps: Step[]; stages: StageRow[];
 };
+// One version of a round, as GET /runs lists it (newest version first within a round).
+export type RunRow = { id: number; season: number; round: number; version: number; status: string; reason: string; error: string | null; created_at: string; audit_open: number };
+
+// The version that stands for a round: the newest one not cancelled, so a cancel never hides results.
+export const current = (versions: RunRow[]) => versions.find((v) => v.status !== "cancelled") ?? versions[0];
+
 export type Snapshot = { paused: boolean; queue: RunSummary[]; stopped: RunSummary[] };
 
 export const STATE_LABEL: Record<string, string> = {

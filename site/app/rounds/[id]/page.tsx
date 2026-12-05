@@ -29,8 +29,22 @@ export default async function RoundPage({ params: p }: { params: Promise<{ id: s
   const race = scoreOf(r.race);
   const story = paragraphs(r.race.story);
   const name = namer(r.drivers);
+  const analysed = season?.rounds.filter((x) => x.published) ?? [];
+  const prev = analysed.filter((x) => x.round < r.round).at(-1);
+  const next = analysed.find((x) => x.round > r.round);
   return (
     <main className={s.page} style={themeVars(countryTheme(r.country))}>
+      <nav className={s.menu} aria-label="On this page">
+        <ul>
+          {[["story", "Story"], ["drivers", "Drivers"], ["teams", "Teams"], ["stewarding", "Stewarding"], ["benchmark", "Benchmark"], ["sources", "Sources"]].map(([id, label]) => (
+            <li key={id}><a href={`#${id}`}>{label}</a></li>
+          ))}
+        </ul>
+        <span className={s.hop}>
+          {prev && <a href={`/rounds/${r.season}-${prev.round}`}><Icons.ArrowLeft size={14} /> R{prev.round} {shortName(prev.name)}</a>}
+          {next && <a href={`/rounds/${r.season}-${next.round}`}>R{next.round} {shortName(next.name)} <Icons.ArrowRight size={14} /></a>}
+        </span>
+      </nav>
       <Tape
         label={`${r.season} ${r.name}`}
         spine={[shortName(r.name), `${r.season} · R${r.round}`]}

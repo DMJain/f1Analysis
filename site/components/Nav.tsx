@@ -2,9 +2,9 @@
 import { usePathname } from "next/navigation";
 import s from "./Nav.module.css";
 
-const LINKS = [["/", "Home"], ["/seasons", "Seasons"], ["/rounds", "Races"], ["/drivers", "Drivers"], ["/teams", "Teams"]] as const;
-// A round page belongs to Races, a season page to Seasons, and so on.
-const current = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const LINKS = [["/seasons", "Seasons"], ["/drivers", "Drivers"], ["/teams", "Teams"]] as const;
+// Races live under Seasons, so a round page marks Seasons.
+const current = (path: string, href: string) => path.startsWith(href) || (href === "/seasons" && path.startsWith("/rounds"));
 
 export function Nav() {
   const path = usePathname() ?? "/";

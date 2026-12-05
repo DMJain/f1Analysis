@@ -2,10 +2,7 @@ import { pipeline } from "../../lib/pipeline";
 import Link from "next/link";
 import { SeasonView, countryTheme, themeVars, type SeasonViewData } from "@f1/ui";
 import { queueRounds, rebuildSeasonDossier, saveObservations } from "../runs/actions";
-import { Monitor } from "../runs/monitor";
 import { Chip } from "../ui/chip";
-import { places } from "../ui/places";
-import type { Snapshot } from "../ui/runs";
 import { RunSelected } from "./run-selected";
 import css from "./page.module.css";
 
@@ -45,15 +42,10 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const { rounds } = await pipeline<{ rounds: Round[] }>(`/calendar/${season}`);
   const view = await pipeline<SeasonViewData>(`/seasons/${season}/view`);
   const dossier = await pipeline<Dossier>(`/seasons/${season}/dossier`);
-  const snap = await pipeline<Snapshot>("/queue");
-  const names = { ...(await places([...snap.queue, ...snap.stopped].map((r) => r.season).filter((s) => s !== season))),
-    ...Object.fromEntries(rounds.map((r) => [`${r.season}-${r.round}`, { name: r.name, country: r.country }])) };
   const counts = rounds.reduce<Record<string, number>>((c, r) => ({ ...c, [r.run?.status ?? "none"]: (c[r.run?.status ?? "none"] ?? 0) + 1 }), {});
 
   return (
     <main className={css.page}>
-      <Monitor places={names} />
-
       <div className={css.wallhead}>
         <h1 className={css.h}>{season} season</h1>
         <form className={css.season}>

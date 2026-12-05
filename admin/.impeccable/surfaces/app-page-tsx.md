@@ -27,3 +27,7 @@ FIRST VIEWPORT: App bar (logo badge, Calendar, Runs, Review, Settings; live queu
 FORM: list position 5 (proof sheet, dealt lead) combined with position 3 (deck and wall) per the owner's request to build all screens; seed:46153b49ebf8cbe7. Signature move: the subject-coloured spine on the proof and the tracklist-style rating rows. Motion: none beyond state transitions; the step bar fills.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Navigation amendment (2026-12-06, owner approved)
+
+Supersedes the FIRST VIEWPORT above where they differ. Inbox is home: one row per round across seasons, filtered by state. App bar: Inbox, Calendar, Runs, Settings, plus live queue status. Calendar opens on the season wall; the deck lives on Runs only. Older attempts sit in the review header's History menu. Review tabs are grouped: Publishes / Behind the scores.

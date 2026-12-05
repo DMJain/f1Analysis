@@ -179,6 +179,11 @@ def create_app(config: Config) -> FastAPI:
         worker.wake.set()
         return {"created": created}
 
+    @app.get("/runs")
+    def all_runs():
+        with storage.connect(config.db_path) as conn:
+            return {"runs": runs.list_runs(conn)}
+
     def snapshot():
         with storage.connect(config.db_path) as conn:
             return runs.snapshot(conn)

@@ -8,22 +8,21 @@ import { useLive } from "./live";
 import { stage, stageLabel } from "./runs";
 import css from "./app-bar.module.css";
 
+// A round review belongs to the Inbox it was opened from.
 const REVIEW = /^\/runs\/(\d+|compare)/;
 
 export function AppBar() {
   const path = usePathname();
-  const onReview = REVIEW.test(path);
   const tab = (href: string, label: string, on: boolean) => (
     <Link href={href} className={css.tab} aria-current={on ? "page" : undefined}>{label}</Link>
   );
   return (
     <header className={css.bar}>
-      <Link href="/calendar" className={css.logo}>F1 Analysis · admin</Link>
+      <Link href="/inbox" className={css.logo}>F1 Analysis · admin</Link>
       <nav className={css.nav} aria-label="Admin">
+        {tab("/inbox", "Inbox", path.startsWith("/inbox") || REVIEW.test(path))}
         {tab("/calendar", "Calendar", path.startsWith("/calendar"))}
         {tab("/runs", "Runs", path === "/runs")}
-        {/* Review has no page of its own: it is whichever round is open. */}
-        {onReview && tab(path, "Review", true)}
         {tab("/settings", "Settings", path.startsWith("/settings"))}
       </nav>
       <QueueStatus />
@@ -49,8 +48,8 @@ function QueueStatus() {
   return (
     <div className={css.status} role="status">
       <span className={`${css.dot} ${paused ? css.paused : running ? css.running : ""}`} aria-hidden />
-      <span>{live ? text : "Reconnecting to the pipeline…"}</span>
-      {failed > 0 && <Link href="/runs" className={css.failed}>{failed} failed</Link>}
+      <Link href="/runs" className={css.text}>{live ? text : "Reconnecting to the pipeline…"}</Link>
+      {failed > 0 && <Link href="/inbox?show=stopped" className={css.failed}>{failed} failed</Link>}
       {paused && (
         <button type="button" className={css.resume}
           onClick={() => (snap.paused ? queueControl("resume") : runControl(offline!.id, "resume"))}>

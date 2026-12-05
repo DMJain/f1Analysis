@@ -16,8 +16,9 @@ type Places = Record<string, { name: string; country: string | null }>;
 // the Runs page every run's step log.
 export function Monitor({ log = false, places = {} }: { log?: boolean; places?: Places }) {
   const { snap } = useLive();
-  const deck = snap.queue.find((r) => r.status === "running") ?? snap.queue[0] ?? snap.stopped.at(-1);
-  const rest = [...snap.queue, ...snap.stopped].filter((r) => r !== deck);
+  const deck = snap.queue.find((r) => r.status === "running") ?? snap.queue[0] ?? snap.stopped.findLast((r) => r.status !== "cancelled");
+  const next = snap.queue.filter((r) => r !== deck);
+  const stopped = snap.stopped.filter((r) => r !== deck);
   const paused = snap.stopped.filter((r) => r.status.startsWith("paused_"));
   const title = (r: RunSummary) => {
     const name = places[`${r.season}-${r.round}`]?.name.replace(/ Grand Prix$/, "");
@@ -39,25 +40,35 @@ export function Monitor({ log = false, places = {} }: { log?: boolean; places?: 
           )}
         </section>
         <section className={css.panel} aria-labelledby="queue-title">
-          <h2 id="queue-title" className={css.h}>Up next{rest.length > 0 && ` · ${rest.length}`}</h2>
-          {rest.length === 0 ? <p className={css.muted}>The queue is empty.</p> : (
-            <ul className={css.queue}>
-              {rest.map((r) => (
-                <li key={r.id}>
-                  <Chip status={r.status} />
-                  <span className={css.qname}>
-                    <Link href={`/runs/${r.id}`}>{title(r)}</Link> <span className={css.muted}>v{r.version}</span>
-                    {r.error && <span className={css.qerror}>{r.error}</span>}
-                  </span>
-                  <RunButton run={r} />
-                </li>
-              ))}
-            </ul>
+          <h2 id="queue-title" className={css.h}>Up next{next.length > 0 && ` · ${next.length}`}</h2>
+          {next.length === 0 ? <p className={css.muted}>The queue is empty.</p> : <RunList runs={next} title={title} />}
+          {stopped.length > 0 && (
+            <>
+              <h2 className={css.h}>Stopped · {stopped.length}</h2>
+              <RunList runs={stopped} title={title} />
+            </>
           )}
         </section>
       </div>
       {log && <RunLog runs={[...snap.queue, ...snap.stopped]} title={title} />}
     </>
+  );
+}
+
+function RunList({ runs, title }: { runs: RunSummary[]; title: (r: RunSummary) => string }) {
+  return (
+    <ul className={css.queue}>
+      {runs.map((r) => (
+        <li key={r.id}>
+          <Chip status={r.status} />
+          <span className={css.qname}>
+            <Link href={`/runs/${r.id}`}>{title(r)}</Link> <span className={css.muted}>v{r.version}</span>
+            {r.error && <span className={css.qerror}>{r.error}</span>}
+          </span>
+          <RunButton run={r} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -161,7 +172,7 @@ function DeckRun({ run, title, country, queuePaused }: { run: RunSummary; title:
   );
 }
 
-function RunButton({ run, retryLabel = "Retry" }: { run: RunSummary; retryLabel?: string }) {
+export function RunButton({ run, retryLabel = "Retry" }: { run: Pick<RunSummary, "id" | "status">; retryLabel?: string }) {
   if (["queued", "running"].includes(run.status)) {
     return <button type="button" onClick={() => runControl(run.id, "cancel")}><Icons.Close size={14} /> Cancel</button>;
   }

@@ -32,3 +32,13 @@
 .scored { margin-top: var(--s5); padding-top: var(--s3); border-top: 2px solid var(--ink); }
 .scored h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); margin-bottom: var(--s2); font: 400 28px/1.25 var(--f-hand); color: var(--ink); }
 .scored h2 small { font: 600 13px/1.4 var(--f-ui); color: color-mix(in oklab, var(--ink) 70%, var(--paper)); }
+
+/* Section menu: stays under the header (68px, one line) so the long page can be jumped around. */
+.menu { position: sticky; top: 68px; z-index: 9; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s4); margin-bottom: var(--s4); padding: 0 var(--s3); background: var(--paper); border: 1px solid var(--line); font: 600 14px/1.2 var(--f-ui); }
+.menu ul { display: flex; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.menu a { display: inline-flex; align-items: center; gap: 4px; padding: 11px 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.menu a:hover { text-decoration: underline; }
+.hop { display: flex; gap: var(--s2); margin-left: auto; }
+.page [id] { scroll-margin-top: 124px; }
+/* the header wraps to two rows on narrow screens and keeps the top; the menu then scrolls with the page */
+@media (max-width: 900px) { .menu { position: static; } }
