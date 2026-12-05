@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from f1pipeline import bundle, llm, runs
-from f1pipeline.app import create_app
+from f1pipeline.app import Config, create_app
 from tests.fakes import FakeAICli
 from tests.fakes.ai_cli import CLAUDE_NOT_LOGGED_IN, CLAUDE_OFFLINE, CLAUDE_USAGE_LIMIT, claude_result
 from tests.test_ai_roles import write_roles
@@ -276,3 +276,30 @@ def test_a_hung_cli_is_killed_at_its_roles_time_budget_and_the_step_can_be_retri
         ok(api.post("/runs/1/resume"))
         wait_until(api, finished, timeout=180)
         assert ok(api.get("/runs/1"))["status"] == "needs_review"
+
+
+@pytest.mark.parametrize("answers, retry_timeout, expected", [
+    ([{"n": 1}, {"n": -1}], False, {"n": 1}),  # an invalid retry: the incomplete first answer is kept
+    ([{"n": -1}, {"n": -1}], False, llm.InvalidOutput),
+    ([llm.TimedOut("slow"), {"n": 2}], True, {"n": 2}),
+    ([llm.TimedOut("slow"), llm.TimedOut("slow")], True, llm.TimedOut),
+    ([llm.TimedOut("slow"), {"n": 2}], False, llm.TimedOut),
+])
+def test_incomplete_fallback_and_timeout_retry(monkeypatch, tmp_path, answers, retry_timeout, expected):
+    replies = iter(answers)
+
+    def attempt(*args):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(llm, "_attempt", attempt)
+    agent = llm.Agent(name="a", prompt="", schema={}, retry_timeout=retry_timeout,
+                      check=lambda out: "bad" if out["n"] < 0 else llm.Incomplete("more") if out["n"] == 1 else None)
+    config = Config(data_dir=tmp_path)
+    if isinstance(expected, type):
+        with pytest.raises(expected):
+            llm.call(config, agent, "s", {})
+    else:
+        assert llm.call(config, agent, "s", {}) == expected

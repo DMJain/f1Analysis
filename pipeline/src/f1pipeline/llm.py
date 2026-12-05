@@ -33,6 +33,7 @@ class Agent:
     # extra validation after the schema (output -> error text or None), retried like a schema error; for checks too big
     # for the schema itself (the CLI gets the schema on its command line)
     check: object = None
+    retry_timeout: bool = False  # run a call killed for its time budget once more
     role: str = "council_member"  # the role in ai-roles.yaml this agent runs as (its command, model, tools, budget)
 
 
@@ -57,12 +58,20 @@ class NotLoggedIn(Exception):
     """The CLI isn't logged in: fail fast, retrying can't help."""
 
 
+class Incomplete(str):
+    """A check's error for an answer that is usable as it is: asked again, and kept if the retry is invalid."""
+
+
 class InvalidOutput(Exception):
     """No JSON matching the agent's schema."""
 
 
 class CallFailed(Exception):
     """The CLI crashed or hung; the step fails and can be retried."""
+
+
+class TimedOut(CallFailed):
+    """The call took over its role's time budget and was killed."""
 
 
 # --- call log ----------------------------------------------------------------------------------------------------
@@ -180,7 +189,8 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None, 
     """Run agent on inputs as its role (agent.role in ai-roles.yaml) and return its output, validated against agent.schema.
 
     The role's schema mode decides whether the CLI gets the schema as a flag or in the prompt; either way our code
-    validates it. Invalid output is retried once with the validation error appended; then InvalidOutput is raised.
+    validates it. Invalid output is retried once with the validation error appended; then InvalidOutput is raised, unless the first
+    answer was only Incomplete: that one is returned. agent.retry_timeout: a TimedOut call runs once more.
     UsageLimit / Offline / NotLoggedIn / CallFailed are raised as they happen, without retrying. RolesError: bad roles file.
     cwd: the CLI's working directory (the run's round folder for roles that read it with file tools); default a neutral one.
     """
@@ -188,18 +198,31 @@ def call(config, agent: Agent, subject: str, inputs, run_id: int | None = None, 
     prompt = f"{agent.prompt}\n\nInput:\n{json.dumps(inputs, indent=1, ensure_ascii=False)}"
     if role["schema"] == "prompt":  # the CLI has no schema flag: ask for it in the prompt, our validator enforces it
         prompt += f"\n\nReply with only a JSON value matching this JSON Schema:\n{json.dumps(agent.schema)}"
-    error = None
+    error = fallback = None
+
+    def attempt(text):
+        with _slot(role["name"], role["concurrency"]):
+            return _attempt(config, role, agent, subject, text, run_id, cwd)
+
     for _ in range(2):
         text = prompt if error is None else f"{prompt}\n\nYour previous reply was rejected: {error}\nReply again with JSON that matches the schema."
-        with _slot(role["name"], role["concurrency"]):
-            output = _attempt(config, role, agent, subject, text, run_id, cwd)
+        try:
+            output = attempt(text)
+        except TimedOut:
+            if not agent.retry_timeout:
+                raise
+            output = attempt(text)
         try:
             jsonschema.validate(output, agent.schema)
             if not (error := agent.check and agent.check(output)):
                 return output
+            if isinstance(error, Incomplete):
+                fallback = output
         except jsonschema.ValidationError as exc:
             where = "/".join(map(str, exc.absolute_path))
             error = "the reply contained no JSON" if output is None else exc.message + (f" at {where}" if where else "")
+    if fallback is not None:
+        return fallback
     raise InvalidOutput(f"{agent.name} output failed the schema after a retry: {error}")
 
 
@@ -277,7 +300,7 @@ def _attempt(config, role, agent, subject, prompt, run_id, folder=None):
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
-            raise CallFailed(f"{name} ({role['preset']}) took over its {timeout:g}s time budget and was killed; retry the step")
+            raise TimedOut(f"{name} ({role['preset']}) took over its {timeout:g}s time budget and was killed; retry the step")
         finally:
             with _procs_lock:
                 _procs.get(run_id, set()).discard(proc)

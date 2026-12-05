@@ -61,7 +61,9 @@ Return:
   (§5). Fault is the DRIVER's own driving or conduct only: a car that failed scrutineering (wing, plank, weight, fuel), a
   part or engine change and its grid penalty, a mechanical failure or a pit-wall error is not the driver's fault: give
   fault [] and say in `what` that it was the team's or the car's. And the source URL of the split (null if no source gives one). An incident naming two or more drivers always has a
-  split: judge it from how the sources describe the moment (who hit whom, who moved), 50/50 for a racing incident.
+  split: judge it from how the sources describe the moment (who hit whom, who moved), 50/50 for a racing incident. A split lists only ids from `drivers`: when a car involved is
+  unidentified, split the fault among the listed drivers so it still adds to 100, or give fault [] when none of them is
+  at fault, and say in `what` that the other car is unknown.
 - luck: every position a driver gained or lost to things they didn't control (§2.4): gains as carefully as losses.
 - calls: who owned each stop or tyre call that mattered (team, driver or unknown), with the evidence.
 - facts: facts filling the missing ones (with URLs). Never restate a timing fact.
@@ -137,7 +139,7 @@ def check(sheet: dict, part: str = "events", batch=None):
             wanted.append("timing or race control shows these with no incident naming the driver near that lap: "
                           + "; ".join(f"{f['id']} {f['subject']} lap {f['value']['lap']} ({_loss(f['value'])})" for f in left)
                           + ". Add an incident for each (what happened, every driver involved, the fault split); if no source explains one, say so in `what`")
-        return " | ".join(wanted) or None
+        return llm.Incomplete(" | ".join(wanted)) if wanted else None
     return errors
 
 
@@ -173,7 +175,7 @@ def researcher(ctx, sheet: dict, part: str = "events", batch=None) -> llm.Agent:
     prompt = INSTRUCTIONS.replace("{part}", f"{part} ({', '.join(PARTS[part])})") + llm.rubric(ctx.framework, RULES)
     return llm.Agent(name="weekend_research", prompt=prompt, schema=schema(sheet["drivers"]), check=check(sheet, part, batch),
                      tools=("WebSearch", "Task", "mcp__source_gate__fetch"), mcp_servers={"source_gate": gate},
-                     role="research_facts" if part == "facts" else "research")
+                     role="research_facts" if part == "facts" else "research", retry_timeout=True)
 
 
 # --- story and form going into the weekend, in parallel batches of whole teams --------------------------------------
@@ -238,7 +240,7 @@ def story_schema() -> dict:
 def stories(ctx, agent_tools: llm.Agent, asked: dict, sheet: dict, log: list[dict]) -> list[dict]:
     """[{subject, story, urls}]. Context only, so a failed batch is logged and the round goes on without it."""
     teams = list(dict.fromkeys(v["team"] for v in sheet["drivers"].values()))
-    agent = replace(agent_tools, name="story", prompt=STORY, schema=story_schema(), check=None)
+    agent = replace(agent_tools, name="story", prompt=STORY, schema=story_schema(), check=None, retry_timeout=False)
     form = {f["subject"]: f["value"] for f in datasheet.find(sheet, "form")}
 
     def one(i):
@@ -288,7 +290,7 @@ def verified(ctx, agent_tools: llm.Agent, asked: dict, sheet: dict, out: dict, l
     """The incident and luck ledgers with the verifier's fixes applied (each logged). A failed call keeps them, logged."""
     if not (out["incidents"] or out["luck"]):
         return out
-    agent = replace(agent_tools, name="verifier", prompt=VERIFY, schema=verify_schema(sheet["drivers"]), check=None, role="verifier")
+    agent = replace(agent_tools, name="verifier", prompt=VERIFY, schema=verify_schema(sheet["drivers"]), check=None, role="verifier", retry_timeout=False)
     question = {"season": asked["season"], "round": asked["round"], "race": asked["race"], "drivers": sheet["drivers"],
                 "facts": [f for f in asked["facts"] if f["kind"] in ("classification", "grid", "neutralisation", "pit_stop", "time_loss", "race_control", "milestone")],
                 **{k: [{"index": i, **e} for i, e in enumerate(out[k])] for k in ("incidents", "luck")}}
