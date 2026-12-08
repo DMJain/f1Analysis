@@ -249,7 +249,8 @@ def _laps(pages) -> list[dict]:
     laps: dict[int, list] = {}
     for lap in _race_rows(pages, "Laps"):
         laps.setdefault(int(lap["number"]), []).extend(
-            {"driver_id": t["driverId"], "position": int(t["position"]), "time": t["time"]} for t in lap["Timings"])
+            {"driver_id": t["driverId"], "position": int(t["position"]), "time": t["time"]}
+            for t in lap["Timings"] if "position" in t)  # Jolpica sometimes omits it (2010 Monaco lap 58); same as the FastF1 path
     return [{"lap": n, "timings": t} for n, t in sorted(laps.items())]
 
 
