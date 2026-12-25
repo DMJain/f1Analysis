@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "michael_schumacher",
+ "name": "Michael Schumacher",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 7.0,
+   "one_liner": "Matched the car on Saturday and took it well above its race level on Sunday after three years out. Slightly behind his teammate both days, with no mistakes and no luck either way."
+  }
+ ]
+}

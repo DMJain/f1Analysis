@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "team": "mercedes",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 7.0,
+   "one_liner": "Mercedes had a qualifying-biased car with a P11-12 long-run level and brought both home in P5 and P6 with field-median stops and no failure. Rosberg's stop a lap after Hamilton's cost him a place, and Rosberg's gain from Hamilton's lap-1 lock-up was luck."
+  }
+ ],
+ "previous": [],
+ "next": []
+}

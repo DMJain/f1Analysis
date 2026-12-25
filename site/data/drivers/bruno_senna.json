@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "bruno_senna",
+ "name": "Bruno Senna",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "hrt",
+   "status": "rated",
+   "score": 6.5,
+   "one_liner": "A clean debut in the slowest car, well clear of his teammate, ended by a car failure. Attrition helped his position, so he stays at par plus."
+  }
+ ]
+}

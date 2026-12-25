@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "kovalainen",
+ "name": "Heikki Kovalainen",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 6.5,
+   "one_liner": "A clean weekend at or slightly above the Lotus's level, with the qualifying gap to Trulli held against him and attrition helping his finish."
+  }
+ ]
+}

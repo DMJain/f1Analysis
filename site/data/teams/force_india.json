@@ -1,0 +1,22 @@
+{
+ "schema_version": 2,
+ "team": "force_india",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 6.0,
+   "one_liner": "Force India had a P9-10 race car and ended P9 and P12 with field-median stops and no failure. Liuzzi gained two places on lap 1 from Sutil and Kubica's spin, which is luck, and Sutil's crash is his own."
+  }
+ ],
+ "previous": [],
+ "next": [
+  {
+   "from": "force_india",
+   "to": "racing_point",
+   "season": 2018
+  }
+ ]
+}

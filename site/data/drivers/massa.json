@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "massa",
+ "name": "Felipe Massa",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 7.0,
+   "one_liner": "An excellent qualifying and a race that settled at about the car's level, with a start that lost a place and an engine problem that was not his. Luck added a place at the end."
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "liuzzi",
+ "name": "Vitantonio Liuzzi",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "force_india",
+   "status": "rated",
+   "score": 6.0,
+   "one_liner": "He did what the car allowed on both days with no errors, and luck gave him two places on lap 1 that are taken out of the judgment."
+  }
+ ]
+}

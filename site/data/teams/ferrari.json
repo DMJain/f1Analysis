@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "team": "ferrari",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 8.5,
+   "one_liner": "Ferrari had the best long-run car and got both cars home first and second, with stops 0.57s quicker than the field median and no failure. Vettel's power loss and Alonso's lap-1 gain at Massa's expense ran its way, so the score stays at clean execution."
+  }
+ ],
+ "previous": [],
+ "next": []
+}

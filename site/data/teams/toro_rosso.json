@@ -1,0 +1,22 @@
+{
+ "schema_version": 2,
+ "team": "toro_rosso",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 5.5,
+   "one_liner": "Toro Rosso had a P13-14 race car and ran there with both cars, but a 27.5s stop for Buemi and his electrical failure on lap 46 cost it a little. The engine is Ferrari's customer unit, so the failure counts as partly the team's."
+  }
+ ],
+ "previous": [],
+ "next": [
+  {
+   "from": "toro_rosso",
+   "to": "alphatauri",
+   "season": 2020
+  }
+ ]
+}

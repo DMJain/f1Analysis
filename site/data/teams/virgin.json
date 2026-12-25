@@ -1,0 +1,22 @@
+{
+ "schema_version": 2,
+ "team": "virgin",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 3.0,
+   "one_liner": "Virgin had a P19-20 one-lap car, and both cars retired from failures the team controls: hydraulics on lap 2 and gearbox on lap 16. A loose wheel in practice came from a crew error."
+  }
+ ],
+ "previous": [],
+ "next": [
+  {
+   "from": "virgin",
+   "to": "marussia",
+   "season": 2012
+  }
+ ]
+}

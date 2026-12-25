@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "barrichello",
+ "name": "Rubens Barrichello",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "williams",
+   "status": "rated",
+   "score": 6.5,
+   "one_liner": "He out-qualified the car and his teammate, then drove an error-free race that finished a little below the car's long-run level. Luck leaned slightly his way on lap 1."
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "rosa",
+ "name": "Pedro de la Rosa",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "sauber",
+   "status": "rated",
+   "score": 7.0,
+   "one_liner": "A strong, clean drive well above the Sauber's level, cut short by a car failure that was not his. Only 28 laps of evidence, so he stays at solid."
+  }
+ ]
+}

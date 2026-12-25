@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "alonso",
+ "name": "Fernando Alonso",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "ferrari",
+   "status": "rated",
+   "score": 8.0,
+   "one_liner": "A par qualifying, then a faultless race in the car with the best race pace. Luck added a place at the start and the lead on lap 34, so the score rests on the P2 he was on course for."
+  }
+ ]
+}

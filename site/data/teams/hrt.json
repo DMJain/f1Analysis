@@ -1,0 +1,22 @@
+{
+ "schema_version": 2,
+ "team": "hrt",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 3.0,
+   "one_liner": "HRT had the slowest car and arrived with no testing and cars still being built in practice. Its one stop took 32.8s, 9.2s over the field median, and Senna's engine overheated on lap 17. Chandhok's lap-1 crash is his own."
+  }
+ ],
+ "previous": [
+  {
+   "from": "hispania",
+   "to": "hrt",
+   "season": 2011
+  }
+ ],
+ "next": []
+}

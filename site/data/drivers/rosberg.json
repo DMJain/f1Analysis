@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "rosberg",
+ "name": "Nico Rosberg",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "mercedes",
+   "status": "rated",
+   "score": 8.0,
+   "one_liner": "He took a car that was weak on race pace well above its level on both Saturday and Sunday, and he was the quicker Mercedes in both. No errors, and luck was close to neutral."
+  }
+ ]
+}

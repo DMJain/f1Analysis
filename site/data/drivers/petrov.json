@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "petrov",
+ "name": "Vitaly Petrov",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "renault",
+   "status": "rated",
+   "score": 5.0,
+   "one_liner": "A debut well off his teammate in qualifying, then a race held up by lap-1 gains until the car failed. Luck helped early and hurt late."
+  }
+ ]
+}

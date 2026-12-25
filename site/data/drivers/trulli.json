@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "trulli",
+ "name": "Jarno Trulli",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "lotus_racing",
+   "status": "rated",
+   "score": 7.0,
+   "one_liner": "The clear winner of the Lotus pairing: faster in qualifying and ahead for most of the race in a car that was a little above its level. The late failure was the car's and cost him about a place."
+  }
+ ]
+}

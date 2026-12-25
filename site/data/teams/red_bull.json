@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "team": "red_bull",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 4.0,
+   "one_liner": "Red Bull had the quickest car on one lap and a P3-4 car over the race, and its own failures decided the day: Vettel's power loss cost him a lead and three places, and Webber's lap-1 oil smoke started the chaos behind. Webber's 25.19s stop, a second and a half over the median, then lost him a place to Button."
+  }
+ ],
+ "previous": [],
+ "next": []
+}

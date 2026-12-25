@@ -1,0 +1,28 @@
+{
+ "schema_version": 2,
+ "team": "sauber",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 3.5,
+   "one_liner": "Sauber had a P15-18 car and both cars were running around P12-13 before hydraulics ended Kobayashi's race on lap 11 and de la Rosa's on lap 28. The failures are the team's, and the one quick stop does not make up for two lost cars."
+  }
+ ],
+ "previous": [
+  {
+   "from": "alfa",
+   "to": "sauber",
+   "season": 2024
+  }
+ ],
+ "next": [
+  {
+   "from": "sauber",
+   "to": "alfa",
+   "season": 2019
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "webber",
+ "name": "Mark Webber",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 4.5,
+   "one_liner": "Over a second off his teammate in a top car on Saturday and stuck behind slower cars on Sunday, below the car's level. The team's slow stop and the wing swap to Vettel's car took some of the weight off him."
+  }
+ ]
+}

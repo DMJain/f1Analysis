@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "vettel",
+ "name": "Sebastian Vettel",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "red_bull",
+   "status": "rated",
+   "score": 9.0,
+   "one_liner": "Pole by a mile, then a controlled lead in a car that was not the best on race pace, with nothing he did wrong. Luck ran heavily against him with the failure, and he still held Rosberg off for 4th."
+  }
+ ]
+}

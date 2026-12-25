@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "hulkenberg",
+ "name": "Nico Hülkenberg",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "williams",
+   "status": "rated",
+   "score": 5.0,
+   "one_liner": "A debut at the car's level in qualifying, then a race undone by his own spin and the damage it caused. Luck cost him a little on lap 1."
+  }
+ ]
+}

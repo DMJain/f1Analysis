@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "team": "mclaren",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "status": "rated",
+   "score": 7.5,
+   "one_liner": "McLaren had a P5-6 car and got a P3 and a P7 from it, with stops 0.3s quicker than the field that won Hamilton a place on Rosberg and Button one on Webber. Vettel's failure helped Hamilton's podium, which is luck for McLaren, not execution."
+  }
+ ],
+ "previous": [],
+ "next": []
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "sutil",
+ "name": "Adrian Sutil",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "force_india",
+   "status": "rated",
+   "score": 5.5,
+   "one_liner": "An excellent Saturday above the car was undone by his own lap-1 contact, which cost the points a P9-10 car could take. Luck neither helped nor hurt him."
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "grassi",
+ "name": "Lucas di Grassi",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "virgin",
+   "status": "rated",
+   "score": 5.0,
+   "one_liner": "A qualifying below the car's level and behind his teammate, with practice lost to car problems, then a race ended by hydraulics on lap 2."
+  }
+ ]
+}

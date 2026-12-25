@@ -1,0 +1,70 @@
+{
+ "schema_version": 2,
+ "links": [
+  {
+   "from": "virgin",
+   "to": "marussia",
+   "season": 2012
+  },
+  {
+   "from": "marussia",
+   "to": "manor",
+   "season": 2016
+  },
+  {
+   "from": "hispania",
+   "to": "hrt",
+   "season": 2011
+  },
+  {
+   "from": "lotus_racing",
+   "to": "caterham",
+   "season": 2012
+  },
+  {
+   "from": "renault",
+   "to": "lotus_f1",
+   "season": 2012
+  },
+  {
+   "from": "lotus_f1",
+   "to": "renault",
+   "season": 2016
+  },
+  {
+   "from": "renault",
+   "to": "alpine",
+   "season": 2021
+  },
+  {
+   "from": "force_india",
+   "to": "racing_point",
+   "season": 2018
+  },
+  {
+   "from": "racing_point",
+   "to": "aston_martin",
+   "season": 2021
+  },
+  {
+   "from": "toro_rosso",
+   "to": "alphatauri",
+   "season": 2020
+  },
+  {
+   "from": "alphatauri",
+   "to": "rb",
+   "season": 2024
+  },
+  {
+   "from": "sauber",
+   "to": "alfa",
+   "season": 2019
+  },
+  {
+   "from": "alfa",
+   "to": "sauber",
+   "season": 2024
+  }
+ ]
+}

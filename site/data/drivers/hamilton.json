@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "hamilton",
+ "name": "Lewis Hamilton",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "mclaren",
+   "status": "rated",
+   "score": 7.5,
+   "one_liner": "He beat the McLaren's level on Saturday and on Sunday ran a P4 that was also above it, apart from the one lock-up. Luck gave him a place when Vettel failed."
+  }
+ ]
+}

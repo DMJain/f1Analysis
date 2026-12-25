@@ -1,0 +1,699 @@
+{
+ "schema_version": 2,
+ "season": 2010,
+ "rounds": [
+  {
+   "round": 1,
+   "name": "Bahrain Grand Prix",
+   "date": "2010-03-14",
+   "circuit": "Bahrain International Circuit",
+   "country": "Bahrain",
+   "published": {
+    "version": 1,
+    "race_score": 5.5,
+    "data_confidence": "thin",
+    "race_status": "rated",
+    "headline": "Alonso wins on his Ferrari debut"
+   }
+  },
+  {
+   "round": 2,
+   "name": "Australian Grand Prix",
+   "date": "2010-03-28",
+   "circuit": "Albert Park Grand Prix Circuit",
+   "country": "Australia",
+   "published": null
+  },
+  {
+   "round": 3,
+   "name": "Malaysian Grand Prix",
+   "date": "2010-04-04",
+   "circuit": "Sepang International Circuit",
+   "country": "Malaysia",
+   "published": null
+  },
+  {
+   "round": 4,
+   "name": "Chinese Grand Prix",
+   "date": "2010-04-18",
+   "circuit": "Shanghai International Circuit",
+   "country": "China",
+   "published": null
+  },
+  {
+   "round": 5,
+   "name": "Spanish Grand Prix",
+   "date": "2010-05-09",
+   "circuit": "Circuit de Barcelona-Catalunya",
+   "country": "Spain",
+   "published": null
+  },
+  {
+   "round": 6,
+   "name": "Monaco Grand Prix",
+   "date": "2010-05-16",
+   "circuit": "Circuit de Monaco",
+   "country": "Monaco",
+   "published": null
+  },
+  {
+   "round": 7,
+   "name": "Turkish Grand Prix",
+   "date": "2010-05-30",
+   "circuit": "Istanbul Park",
+   "country": "Turkey",
+   "published": null
+  },
+  {
+   "round": 8,
+   "name": "Canadian Grand Prix",
+   "date": "2010-06-13",
+   "circuit": "Circuit Gilles Villeneuve",
+   "country": "Canada",
+   "published": null
+  },
+  {
+   "round": 9,
+   "name": "European Grand Prix",
+   "date": "2010-06-27",
+   "circuit": "Valencia Street Circuit",
+   "country": "Spain",
+   "published": null
+  },
+  {
+   "round": 10,
+   "name": "British Grand Prix",
+   "date": "2010-07-11",
+   "circuit": "Silverstone Circuit",
+   "country": "UK",
+   "published": null
+  },
+  {
+   "round": 11,
+   "name": "German Grand Prix",
+   "date": "2010-07-25",
+   "circuit": "Hockenheimring",
+   "country": "Germany",
+   "published": null
+  },
+  {
+   "round": 12,
+   "name": "Hungarian Grand Prix",
+   "date": "2010-08-01",
+   "circuit": "Hungaroring",
+   "country": "Hungary",
+   "published": null
+  },
+  {
+   "round": 13,
+   "name": "Belgian Grand Prix",
+   "date": "2010-08-29",
+   "circuit": "Circuit de Spa-Francorchamps",
+   "country": "Belgium",
+   "published": null
+  },
+  {
+   "round": 14,
+   "name": "Italian Grand Prix",
+   "date": "2010-09-12",
+   "circuit": "Autodromo Nazionale di Monza",
+   "country": "Italy",
+   "published": null
+  },
+  {
+   "round": 15,
+   "name": "Singapore Grand Prix",
+   "date": "2010-09-26",
+   "circuit": "Marina Bay Street Circuit",
+   "country": "Singapore",
+   "published": null
+  },
+  {
+   "round": 16,
+   "name": "Japanese Grand Prix",
+   "date": "2010-10-10",
+   "circuit": "Suzuka Circuit",
+   "country": "Japan",
+   "published": null
+  },
+  {
+   "round": 17,
+   "name": "Korean Grand Prix",
+   "date": "2010-10-24",
+   "circuit": "Korean International Circuit",
+   "country": "Korea",
+   "published": null
+  },
+  {
+   "round": 18,
+   "name": "Brazilian Grand Prix",
+   "date": "2010-11-07",
+   "circuit": "Autódromo José Carlos Pace",
+   "country": "Brazil",
+   "published": null
+  },
+  {
+   "round": 19,
+   "name": "Abu Dhabi Grand Prix",
+   "date": "2010-11-14",
+   "circuit": "Yas Marina Circuit",
+   "country": "UAE",
+   "published": null
+  }
+ ],
+ "view": {
+  "season": 2010,
+  "published": 1,
+  "drivers": [
+   {
+    "driver": "vettel",
+    "name": "Sebastian Vettel",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "red_bull",
+      "status": "rated",
+      "score": 9.0
+     }
+    ],
+    "median": 9.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 9.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "rosberg",
+    "name": "Nico Rosberg",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "mercedes",
+      "status": "rated",
+      "score": 8.0
+     }
+    ],
+    "median": 8.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 8.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "alonso",
+    "name": "Fernando Alonso",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "ferrari",
+      "status": "rated",
+      "score": 8.0
+     }
+    ],
+    "median": 8.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 8.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "hamilton",
+    "name": "Lewis Hamilton",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "mclaren",
+      "status": "rated",
+      "score": 7.5
+     }
+    ],
+    "median": 7.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "massa",
+    "name": "Felipe Massa",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "ferrari",
+      "status": "rated",
+      "score": 7.0
+     }
+    ],
+    "median": 7.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "michael_schumacher",
+    "name": "Michael Schumacher",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "mercedes",
+      "status": "rated",
+      "score": 7.0
+     }
+    ],
+    "median": 7.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "button",
+    "name": "Jenson Button",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "mclaren",
+      "status": "rated",
+      "score": 5.5
+     }
+    ],
+    "median": 5.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "webber",
+    "name": "Mark Webber",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "red_bull",
+      "status": "rated",
+      "score": 4.5
+     }
+    ],
+    "median": 4.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 4.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "kubica",
+    "name": "Robert Kubica",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "renault",
+      "status": "rated",
+      "score": 7.5
+     }
+    ],
+    "median": 7.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "barrichello",
+    "name": "Rubens Barrichello",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "williams",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "liuzzi",
+    "name": "Vitantonio Liuzzi",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "force_india",
+      "status": "rated",
+      "score": 6.0
+     }
+    ],
+    "median": 6.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "buemi",
+    "name": "Sébastien Buemi",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "toro_rosso",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "alguersuari",
+    "name": "Jaime Alguersuari",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "toro_rosso",
+      "status": "rated",
+      "score": 6.0
+     }
+    ],
+    "median": 6.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "sutil",
+    "name": "Adrian Sutil",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "force_india",
+      "status": "rated",
+      "score": 5.5
+     }
+    ],
+    "median": 5.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "hulkenberg",
+    "name": "Nico Hülkenberg",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "williams",
+      "status": "rated",
+      "score": 5.0
+     }
+    ],
+    "median": 5.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "petrov",
+    "name": "Vitaly Petrov",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "renault",
+      "status": "rated",
+      "score": 5.0
+     }
+    ],
+    "median": 5.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "bruno_senna",
+    "name": "Bruno Senna",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "hrt",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "rosa",
+    "name": "Pedro de la Rosa",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "sauber",
+      "status": "rated",
+      "score": 7.0
+     }
+    ],
+    "median": 7.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "trulli",
+    "name": "Jarno Trulli",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "lotus_racing",
+      "status": "rated",
+      "score": 7.0
+     }
+    ],
+    "median": 7.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 7.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "kovalainen",
+    "name": "Heikki Kovalainen",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "lotus_racing",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "glock",
+    "name": "Timo Glock",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "virgin",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "kobayashi",
+    "name": "Kamui Kobayashi",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "sauber",
+      "status": "rated",
+      "score": 6.5
+     }
+    ],
+    "median": 6.5,
+    "best": [
+     {
+      "round": 1,
+      "score": 6.5
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "grassi",
+    "name": "Lucas di Grassi",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "virgin",
+      "status": "rated",
+      "score": 5.0
+     }
+    ],
+    "median": 5.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   },
+   {
+    "driver": "chandhok",
+    "name": "Karun Chandhok",
+    "rounds": [
+     {
+      "round": 1,
+      "team": "hrt",
+      "status": "rated",
+      "score": 5.0
+     }
+    ],
+    "median": 5.0,
+    "best": [
+     {
+      "round": 1,
+      "score": 5.0
+     }
+    ],
+    "consistency": null,
+    "nr": [],
+    "patterns": []
+   }
+  ],
+  "note": "few rounds: 1 published, no consistency figure below 4 rated weekends"
+ }
+}

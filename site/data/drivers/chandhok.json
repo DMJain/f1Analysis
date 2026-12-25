@@ -1,0 +1,16 @@
+{
+ "schema_version": 2,
+ "driver": "chandhok",
+ "name": "Karun Chandhok",
+ "entries": [
+  {
+   "season": 2010,
+   "round": 1,
+   "race": "Bahrain Grand Prix",
+   "team": "hrt",
+   "status": "rated",
+   "score": 5.0,
+   "one_liner": "A fair qualifying with no preparation, then a lap-1 solo crash the driver owned. The lost practice and low-confidence split limit the damage."
+  }
+ ]
+}
